@@ -4,7 +4,7 @@ import { onLoad, onUnload } from '@dcloudio/uni-app'
 import DesignIcon from '../components/DesignIcon.vue'
 import PhoneStatus from '../components/PhoneStatus.vue'
 import { screenUrl } from '../screen-data'
-import { socialConfigured, registerAccount, loginAccount, socialErrorText } from '../services/social-client'
+import { socialConfigured, registerAccount, loginAccount, socialErrorText, SocialApiError } from '../services/social-client'
 
 type Field = [string, string, ('password' | 'code')?]
 const descriptions: Record<number, { title: string; heading: string; fields: Field[]; action: string }> = {
@@ -31,6 +31,7 @@ const config = computed(() => {
 const values = reactive<Record<string, string>>({})
 const submitting = ref(false)
 const formError = ref('')
+const registeredAccounts = new Set<string>()
 const credentialScreen = computed(() => screen.value === 3 || screen.value === 5)
 const consent = ref(true)
 const revealPassword = ref(false)
@@ -68,13 +69,35 @@ async function submit() {
     const username = (values['GlobalChat ID'] || '').trim()
     const password = values[screen.value === 3 ? '登录密码' : '设置密码'] || ''
     if (!username || !password) { formError.value = '请填写账号和密码'; return }
+    if (!/^[a-z0-9_]{3,32}$/.test(username)) {
+      formError.value = 'GlobalChat ID 须为 3–32 位小写字母、数字或下划线'
+      return
+    }
+    const creating = screen.value === 5
+    const passwordBytes = new TextEncoder().encode(password).length
+    if (creating && (passwordBytes < 12 || passwordBytes > 256)) {
+      formError.value = '密码长度须为 12–256 字节'
+      return
+    }
     submitting.value = true
     try {
-      if (screen.value === 5) await registerAccount(username, password)
+      if (creating && !registeredAccounts.has(username)) {
+        await registerAccount(username, password)
+        registeredAccounts.add(username)
+      }
       await loginAccount(username, password)
       uni.reLaunch({ url: '/pages/chat-home' })
-    } catch (error) { formError.value = socialErrorText(error) }
-    finally { submitting.value = false }
+    } catch (error) {
+      if (creating && registeredAccounts.has(username)) {
+        formError.value = '账号已创建，自动登录未成功。可重试登录或返回登录页。'
+      } else if (creating && error instanceof SocialApiError && error.status === 409) {
+        formError.value = '该 GlobalChat ID 已被使用，请登录或更换账号 ID'
+      } else if (!creating && error instanceof SocialApiError && error.status === 401) {
+        formError.value = '账号或密码不正确'
+      } else {
+        formError.value = socialErrorText(error)
+      }
+    } finally { submitting.value = false }
     return
   }
   if (socialConfigured && (screen.value === 4 || screen.value === 6)) {
@@ -155,14 +178,14 @@ function showInfo(title: string) {
         <view v-for="([label, placeholder, kind]) in config.fields" :key="label" class="field">
           <text>{{ label }}</text>
           <view class="input-line">
-            <input v-model="values[label]" @input="formError = ''" :aria-label="label" :placeholder="placeholder" :placeholder-style="screen !== 7 ? 'color:#9ab6ad' : 'color:#8195ad'" :password="kind === 'password' && !revealPassword" :maxlength="kind === 'code' ? 6 : 128" />
+            <input v-model="values[label]" @input="formError = ''" :aria-label="label" :placeholder="placeholder" :placeholder-style="screen !== 7 ? 'color:#9ab6ad' : 'color:#8195ad'" :password="kind === 'password' && !revealPassword" :maxlength="kind === 'code' ? 6 : kind === 'password' ? 256 : 128" />
             <button role="button" v-if="kind === 'password'" :aria-label="revealPassword ? '隐藏密码' : '显示密码'" @click="revealPassword = !revealPassword">{{ revealPassword ? '隐藏' : '显示' }}</button>
             <button role="button" v-if="kind === 'code'" class="link" :disabled="retry > 0" @click="sendCode">{{ retry ? retry + ' 秒' : '获取验证码' }}</button>
           </view>
         </view>
       </view>
       <button role="button" v-if="screen === 3" class="link reset" @click="open(6)">忘记密码？</button>
-      <text v-if="screen === 4 || screen === 5" class="muted field-note">{{ screen === 4 ? '验证码 60 秒后可重新发送' : (socialConfigured ? '密码至少 6 位' : '密码至少 8 位，并包含字母和数字') }}</text>
+      <text v-if="screen === 4 || screen === 5" class="muted field-note">{{ screen === 4 ? '验证码 60 秒后可重新发送' : (socialConfigured ? '密码长度 12–256 字节' : '密码至少 8 位，并包含字母和数字') }}</text>
       <text v-if="formError" role="alert" class="form-error">{{ formError }}</text>
       <button role="button" class="primary submit" :disabled="submitting" @click="submit">{{ submitting ? '正在提交…' : config.action }}</button>
       <view v-if="screen === 3" class="login-links">
