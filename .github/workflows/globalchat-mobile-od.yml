@@ -147,6 +147,14 @@ jobs:
                       expect(page.locator(".chatbody")).to_contain_text("UI prototype test")
                       page.locator("[data-toggle]").click()
                       expect(page.locator(".panel")).to_be_visible()
+                  if name=="discover":
+                      expect(page.locator(".momentcover")).to_be_visible()
+                      expect(page.locator(".momentpost").first).to_be_visible()
+                      expect(page.locator("nav .sel")).to_have_text("发现")
+                      page.locator('nav [data-view="home"]').click()
+                      expect(page.locator(".phone")).to_have_attribute("data-view","home")
+                      page.locator('nav [data-view="discover"]').click()
+                      expect(page.locator(".momentcover")).to_be_visible()
                   if name=="moments":
                       page.locator("[data-moment-menu]").first.click()
                       page.locator("[data-like]").first.click()
