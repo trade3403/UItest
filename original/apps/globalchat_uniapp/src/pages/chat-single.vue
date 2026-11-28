@@ -633,6 +633,77 @@ button {
 .selected-message { box-sizing:border-box; border-radius:16px; background:#d9eafe; min-height:97px; width:80%; padding:16px; margin-left:auto; font-size:14px; font-weight:700; }
 .action-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:7px; margin-top:19px; button { background:#fff; border-radius:12px; min-height:69px; display:flex; flex-direction:column; gap:6px; font-size:11px; font-weight:700; } }
 .message-options { background:#fff; border-radius:12px; margin-top:5px; min-height:51px; display:flex; align-items:center; padding:0 14px; gap:10px; button {font-size:12px;color:#fa5260;} button:first-child {margin-right:auto;color:#142139;font-weight:700;} }
+
+/* Product polish: actual uni-app thread, not a standalone prototype. */
+.thread {
+  --nav: #ffffff;
+  --toolbar: #ffffff;
+  background: #f2f4f7;
+  color: #182334;
+  font-size: 15px;
+}
+.thread-header {
+  flex-basis: 66px;
+  align-items: center;
+  padding: 0 12px 0 6px;
+  border-color: #e8ecf1;
+  gap: 4px;
+  button { width: 36px; height: 44px; margin-top: 0; border-radius: 12px; }
+  .back { width: 35px; margin: 0 1px 0 0; }
+}
+.identity { padding-left: 7px; gap: 3px; }
+.name { font-size: 16px; font-weight: 650; line-height: 21px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.presence { font-size: 11px; line-height: 15px; color: #627286; overflow: hidden; text-overflow: ellipsis; }
+.online-dot { background: #1a9c69; }
+.date { margin: 18px 0 22px;
+  text { background: transparent; color: #667588; font-size: 11px; font-weight: 500; padding: 0 12px; line-height: 18px; }
+}
+.message-row { gap: 9px; padding: 0 15px; margin-top: 14px; }
+.incoming .chat-avatar, .file-row .chat-avatar { margin-top: 2px; }
+.incoming + .outgoing { margin-top: 18px; }
+.bubble { border-radius: 5px 16px 16px 16px; font-size: 15px; line-height: 23px; letter-spacing: .05px; box-shadow: 0 1px 2px rgba(25,39,61,.045); }
+.first { width: fit-content; max-width: calc(100% - 44px); padding: 11px 14px 7px; }
+.reply { width: fit-content; max-width: 80%; background: #dce9ff; color: #172e52; border-radius: 16px 5px 16px 16px; padding: 11px 14px 7px;
+  .message-time { color: #42699d; }
+}
+.message-time { margin-top: 5px; color: #69788a; font-size: 10px; line-height: 14px; font-weight: 400; }
+.file-row { margin-top: 19px; }
+.file { min-height: 77px; width: 270px; gap: 12px; padding: 13px 14px; border: 1px solid #e5e9ef;
+  &::before { display: none; }
+}
+.file-tag { width: 40px; height: 46px; border-radius: 9px; color: #c83338; background: #fff0ef; font-size: 11px; }
+.file-meta { min-width: 0; font-size: 13px; line-height: 20px; font-weight: 600; }
+.file-size { color: #69788a; font-size: 11px; line-height: 16px; }
+.voice { margin: 10px 0 0 56px; width: 225px; max-width: calc(100% - 71px); height: 47px; padding: 0 13px; gap: 10px; color: #586b82; font-size: 12px; border-radius: 5px 16px 16px 16px;
+  svg { color: #6484ae; } }
+.photo-row { margin-top: 20px; padding-right: 15px; }
+.photo { padding: 0; background: #dce9ff; border-radius: 13px; overflow: hidden;
+  image { width: 224px; max-width: 64vw; height: 136px; border-radius: 13px; }
+  text { right: 8px; bottom: 8px; background: rgba(17,34,56,.78); font-size: 10px; line-height: 20px; padding: 0 7px; }
+}
+.sent { margin: 12px 0; }
+.sent .bubble { padding-bottom: 8px; }
+.composer { flex-basis: 64px; align-items: center; padding: 9px 12px; gap: 9px; border-color: #e0e5ec;
+  button { width: 38px; height: 44px; border-radius: 12px; }
+  button:last-child { width: 40px; }
+  .send { width: auto; min-width: 58px; padding-inline: 12px; color: white; font-weight: 600; background: #2857c9; height: 42px; border-radius: 12px; }
+}
+.input-shell { max-width: none; height: 44px; border-radius: 14px; background: #f0f2f5; padding-left: 13px;
+  input { font-size: 15px; }
+  button { width: 36px; }
+}
+.composer.expanded { flex-basis: 64px;
+  .panel-send { width: 40px; height: 40px; margin-top: 0; background: #2857c9; border-radius: 12px; }
+}
+.message-actions { background: rgba(15,27,44,.68); }
+.selected-message { background: #dce9ff; font-weight: 500; }
+.action-grid button { min-height: 72px; font-weight: 500; }
+@media (max-width: 340px) {
+  .thread-header { gap: 1px; padding-right: 5px; button { width: 32px; } }
+  .identity { padding-left: 3px; }
+  .composer { padding-inline: 8px; gap: 5px; button { width: 34px; } }
+  .message-row { padding-inline: 12px; }
+}
 </style>
 
 <style scoped>
