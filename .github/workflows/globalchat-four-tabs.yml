@@ -26,3 +26,44 @@ jobs:
           name: globalchat-four-tabs-h5
           path: design-v3/.app/dist/build/h5
           if-no-files-found: error
+
+  publish-preview:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/experiment/globalchat-four-tabs'
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: globalchat-four-tabs-h5
+          path: preview
+      - uses: actions/configure-pages@v5
+        id: pages
+      - name: Set preview asset base
+        env:
+          PREVIEW_BASE: ${{ steps.pages.outputs.base_path }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          base = os.environ['PREVIEW_BASE'].rstrip('/')
+          root = Path('preview')
+          for file in root.rglob('*'):
+              if file.suffix in {'.html', '.css', '.js'}:
+                  source = file.read_text()
+                  for segment in ('assets', 'static'):
+                      import re
+                      source = re.sub(r"""(?<=[\"\x27\x60(=])/""" + segment + '/', base + '/' + segment + '/', source)
+                  file.write_text(source)
+          PY
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: preview
+      - uses: actions/deploy-pages@v4
+        id: deployment
