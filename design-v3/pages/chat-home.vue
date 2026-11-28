@@ -18,7 +18,6 @@ const setSearchLabel = (element: HTMLElement, { value }: { value: string }) => {
 }
 const vSearchLabel: Directive<HTMLElement, string> = { mounted: setSearchLabel, updated: setSearchLabel }
 
-const previewMode = ref(false)
 const loading = ref(false)
 const loadError = ref('')
 const shortcuts = [
@@ -105,7 +104,6 @@ const screenStyles = computed(() => ({
 
 const tab = ref<(typeof tabs)[number]['label']>('chats')
 onLoad(options => {
-  previewMode.value = !socialConfigured && options?.preview === '1'
   const target = tabs[Number(options?.tab)]
   if (target?.label === 'addressBook') uni.redirectTo({ url: '/pages/chat-contacts?mode=list' })
   else if (target?.label === 'discover') uni.redirectTo({ url: '/pages/moments' })
@@ -233,7 +231,6 @@ function chatLabel(chat: (typeof conversations.value)[number]) {
 <template>
   <view class="chat-home" :class="{ dark: theme === 'dark' }" :style="screenStyles" :aria-label="copy.home">
     <PhoneStatus />
-    <view v-if="previewMode" class="preview-status" aria-hidden="true"><text>9:41</text><text>▮▮▮▮  ◉  ▰</text></view>
     <view class="toolbar">
       <view class="brand">
         <text class="brand-title">GlobalChat</text><text v-if="totalUnread" class="brand-count">({{ totalUnread }})</text>
@@ -323,7 +320,6 @@ function chatLabel(chat: (typeof conversations.value)[number]) {
       </button>
     </view>
     <PhoneStatus bottom />
-    <view v-if="previewMode" class="preview-home" aria-hidden="true"><view /></view>
 
     <view v-if="menuOpen" class="sheet-backdrop" @click.self="menuOpen = false" @keydown.esc="menuOpen = false">
       <view class="sheet" role="dialog" aria-modal="true" :aria-label="copy.sheetTitle">

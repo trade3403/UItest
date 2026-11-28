@@ -3,7 +3,10 @@ import { createRequire } from 'node:module'
 import { mkdir, writeFile } from 'node:fs/promises'
 const require = createRequire(new URL('../.app/package.json', import.meta.url))
 const { chromium } = require('playwright')
-const browser = await chromium.launch()
+const executablePath = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE
+const browser = await chromium.launch({
+  ...(executablePath ? { executablePath, args: ['--no-sandbox'] } : {}),
+})
 const dir = new URL('../.app/message-evidence/', import.meta.url)
 await mkdir(dir, { recursive: true })
 const report = []
@@ -15,6 +18,7 @@ try {
     await page.goto('http://127.0.0.1:4173/#/pages/chat-home?preview=1')
     await page.locator('.chat-row').first().waitFor()
     assert.equal(await page.locator('.chat-row').count(),6)
+    assert.equal(await page.locator('.preview-status, .preview-home').count(),0)
     const metrics=await page.evaluate(()=>{
       const row=document.querySelector('.chat-row'), css=s=>getComputedStyle(document.querySelector(s)), rect=s=>document.querySelector(s).getBoundingClientRect()
       return {viewport:innerWidth,scroll:document.documentElement.scrollWidth,row:row.getBoundingClientRect().height,title:css('.brand-title').fontSize,name:css('.chat-title').fontSize,summary:css('.chat-preview').fontSize,time:css('.time').fontSize,avatar:rect('.avatar-wrap').width,target:rect('.tool-button').width,overflow:[...document.querySelectorAll('.chat-row,.toolbar,.bottom-nav')].some(x=>x.getBoundingClientRect().right>innerWidth+.5)}
