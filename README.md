@@ -1,10 +1,15 @@
-# GlobalChat · 新版界面与高清截图
+# GlobalChat · 新版前端与后端对接
 
-- [高清 H5 截图库](design-v3/evidence/hd-gallery/README.md) · 按界面编号查看 PNG 原图和对应源码提交。
-- [设计与编译说明](design-v3/README.md) · uni-app 源码覆盖层和 H5 编译入口。
-- [原始 73 状态清单](original/apps/globalchat_uniapp/scripts/record-integration-73-e2e.mjs) · 截图库另收录三个群管理状态。
+这是 `integration/globalchat-backend-ready` 对接分支。页面统一通过 uni-app H5 构建，公开 CI 使用演示数据。
 
-截图来自各批源码的实际 H5 构建。手机逻辑尺寸为 390 × 844，PNG 原图为 1170 × 2532。部分通话和账户状态使用演示数据。
+| 要找什么 | 从这里进入 |
+| --- | --- |
+| 怎么配置测试 API、启动工程、验证流程 | [后端对接手册](design-v3/BACKEND-HANDOFF.md) |
+| 每个页面的路由、源码、接口、截图 | [76 个页面与状态对照](design-v3/BACKEND-PAGE-MAP.md) |
+| 下载高清原图、查截图对应提交 | [高清 H5 截图库](design-v3/evidence/hd-gallery/README.md) |
+| 了解设计与验收流程 | [OpenDesign 工作准则](design-v3/DESIGN-WORKFLOW.md) |
+
+首次联调从 `/#/pages/account-access?screen=3` 登录。先按手册设置 `VITE_GLOBALCHAT_API_ORIGIN`，再用两个测试账号验证好友、消息、群聊和通话。图和路由检查使用演示数据，实际接口与设备行为需在测试环境验证。
 
 ---
 
