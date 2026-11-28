@@ -85,8 +85,8 @@ try:
    result['diagnostics']={k:data.get(k) for k in ('error','errorCode','failureCode','failureDetail','failureAction','message') if data.get(k) is not None}
    message=data.get('agentMessage') or ''
    result['reviewText']=message if isinstance(message,str) else json.dumps(message,ensure_ascii=False)
-    verdicts=[line.strip() for line in result['reviewText'].splitlines() if line.strip() in ('VERDICT: PASS','VERDICT: FAIL')]
-    result['verdict']='PASS' if status=='succeeded' and verdicts==['VERDICT: PASS'] else 'FAIL_OR_UNVERIFIED'
+   verdicts=[line.strip() for line in result['reviewText'].splitlines() if line.strip() in ('VERDICT: PASS','VERDICT: FAIL')]
+   result['verdict']='PASS' if status=='succeeded' and verdicts==['VERDICT: PASS'] else 'FAIL_OR_UNVERIFIED'
    result['note']='Run finished; explicit review verdict required.'
    break
   print('OpenDesign run status:',status,flush=True)
