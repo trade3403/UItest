@@ -1,0 +1,306 @@
+{
+  "ci_run_id": 44987704313,
+  "ci_job_id": 137101864982,
+  "commit": "073bac161384586b42541f7c226ff1414801d0ea",
+  "created_at": "2026-11-22",
+  "conclusion": "success",
+  "result": "PASS",
+  "test_scope": "concurrent devices replaying one durable recipient backlog with independent ACK cursors",
+  "scenarios": [
+    {
+      "devices": 8,
+      "preloaded_messages": 3000,
+      "batch_size": 100,
+      "message_seed_seconds": 3.313,
+      "concurrent_drain_seconds": 0.843,
+      "server_process_cpu_ms": 3930,
+      "server_process_peak_rss_kib": 9436,
+      "total_device_message_deliveries": 24000,
+      "all_devices_loss": 0,
+      "all_devices_duplicates": 0,
+      "per_device": [
+        {
+          "device_id": "scale-device-00",
+          "messages": 3000,
+          "sync_ack_calls": 61,
+          "drain_seconds": 0.826,
+          "request_p95_ms": 17.657,
+          "request_p99_ms": 104.723,
+          "loss": 0,
+          "duplicates": 0,
+          "final_ack_cursor": 3000
+        },
+        {
+          "device_id": "scale-device-01",
+          "messages": 3000,
+          "sync_ack_calls": 61,
+          "drain_seconds": 0.834,
+          "request_p95_ms": 18.126,
+          "request_p99_ms": 100.779,
+          "loss": 0,
+          "duplicates": 0,
+          "final_ack_cursor": 3000
+        },
+        {
+          "device_id": "scale-device-02",
+          "messages": 3000,
+          "sync_ack_calls": 61,
+          "drain_seconds": 0.834,
+          "request_p95_ms": 19.602,
+          "request_p99_ms": 67.217,
+          "loss": 0,
+          "duplicates": 0,
+          "final_ack_cursor": 3000
+        },
+        {
+          "device_id": "scale-device-03",
+          "messages": 3000,
+          "sync_ack_calls": 61,
+          "drain_seconds": 0.831,
+          "request_p95_ms": 17.137,
+          "request_p99_ms": 106.118,
+          "loss": 0,
+          "duplicates": 0,
+          "final_ack_cursor": 3000
+        },
+        {
+          "device_id": "scale-device-04",
+          "messages": 3000,
+          "sync_ack_calls": 61,
+          "drain_seconds": 0.834,
+          "request_p95_ms": 19.18,
+          "request_p99_ms": 66.597,
+          "loss": 0,
+          "duplicates": 0,
+          "final_ack_cursor": 3000
+        },
+        {
+          "device_id": "scale-device-05",
+          "messages": 3000,
+          "sync_ack_calls": 61,
+          "drain_seconds": 0.84,
+          "request_p95_ms": 21.25,
+          "request_p99_ms": 96.782,
+          "loss": 0,
+          "duplicates": 0,
+          "final_ack_cursor": 3000
+        },
+        {
+          "device_id": "scale-device-06",
+          "messages": 3000,
+          "sync_ack_calls": 61,
+          "drain_seconds": 0.836,
+          "request_p95_ms": 21.093,
+          "request_p99_ms": 99.729,
+          "loss": 0,
+          "duplicates": 0,
+          "final_ack_cursor": 3000
+        },
+        {
+          "device_id": "scale-device-07",
+          "messages": 3000,
+          "sync_ack_calls": 61,
+          "drain_seconds": 0.838,
+          "request_p95_ms": 20.506,
+          "request_p99_ms": 105.191,
+          "loss": 0,
+          "duplicates": 0,
+          "final_ack_cursor": 3000
+        }
+      ],
+      "restart_cursor_check": "PASS"
+    },
+    {
+      "devices": 16,
+      "preloaded_messages": 3000,
+      "batch_size": 100,
+      "message_seed_seconds": 3.033,
+      "concurrent_drain_seconds": 2.343,
+      "server_process_cpu_ms": 5270,
+      "server_process_peak_rss_kib": 9712,
+      "total_device_message_deliveries": 48000,
+      "all_devices_loss": 0,
+      "all_devices_duplicates": 0,
+      "per_device": [
+        {
+          "device_id": "scale-device-00",
+          "messages": 3000,
+          "sync_ack_calls": 61,
+          "drain_seconds": 2.314,
+          "request_p95_ms": 58.719,
+          "request_p99_ms": 425.103,
+          "loss": 0,
+          "duplicates": 0,
+          "final_ack_cursor": 3000
+        },
+        {
+          "device_id": "scale-device-01",
+          "messages": 3000,
+          "sync_ack_calls": 61,
+          "drain_seconds": 2.337,
+          "request_p95_ms": 76.43,
+          "request_p99_ms": 265.155,
+          "loss": 0,
+          "duplicates": 0,
+          "final_ack_cursor": 3000
+        },
+        {
+          "device_id": "scale-device-02",
+          "messages": 3000,
+          "sync_ack_calls": 61,
+          "drain_seconds": 2.305,
+          "request_p95_ms": 60.902,
+          "request_p99_ms": 413.272,
+          "loss": 0,
+          "duplicates": 0,
+          "final_ack_cursor": 3000
+        },
+        {
+          "device_id": "scale-device-03",
+          "messages": 3000,
+          "sync_ack_calls": 61,
+          "drain_seconds": 2.311,
+          "request_p95_ms": 56.468,
+          "request_p99_ms": 417.325,
+          "loss": 0,
+          "duplicates": 0,
+          "final_ack_cursor": 3000
+        },
+        {
+          "device_id": "scale-device-04",
+          "messages": 3000,
+          "sync_ack_calls": 61,
+          "drain_seconds": 2.314,
+          "request_p95_ms": 62.41,
+          "request_p99_ms": 430.062,
+          "loss": 0,
+          "duplicates": 0,
+          "final_ack_cursor": 3000
+        },
+        {
+          "device_id": "scale-device-05",
+          "messages": 3000,
+          "sync_ack_calls": 61,
+          "drain_seconds": 2.332,
+          "request_p95_ms": 62.699,
+          "request_p99_ms": 428.885,
+          "loss": 0,
+          "duplicates": 0,
+          "final_ack_cursor": 3000
+        },
+        {
+          "device_id": "scale-device-06",
+          "messages": 3000,
+          "sync_ack_calls": 61,
+          "drain_seconds": 2.302,
+          "request_p95_ms": 63.887,
+          "request_p99_ms": 438.936,
+          "loss": 0,
+          "duplicates": 0,
+          "final_ack_cursor": 3000
+        },
+        {
+          "device_id": "scale-device-07",
+          "messages": 3000,
+          "sync_ack_calls": 61,
+          "drain_seconds": 2.304,
+          "request_p95_ms": 63.935,
+          "request_p99_ms": 434.691,
+          "loss": 0,
+          "duplicates": 0,
+          "final_ack_cursor": 3000
+        },
+        {
+          "device_id": "scale-device-08",
+          "messages": 3000,
+          "sync_ack_calls": 61,
+          "drain_seconds": 2.329,
+          "request_p95_ms": 72.159,
+          "request_p99_ms": 274.111,
+          "loss": 0,
+          "duplicates": 0,
+          "final_ack_cursor": 3000
+        },
+        {
+          "device_id": "scale-device-09",
+          "messages": 3000,
+          "sync_ack_calls": 61,
+          "drain_seconds": 2.329,
+          "request_p95_ms": 58.741,
+          "request_p99_ms": 421.2,
+          "loss": 0,
+          "duplicates": 0,
+          "final_ack_cursor": 3000
+        },
+        {
+          "device_id": "scale-device-10",
+          "messages": 3000,
+          "sync_ack_calls": 61,
+          "drain_seconds": 2.33,
+          "request_p95_ms": 72.351,
+          "request_p99_ms": 378.766,
+          "loss": 0,
+          "duplicates": 0,
+          "final_ack_cursor": 3000
+        },
+        {
+          "device_id": "scale-device-11",
+          "messages": 3000,
+          "sync_ack_calls": 61,
+          "drain_seconds": 2.313,
+          "request_p95_ms": 59.706,
+          "request_p99_ms": 423.217,
+          "loss": 0,
+          "duplicates": 0,
+          "final_ack_cursor": 3000
+        },
+        {
+          "device_id": "scale-device-12",
+          "messages": 3000,
+          "sync_ack_calls": 61,
+          "drain_seconds": 2.313,
+          "request_p95_ms": 63.45,
+          "request_p99_ms": 428.125,
+          "loss": 0,
+          "duplicates": 0,
+          "final_ack_cursor": 3000
+        },
+        {
+          "device_id": "scale-device-13",
+          "messages": 3000,
+          "sync_ack_calls": 61,
+          "drain_seconds": 2.33,
+          "request_p95_ms": 63.331,
+          "request_p99_ms": 431.479,
+          "loss": 0,
+          "duplicates": 0,
+          "final_ack_cursor": 3000
+        },
+        {
+          "device_id": "scale-device-14",
+          "messages": 3000,
+          "sync_ack_calls": 61,
+          "drain_seconds": 2.337,
+          "request_p95_ms": 69.256,
+          "request_p99_ms": 428.603,
+          "loss": 0,
+          "duplicates": 0,
+          "final_ack_cursor": 3000
+        },
+        {
+          "device_id": "scale-device-15",
+          "messages": 3000,
+          "sync_ack_calls": 61,
+          "drain_seconds": 2.325,
+          "request_p95_ms": 69.971,
+          "request_p99_ms": 351.792,
+          "loss": 0,
+          "duplicates": 0,
+          "final_ack_cursor": 3000
+        }
+      ],
+      "restart_cursor_check": "PASS"
+    }
+  ],
+  "scope_note": "Loopback single-process SQLite test; timing and resource values are runner-specific, not production or multi-node claims."
+}

@@ -1,0 +1,272 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1672" height="941" viewBox="0 0 1672 941" aria-label="GlobalChat uni-app chat home UI design board: three device modes">
+<title>GlobalChat uni-app · Chat Home Design Trio</title>
+<desc>Three 390x844 mobile screen reference compositions: iOS light, Android light and dark mode. All counts and conversations are mock.</desc>
+<defs><linearGradient id="bg" x1="0" x2="1" y1="0" y2="1"><stop offset="0%" stop-color="#dce8ff"/><stop offset="54%" stop-color="#eff5ff"/><stop offset="100%" stop-color="#d8e8ff"/></linearGradient></defs>
+<rect width="1672" height="941" fill="url(#bg)"/>
+<defs><clipPath id="clip0"><rect x="145" y="16" width="390" height="844" rx="41"/></clipPath></defs>
+<g clip-path="url(#clip0)"><svg x="145" y="16" width="390" height="844" viewBox="0 0 390 844"><title>GlobalChat Chat Home light</title><desc>Static design mock, no real messages or notifications.</desc>
+<rect width="390" height="844" fill="#F7F9FD"/><rect width="390" height="116" fill="#FAFBFF"/>
+<rect x="0" y="116" width="390" height="628" fill="#FFFFFF"/>
+<rect x="0" y="742" width="390" height="102" fill="#FFFFFF"/>
+<text x="19" y="26" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="14" font-weight="700" fill="#10182A" >10:24</text>
+<rect x="168" y="10" width="54" height="17" rx="9" fill="#10182A" opacity=".94"/>
+<path d="M335 22v-7m5 7V11m5 11V8" stroke="#10182A" stroke-width="2" stroke-linecap="round"/><path d="M350 15q8-8 16 0m-12 3q4-4 8 0" stroke="#10182A" stroke-width="1.8" fill="none" stroke-linecap="round"/><rect x="368" y="11" width="15" height="11" rx="3" stroke="#10182A" stroke-width="1.4" fill="none"/><rect x="370" y="13" width="11" height="7" rx="1" fill="#10182A"/>
+<rect x="16" y="55" width="31" height="31" rx="13" fill="#247DFA"/><path d="M23 81 21 89 31 83" fill="#247DFA"/>
+<circle cx="24.5" cy="70.5" r="1.8" fill="#fff"/><circle cx="31.5" cy="70.5" r="1.8" fill="#fff"/><circle cx="38.5" cy="70.5" r="1.8" fill="#fff"/>
+<text x="56" y="78" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="20" font-weight="700" fill="#10182A" >GlobalChat</text>
+<svg x="315" y="61" width="26" height="26" viewBox="0 0 24 24" overflow="visible"><circle cx="10" cy="10" r="6.5" fill="none" stroke="#10182A" stroke-width="1.9"/><path d="m15 15 5.5 5.5" fill="none" stroke="#10182A" stroke-width="2" stroke-linecap="round"/></svg>
+<svg x="353" y="60" width="27" height="27" viewBox="0 0 24 24" overflow="visible"><circle cx="12" cy="12" r="9" fill="none" stroke="#10182A" stroke-width="1.8"/><path d="M12 7v10M7 12h10" fill="none" stroke="#10182A" stroke-width="1.8" stroke-linecap="round"/></svg>
+<rect x="15" y="125" width="85" height="83" rx="12" fill="#F2F5FC"/>
+<svg x="42.5" y="139" width="30" height="30" viewBox="0 0 24 24" overflow="visible"><path d="M21 11a8.8 8.8 0 0 1-8.9 8.7 9 9 0 0 1-4.5-1.2l-4.4 1.5 1.2-4.4A8.8 8.8 0 1 1 21 11Z" fill="none" stroke="#247DFA" stroke-width="1.9" stroke-linejoin="round"/><circle cx="8.2" cy="11.6" r="1.15" fill="#247DFA"/><circle cx="12" cy="11.6" r="1.15" fill="#247DFA"/><circle cx="15.8" cy="11.6" r="1.15" fill="#247DFA"/></svg>
+<text x="57.5" y="191" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="12" font-weight="600" fill="#10182A" text-anchor="middle">新聊天</text>
+<rect x="107" y="125" width="85" height="83" rx="12" fill="#F2F5FC"/>
+<svg x="134.5" y="139" width="30" height="30" viewBox="0 0 24 24" overflow="visible"><circle cx="9" cy="8" r="3" fill="none" stroke="#247DFA" stroke-width="1.9"/><path d="M2.5 20v-2.1c0-2.7 2-4.2 5-4.2h3.5c3 0 5 1.5 5 4.2V20M16 5c2.7.3 4.3 1.8 4.3 4S18.8 13 16 13m2 2c2.1.6 3.6 2.3 3.6 4.3V20" fill="none" stroke="#247DFA" stroke-width="1.8" stroke-linecap="round"/></svg>
+<text x="149.5" y="191" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="12" font-weight="600" fill="#10182A" text-anchor="middle">群组</text>
+<rect x="199" y="125" width="85" height="83" rx="12" fill="#F2F5FC"/>
+<svg x="226.5" y="139" width="30" height="30" viewBox="0 0 24 24" overflow="visible"><circle cx="12" cy="7" r="4" fill="none" stroke="#247DFA" stroke-width="1.8"/><path d="M4.6 20c0-4.3 3-6.1 7.4-6.1s7.4 1.8 7.4 6.1" fill="none" stroke="#247DFA" stroke-width="1.8" stroke-linecap="round"/></svg>
+<text x="241.5" y="191" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="12" font-weight="600" fill="#10182A" text-anchor="middle">联系人</text>
+<rect x="291" y="125" width="85" height="83" rx="12" fill="#F2F5FC"/>
+<svg x="318.5" y="139" width="30" height="30" viewBox="0 0 24 24" overflow="visible"><path d="M3.5 9V4.5h5M15.5 4.5h5V9m0 6v4.5h-5m-7 0h-5V15M4 12h16" fill="none" stroke="#247DFA" stroke-width="1.8" stroke-linecap="round"/></svg>
+<text x="333.5" y="191" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="12" font-weight="600" fill="#10182A" text-anchor="middle">扫一扫</text>
+<rect x="14" y="218" width="362" height="52" rx="12" fill="#FFFFFF" stroke="#E9EDF5"/>
+<svg x="28" y="233" width="21" height="21" viewBox="0 0 24 24" overflow="visible"><path d="M5 3.5h14v17L12 16l-7 4.5Z" fill="none" stroke="#247DFA" stroke-width="1.8"/><path d="M9 9h6" stroke="#247DFA" stroke-width="1.5"/></svg>
+<text x="57" y="251" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="14" font-weight="600" fill="#10182A" >置顶消息</text>
+<svg x="344" y="232" width="20" height="20" viewBox="0 0 24 24" overflow="visible"><path d="m9 5 7 7-7 7" fill="none" stroke="#7E8AA2" stroke-width="1.8" stroke-linecap="round"/></svg>
+<path d="M73 352 H376" stroke="#E9EDF5" stroke-width="1"/>
+<circle cx="40" cy="314" r="25" fill="#5CAAFB"/>
+<svg x="26" y="300" width="28" height="28" viewBox="0 0 24 24" overflow="visible"><circle cx="9" cy="8" r="3" fill="none" stroke="#fff" stroke-width="1.9"/><path d="M2.5 20v-2.1c0-2.7 2-4.2 5-4.2h3.5c3 0 5 1.5 5 4.2V20M16 5c2.7.3 4.3 1.8 4.3 4S18.8 13 16 13m2 2c2.1.6 3.6 2.3 3.6 4.3V20" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>
+<text x="77" y="308" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="16" font-weight="700" fill="#10182A" >产品研发群</text>
+<text x="77" y="334" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="12" font-weight="400" fill="#7E8AA2" >李明：新版本已提测，请大家…</text>
+<text x="373" y="305" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="12" font-weight="400" fill="#7E8AA2" text-anchor="end">10:20</text>
+<rect x="344" y="320" width="29" height="22" rx="11" fill="#FF4646"/>
+<text x="358.5" y="336" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">12</text>
+<path d="M73 430 H376" stroke="#E9EDF5" stroke-width="1"/>
+<circle cx="40" cy="392" r="25" fill="#F9B83C"/>
+<path d="M28 387h9l8-5v19l-8-5h-9Z" fill="#fff"/><rect x="28" y="396" width="6" height="9" rx="2" fill="#fff"/>
+<text x="77" y="386" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="16" font-weight="700" fill="#10182A" >GlobalChat 公告</text>
+<circle cx="227" cy="381" r="8" fill="#247DFA"/><path d="m223 381 3 3 5-6" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>
+<text x="77" y="412" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="12" font-weight="400" fill="#7E8AA2" >【重要】服务升级通知：今晚…</text>
+<text x="373" y="383" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="12" font-weight="400" fill="#7E8AA2" text-anchor="end">09:58</text>
+<rect x="350" y="398" width="23" height="22" rx="11" fill="#FF4646"/>
+<text x="361.5" y="414" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">3</text>
+<path d="M73 508 H376" stroke="#E9EDF5" stroke-width="1"/>
+<circle cx="40" cy="470" r="25" fill="#E59A93"/>
+<svg x="26" y="455" width="28" height="28" viewBox="0 0 24 24" overflow="visible"><circle cx="12" cy="7" r="4" fill="none" stroke="#fff" stroke-width="1.8"/><path d="M4.6 20c0-4.3 3-6.1 7.4-6.1s7.4 1.8 7.4 6.1" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>
+<text x="77" y="464" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="16" font-weight="700" fill="#10182A" >张婷</text>
+<text x="77" y="490" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="12" font-weight="400" fill="#7E8AA2" >会议纪要我已经整理好了，稍后…</text>
+<text x="373" y="461" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="12" font-weight="400" fill="#7E8AA2" text-anchor="end">09:42</text>
+<text x="352" y="490" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="17" font-weight="700" fill="#13B95C" >✓✓</text>
+<path d="M73 586 H376" stroke="#E9EDF5" stroke-width="1"/>
+<circle cx="40" cy="548" r="25" fill="#3DABA7"/>
+<svg x="26" y="534" width="28" height="28" viewBox="0 0 24 24" overflow="visible"><circle cx="9" cy="8" r="3" fill="none" stroke="#fff" stroke-width="1.9"/><path d="M2.5 20v-2.1c0-2.7 2-4.2 5-4.2h3.5c3 0 5 1.5 5 4.2V20M16 5c2.7.3 4.3 1.8 4.3 4S18.8 13 16 13m2 2c2.1.6 3.6 2.3 3.6 4.3V20" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>
+<text x="77" y="542" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="16" font-weight="700" fill="#10182A" >项目协作群</text>
+<text x="77" y="568" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="12" font-weight="400" fill="#7E8AA2" >王磊：文档已更新到共享盘</text>
+<text x="373" y="539" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="12" font-weight="400" fill="#7E8AA2" text-anchor="end">昨天</text>
+<path d="M73 664 H376" stroke="#E9EDF5" stroke-width="1"/>
+<circle cx="40" cy="626" r="25" fill="#6E90C7"/>
+<svg x="26" y="611" width="28" height="28" viewBox="0 0 24 24" overflow="visible"><circle cx="12" cy="7" r="4" fill="none" stroke="#fff" stroke-width="1.8"/><path d="M4.6 20c0-4.3 3-6.1 7.4-6.1s7.4 1.8 7.4 6.1" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>
+<text x="77" y="620" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="16" font-weight="700" fill="#10182A" >王浩</text>
+<text x="77" y="646" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="12" font-weight="400" fill="#7E8AA2" >这个方案我们下午再对一下？</text>
+<text x="373" y="617" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="12" font-weight="400" fill="#7E8AA2" text-anchor="end">昨天</text>
+<text x="352" y="646" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="17" font-weight="700" fill="#13B95C" >✓✓</text>
+<path d="M73 742 H376" stroke="#E9EDF5" stroke-width="1"/>
+<circle cx="40" cy="704" r="25" fill="#3189F3"/>
+<svg x="26" y="690" width="28" height="28" viewBox="0 0 24 24" overflow="visible"><circle cx="9" cy="8" r="3" fill="none" stroke="#fff" stroke-width="1.9"/><path d="M2.5 20v-2.1c0-2.7 2-4.2 5-4.2h3.5c3 0 5 1.5 5 4.2V20M16 5c2.7.3 4.3 1.8 4.3 4S18.8 13 16 13m2 2c2.1.6 3.6 2.3 3.6 4.3V20" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>
+<text x="77" y="698" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="16" font-weight="700" fill="#10182A" >海外市场群</text>
+<text x="77" y="724" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="12" font-weight="400" fill="#7E8AA2" >Emily: The new plan looks good!</text>
+<text x="373" y="695" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="12" font-weight="400" fill="#7E8AA2" text-anchor="end">周二</text>
+<svg x="26" y="756" width="26" height="26" viewBox="0 0 24 24" overflow="visible"><path d="M21 11a8.8 8.8 0 0 1-8.9 8.7 9 9 0 0 1-4.5-1.2l-4.4 1.5 1.2-4.4A8.8 8.8 0 1 1 21 11Z" fill="none" stroke="#247DFA" stroke-width="1.9" stroke-linejoin="round"/><circle cx="8.2" cy="11.6" r="1.15" fill="#247DFA"/><circle cx="12" cy="11.6" r="1.15" fill="#247DFA"/><circle cx="15.8" cy="11.6" r="1.15" fill="#247DFA"/></svg>
+<text x="39" y="803" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="11" font-weight="700" fill="#247DFA" text-anchor="middle">消息</text>
+<svg x="103.4" y="756" width="26" height="26" viewBox="0 0 24 24" overflow="visible"><circle cx="9" cy="8" r="3" fill="none" stroke="#7E8AA2" stroke-width="1.9"/><path d="M2.5 20v-2.1c0-2.7 2-4.2 5-4.2h3.5c3 0 5 1.5 5 4.2V20M16 5c2.7.3 4.3 1.8 4.3 4S18.8 13 16 13m2 2c2.1.6 3.6 2.3 3.6 4.3V20" fill="none" stroke="#7E8AA2" stroke-width="1.8" stroke-linecap="round"/></svg>
+<text x="116.4" y="803" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="11" font-weight="500" fill="#7E8AA2" text-anchor="middle">通讯录</text>
+<svg x="180.8" y="756" width="26" height="26" viewBox="0 0 24 24" overflow="visible"><circle cx="12" cy="12" r="9" fill="none" stroke="#7E8AA2" stroke-width="1.8"/><path d="m15.6 8.4-2 5.2-5.2 2 2-5.2Z" fill="none" stroke="#7E8AA2" stroke-width="1.8"/></svg>
+<text x="193.8" y="803" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="11" font-weight="500" fill="#7E8AA2" text-anchor="middle">发现</text>
+<svg x="258.20000000000005" y="756" width="26" height="26" viewBox="0 0 24 24" overflow="visible"><path d="m6 4 3 0 1.5 4.7-2.2 2.2a17 17 0 0 0 4.8 4.8l2.2-2.2 4.7 1.5V18c0 1.2-1 2.1-2.2 2C10.4 19.3 4.7 13.6 4 6.2 3.9 5 4.8 4 6 4Z" fill="none" stroke="#7E8AA2" stroke-width="1.9" stroke-linejoin="round"/></svg>
+<text x="271.20000000000005" y="803" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="11" font-weight="500" fill="#7E8AA2" text-anchor="middle">通话</text>
+<svg x="335.6" y="756" width="26" height="26" viewBox="0 0 24 24" overflow="visible"><circle cx="12" cy="7" r="4" fill="none" stroke="#7E8AA2" stroke-width="1.8"/><path d="M4.6 20c0-4.3 3-6.1 7.4-6.1s7.4 1.8 7.4 6.1" fill="none" stroke="#7E8AA2" stroke-width="1.8" stroke-linecap="round"/></svg>
+<text x="348.6" y="803" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="11" font-weight="500" fill="#7E8AA2" text-anchor="middle">我</text>
+<rect x="43" y="745" width="23" height="18" rx="9" fill="#FF4646"/>
+<text x="54.5" y="758" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="10" font-weight="700" fill="#fff" text-anchor="middle">15</text>
+<rect x="139" y="830" width="112" height="5" rx="3" fill="#10182A" opacity=".92"/>
+</svg></g>
+<rect x="145" y="16" width="390" height="844" rx="41" fill="none" stroke="#c7d8f3" stroke-width="4"/>
+<rect x="290" y="840" width="100" height="5" rx="3" fill="#1b2942" opacity=".7"/>
+<defs><clipPath id="clip1"><rect x="641" y="16" width="390" height="844" rx="41"/></clipPath></defs>
+<g clip-path="url(#clip1)"><svg x="641" y="16" width="390" height="844" viewBox="0 0 390 844"><title>GlobalChat Chat Home light</title><desc>Static design mock, no real messages or notifications.</desc>
+<rect width="390" height="844" fill="#F7F9FD"/><rect width="390" height="116" fill="#FAFBFF"/>
+<rect x="0" y="116" width="390" height="628" fill="#FFFFFF"/>
+<rect x="0" y="742" width="390" height="102" fill="#FFFFFF"/>
+<text x="19" y="26" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="14" font-weight="700" fill="#10182A" >10:24</text>
+<rect x="168" y="10" width="54" height="17" rx="9" fill="#10182A" opacity=".94"/>
+<path d="M335 22v-7m5 7V11m5 11V8" stroke="#10182A" stroke-width="2" stroke-linecap="round"/><path d="M350 15q8-8 16 0m-12 3q4-4 8 0" stroke="#10182A" stroke-width="1.8" fill="none" stroke-linecap="round"/><rect x="368" y="11" width="15" height="11" rx="3" stroke="#10182A" stroke-width="1.4" fill="none"/><rect x="370" y="13" width="11" height="7" rx="1" fill="#10182A"/>
+<rect x="16" y="55" width="31" height="31" rx="13" fill="#247DFA"/><path d="M23 81 21 89 31 83" fill="#247DFA"/>
+<circle cx="24.5" cy="70.5" r="1.8" fill="#fff"/><circle cx="31.5" cy="70.5" r="1.8" fill="#fff"/><circle cx="38.5" cy="70.5" r="1.8" fill="#fff"/>
+<text x="56" y="78" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="20" font-weight="700" fill="#10182A" >GlobalChat</text>
+<svg x="315" y="61" width="26" height="26" viewBox="0 0 24 24" overflow="visible"><circle cx="10" cy="10" r="6.5" fill="none" stroke="#10182A" stroke-width="1.9"/><path d="m15 15 5.5 5.5" fill="none" stroke="#10182A" stroke-width="2" stroke-linecap="round"/></svg>
+<svg x="353" y="60" width="27" height="27" viewBox="0 0 24 24" overflow="visible"><circle cx="12" cy="12" r="9" fill="none" stroke="#10182A" stroke-width="1.8"/><path d="M12 7v10M7 12h10" fill="none" stroke="#10182A" stroke-width="1.8" stroke-linecap="round"/></svg>
+<rect x="15" y="125" width="85" height="83" rx="12" fill="#F2F5FC"/>
+<svg x="42.5" y="139" width="30" height="30" viewBox="0 0 24 24" overflow="visible"><path d="M21 11a8.8 8.8 0 0 1-8.9 8.7 9 9 0 0 1-4.5-1.2l-4.4 1.5 1.2-4.4A8.8 8.8 0 1 1 21 11Z" fill="none" stroke="#247DFA" stroke-width="1.9" stroke-linejoin="round"/><circle cx="8.2" cy="11.6" r="1.15" fill="#247DFA"/><circle cx="12" cy="11.6" r="1.15" fill="#247DFA"/><circle cx="15.8" cy="11.6" r="1.15" fill="#247DFA"/></svg>
+<text x="57.5" y="191" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="12" font-weight="600" fill="#10182A" text-anchor="middle">新聊天</text>
+<rect x="107" y="125" width="85" height="83" rx="12" fill="#F2F5FC"/>
+<svg x="134.5" y="139" width="30" height="30" viewBox="0 0 24 24" overflow="visible"><circle cx="9" cy="8" r="3" fill="none" stroke="#247DFA" stroke-width="1.9"/><path d="M2.5 20v-2.1c0-2.7 2-4.2 5-4.2h3.5c3 0 5 1.5 5 4.2V20M16 5c2.7.3 4.3 1.8 4.3 4S18.8 13 16 13m2 2c2.1.6 3.6 2.3 3.6 4.3V20" fill="none" stroke="#247DFA" stroke-width="1.8" stroke-linecap="round"/></svg>
+<text x="149.5" y="191" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="12" font-weight="600" fill="#10182A" text-anchor="middle">群组</text>
+<rect x="199" y="125" width="85" height="83" rx="12" fill="#F2F5FC"/>
+<svg x="226.5" y="139" width="30" height="30" viewBox="0 0 24 24" overflow="visible"><circle cx="12" cy="7" r="4" fill="none" stroke="#247DFA" stroke-width="1.8"/><path d="M4.6 20c0-4.3 3-6.1 7.4-6.1s7.4 1.8 7.4 6.1" fill="none" stroke="#247DFA" stroke-width="1.8" stroke-linecap="round"/></svg>
+<text x="241.5" y="191" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="12" font-weight="600" fill="#10182A" text-anchor="middle">联系人</text>
+<rect x="291" y="125" width="85" height="83" rx="12" fill="#F2F5FC"/>
+<svg x="318.5" y="139" width="30" height="30" viewBox="0 0 24 24" overflow="visible"><path d="M3.5 9V4.5h5M15.5 4.5h5V9m0 6v4.5h-5m-7 0h-5V15M4 12h16" fill="none" stroke="#247DFA" stroke-width="1.8" stroke-linecap="round"/></svg>
+<text x="333.5" y="191" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="12" font-weight="600" fill="#10182A" text-anchor="middle">扫一扫</text>
+<rect x="14" y="218" width="362" height="52" rx="12" fill="#FFFFFF" stroke="#E9EDF5"/>
+<svg x="28" y="233" width="21" height="21" viewBox="0 0 24 24" overflow="visible"><path d="M5 3.5h14v17L12 16l-7 4.5Z" fill="none" stroke="#247DFA" stroke-width="1.8"/><path d="M9 9h6" stroke="#247DFA" stroke-width="1.5"/></svg>
+<text x="57" y="251" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="14" font-weight="600" fill="#10182A" >置顶消息</text>
+<svg x="344" y="232" width="20" height="20" viewBox="0 0 24 24" overflow="visible"><path d="m9 5 7 7-7 7" fill="none" stroke="#7E8AA2" stroke-width="1.8" stroke-linecap="round"/></svg>
+<path d="M73 352 H376" stroke="#E9EDF5" stroke-width="1"/>
+<circle cx="40" cy="314" r="25" fill="#5CAAFB"/>
+<svg x="26" y="300" width="28" height="28" viewBox="0 0 24 24" overflow="visible"><circle cx="9" cy="8" r="3" fill="none" stroke="#fff" stroke-width="1.9"/><path d="M2.5 20v-2.1c0-2.7 2-4.2 5-4.2h3.5c3 0 5 1.5 5 4.2V20M16 5c2.7.3 4.3 1.8 4.3 4S18.8 13 16 13m2 2c2.1.6 3.6 2.3 3.6 4.3V20" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>
+<text x="77" y="308" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="16" font-weight="700" fill="#10182A" >产品研发群</text>
+<text x="77" y="334" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="12" font-weight="400" fill="#7E8AA2" >李明：新版本已提测，请大家…</text>
+<text x="373" y="305" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="12" font-weight="400" fill="#7E8AA2" text-anchor="end">10:20</text>
+<rect x="344" y="320" width="29" height="22" rx="11" fill="#FF4646"/>
+<text x="358.5" y="336" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">12</text>
+<path d="M73 430 H376" stroke="#E9EDF5" stroke-width="1"/>
+<circle cx="40" cy="392" r="25" fill="#F9B83C"/>
+<path d="M28 387h9l8-5v19l-8-5h-9Z" fill="#fff"/><rect x="28" y="396" width="6" height="9" rx="2" fill="#fff"/>
+<text x="77" y="386" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="16" font-weight="700" fill="#10182A" >GlobalChat 公告</text>
+<circle cx="227" cy="381" r="8" fill="#247DFA"/><path d="m223 381 3 3 5-6" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>
+<text x="77" y="412" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="12" font-weight="400" fill="#7E8AA2" >【重要】服务升级通知：今晚…</text>
+<text x="373" y="383" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="12" font-weight="400" fill="#7E8AA2" text-anchor="end">09:58</text>
+<rect x="350" y="398" width="23" height="22" rx="11" fill="#FF4646"/>
+<text x="361.5" y="414" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">3</text>
+<path d="M73 508 H376" stroke="#E9EDF5" stroke-width="1"/>
+<circle cx="40" cy="470" r="25" fill="#E59A93"/>
+<svg x="26" y="455" width="28" height="28" viewBox="0 0 24 24" overflow="visible"><circle cx="12" cy="7" r="4" fill="none" stroke="#fff" stroke-width="1.8"/><path d="M4.6 20c0-4.3 3-6.1 7.4-6.1s7.4 1.8 7.4 6.1" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>
+<text x="77" y="464" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="16" font-weight="700" fill="#10182A" >张婷</text>
+<text x="77" y="490" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="12" font-weight="400" fill="#7E8AA2" >会议纪要我已经整理好了，稍后…</text>
+<text x="373" y="461" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="12" font-weight="400" fill="#7E8AA2" text-anchor="end">09:42</text>
+<text x="352" y="490" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="17" font-weight="700" fill="#13B95C" >✓✓</text>
+<path d="M73 586 H376" stroke="#E9EDF5" stroke-width="1"/>
+<circle cx="40" cy="548" r="25" fill="#3DABA7"/>
+<svg x="26" y="534" width="28" height="28" viewBox="0 0 24 24" overflow="visible"><circle cx="9" cy="8" r="3" fill="none" stroke="#fff" stroke-width="1.9"/><path d="M2.5 20v-2.1c0-2.7 2-4.2 5-4.2h3.5c3 0 5 1.5 5 4.2V20M16 5c2.7.3 4.3 1.8 4.3 4S18.8 13 16 13m2 2c2.1.6 3.6 2.3 3.6 4.3V20" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>
+<text x="77" y="542" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="16" font-weight="700" fill="#10182A" >项目协作群</text>
+<text x="77" y="568" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="12" font-weight="400" fill="#7E8AA2" >王磊：文档已更新到共享盘</text>
+<text x="373" y="539" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="12" font-weight="400" fill="#7E8AA2" text-anchor="end">昨天</text>
+<path d="M73 664 H376" stroke="#E9EDF5" stroke-width="1"/>
+<circle cx="40" cy="626" r="25" fill="#6E90C7"/>
+<svg x="26" y="611" width="28" height="28" viewBox="0 0 24 24" overflow="visible"><circle cx="12" cy="7" r="4" fill="none" stroke="#fff" stroke-width="1.8"/><path d="M4.6 20c0-4.3 3-6.1 7.4-6.1s7.4 1.8 7.4 6.1" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>
+<text x="77" y="620" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="16" font-weight="700" fill="#10182A" >王浩</text>
+<text x="77" y="646" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="12" font-weight="400" fill="#7E8AA2" >这个方案我们下午再对一下？</text>
+<text x="373" y="617" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="12" font-weight="400" fill="#7E8AA2" text-anchor="end">昨天</text>
+<text x="352" y="646" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="17" font-weight="700" fill="#13B95C" >✓✓</text>
+<path d="M73 742 H376" stroke="#E9EDF5" stroke-width="1"/>
+<circle cx="40" cy="704" r="25" fill="#3189F3"/>
+<svg x="26" y="690" width="28" height="28" viewBox="0 0 24 24" overflow="visible"><circle cx="9" cy="8" r="3" fill="none" stroke="#fff" stroke-width="1.9"/><path d="M2.5 20v-2.1c0-2.7 2-4.2 5-4.2h3.5c3 0 5 1.5 5 4.2V20M16 5c2.7.3 4.3 1.8 4.3 4S18.8 13 16 13m2 2c2.1.6 3.6 2.3 3.6 4.3V20" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>
+<text x="77" y="698" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="16" font-weight="700" fill="#10182A" >海外市场群</text>
+<text x="77" y="724" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="12" font-weight="400" fill="#7E8AA2" >Emily: The new plan looks good!</text>
+<text x="373" y="695" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="12" font-weight="400" fill="#7E8AA2" text-anchor="end">周二</text>
+<svg x="26" y="756" width="26" height="26" viewBox="0 0 24 24" overflow="visible"><path d="M21 11a8.8 8.8 0 0 1-8.9 8.7 9 9 0 0 1-4.5-1.2l-4.4 1.5 1.2-4.4A8.8 8.8 0 1 1 21 11Z" fill="none" stroke="#247DFA" stroke-width="1.9" stroke-linejoin="round"/><circle cx="8.2" cy="11.6" r="1.15" fill="#247DFA"/><circle cx="12" cy="11.6" r="1.15" fill="#247DFA"/><circle cx="15.8" cy="11.6" r="1.15" fill="#247DFA"/></svg>
+<text x="39" y="803" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="11" font-weight="700" fill="#247DFA" text-anchor="middle">消息</text>
+<svg x="103.4" y="756" width="26" height="26" viewBox="0 0 24 24" overflow="visible"><circle cx="9" cy="8" r="3" fill="none" stroke="#7E8AA2" stroke-width="1.9"/><path d="M2.5 20v-2.1c0-2.7 2-4.2 5-4.2h3.5c3 0 5 1.5 5 4.2V20M16 5c2.7.3 4.3 1.8 4.3 4S18.8 13 16 13m2 2c2.1.6 3.6 2.3 3.6 4.3V20" fill="none" stroke="#7E8AA2" stroke-width="1.8" stroke-linecap="round"/></svg>
+<text x="116.4" y="803" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="11" font-weight="500" fill="#7E8AA2" text-anchor="middle">通讯录</text>
+<svg x="180.8" y="756" width="26" height="26" viewBox="0 0 24 24" overflow="visible"><circle cx="12" cy="12" r="9" fill="none" stroke="#7E8AA2" stroke-width="1.8"/><path d="m15.6 8.4-2 5.2-5.2 2 2-5.2Z" fill="none" stroke="#7E8AA2" stroke-width="1.8"/></svg>
+<text x="193.8" y="803" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="11" font-weight="500" fill="#7E8AA2" text-anchor="middle">发现</text>
+<svg x="258.20000000000005" y="756" width="26" height="26" viewBox="0 0 24 24" overflow="visible"><path d="m6 4 3 0 1.5 4.7-2.2 2.2a17 17 0 0 0 4.8 4.8l2.2-2.2 4.7 1.5V18c0 1.2-1 2.1-2.2 2C10.4 19.3 4.7 13.6 4 6.2 3.9 5 4.8 4 6 4Z" fill="none" stroke="#7E8AA2" stroke-width="1.9" stroke-linejoin="round"/></svg>
+<text x="271.20000000000005" y="803" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="11" font-weight="500" fill="#7E8AA2" text-anchor="middle">通话</text>
+<svg x="335.6" y="756" width="26" height="26" viewBox="0 0 24 24" overflow="visible"><circle cx="12" cy="7" r="4" fill="none" stroke="#7E8AA2" stroke-width="1.8"/><path d="M4.6 20c0-4.3 3-6.1 7.4-6.1s7.4 1.8 7.4 6.1" fill="none" stroke="#7E8AA2" stroke-width="1.8" stroke-linecap="round"/></svg>
+<text x="348.6" y="803" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="11" font-weight="500" fill="#7E8AA2" text-anchor="middle">我</text>
+<rect x="43" y="745" width="23" height="18" rx="9" fill="#FF4646"/>
+<text x="54.5" y="758" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="10" font-weight="700" fill="#fff" text-anchor="middle">15</text>
+<rect x="139" y="830" width="112" height="5" rx="3" fill="#10182A" opacity=".92"/>
+</svg></g>
+<rect x="641" y="16" width="390" height="844" rx="41" fill="none" stroke="#c7d8f3" stroke-width="4"/>
+<rect x="786" y="840" width="100" height="5" rx="3" fill="#1b2942" opacity=".7"/>
+<defs><clipPath id="clip2"><rect x="1137" y="16" width="390" height="844" rx="41"/></clipPath></defs>
+<g clip-path="url(#clip2)"><svg x="1137" y="16" width="390" height="844" viewBox="0 0 390 844"><title>GlobalChat Chat Home dark</title><desc>Static design mock, no real messages or notifications.</desc>
+<rect width="390" height="844" fill="#0D1524"/><rect width="390" height="116" fill="#0F192A"/>
+<rect x="0" y="116" width="390" height="628" fill="#141E30"/>
+<rect x="0" y="742" width="390" height="102" fill="#101929"/>
+<text x="19" y="26" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="14" font-weight="700" fill="#F4F7FF" >10:24</text>
+<rect x="168" y="10" width="54" height="17" rx="9" fill="#F4F7FF" opacity=".94"/>
+<path d="M335 22v-7m5 7V11m5 11V8" stroke="#F4F7FF" stroke-width="2" stroke-linecap="round"/><path d="M350 15q8-8 16 0m-12 3q4-4 8 0" stroke="#F4F7FF" stroke-width="1.8" fill="none" stroke-linecap="round"/><rect x="368" y="11" width="15" height="11" rx="3" stroke="#F4F7FF" stroke-width="1.4" fill="none"/><rect x="370" y="13" width="11" height="7" rx="1" fill="#F4F7FF"/>
+<rect x="16" y="55" width="31" height="31" rx="13" fill="#2F91FF"/><path d="M23 81 21 89 31 83" fill="#2F91FF"/>
+<circle cx="24.5" cy="70.5" r="1.8" fill="#fff"/><circle cx="31.5" cy="70.5" r="1.8" fill="#fff"/><circle cx="38.5" cy="70.5" r="1.8" fill="#fff"/>
+<text x="56" y="78" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="20" font-weight="700" fill="#F4F7FF" >GlobalChat</text>
+<svg x="315" y="61" width="26" height="26" viewBox="0 0 24 24" overflow="visible"><circle cx="10" cy="10" r="6.5" fill="none" stroke="#F4F7FF" stroke-width="1.9"/><path d="m15 15 5.5 5.5" fill="none" stroke="#F4F7FF" stroke-width="2" stroke-linecap="round"/></svg>
+<svg x="353" y="60" width="27" height="27" viewBox="0 0 24 24" overflow="visible"><circle cx="12" cy="12" r="9" fill="none" stroke="#F4F7FF" stroke-width="1.8"/><path d="M12 7v10M7 12h10" fill="none" stroke="#F4F7FF" stroke-width="1.8" stroke-linecap="round"/></svg>
+<rect x="15" y="125" width="85" height="83" rx="12" fill="#202B43"/>
+<svg x="42.5" y="139" width="30" height="30" viewBox="0 0 24 24" overflow="visible"><path d="M21 11a8.8 8.8 0 0 1-8.9 8.7 9 9 0 0 1-4.5-1.2l-4.4 1.5 1.2-4.4A8.8 8.8 0 1 1 21 11Z" fill="none" stroke="#2F91FF" stroke-width="1.9" stroke-linejoin="round"/><circle cx="8.2" cy="11.6" r="1.15" fill="#2F91FF"/><circle cx="12" cy="11.6" r="1.15" fill="#2F91FF"/><circle cx="15.8" cy="11.6" r="1.15" fill="#2F91FF"/></svg>
+<text x="57.5" y="191" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="12" font-weight="600" fill="#F4F7FF" text-anchor="middle">新聊天</text>
+<rect x="107" y="125" width="85" height="83" rx="12" fill="#202B43"/>
+<svg x="134.5" y="139" width="30" height="30" viewBox="0 0 24 24" overflow="visible"><circle cx="9" cy="8" r="3" fill="none" stroke="#2F91FF" stroke-width="1.9"/><path d="M2.5 20v-2.1c0-2.7 2-4.2 5-4.2h3.5c3 0 5 1.5 5 4.2V20M16 5c2.7.3 4.3 1.8 4.3 4S18.8 13 16 13m2 2c2.1.6 3.6 2.3 3.6 4.3V20" fill="none" stroke="#2F91FF" stroke-width="1.8" stroke-linecap="round"/></svg>
+<text x="149.5" y="191" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="12" font-weight="600" fill="#F4F7FF" text-anchor="middle">群组</text>
+<rect x="199" y="125" width="85" height="83" rx="12" fill="#202B43"/>
+<svg x="226.5" y="139" width="30" height="30" viewBox="0 0 24 24" overflow="visible"><circle cx="12" cy="7" r="4" fill="none" stroke="#2F91FF" stroke-width="1.8"/><path d="M4.6 20c0-4.3 3-6.1 7.4-6.1s7.4 1.8 7.4 6.1" fill="none" stroke="#2F91FF" stroke-width="1.8" stroke-linecap="round"/></svg>
+<text x="241.5" y="191" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="12" font-weight="600" fill="#F4F7FF" text-anchor="middle">联系人</text>
+<rect x="291" y="125" width="85" height="83" rx="12" fill="#202B43"/>
+<svg x="318.5" y="139" width="30" height="30" viewBox="0 0 24 24" overflow="visible"><path d="M3.5 9V4.5h5M15.5 4.5h5V9m0 6v4.5h-5m-7 0h-5V15M4 12h16" fill="none" stroke="#2F91FF" stroke-width="1.8" stroke-linecap="round"/></svg>
+<text x="333.5" y="191" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="12" font-weight="600" fill="#F4F7FF" text-anchor="middle">扫一扫</text>
+<rect x="14" y="218" width="362" height="52" rx="12" fill="#141E30" stroke="#253149"/>
+<svg x="28" y="233" width="21" height="21" viewBox="0 0 24 24" overflow="visible"><path d="M5 3.5h14v17L12 16l-7 4.5Z" fill="none" stroke="#2F91FF" stroke-width="1.8"/><path d="M9 9h6" stroke="#2F91FF" stroke-width="1.5"/></svg>
+<text x="57" y="251" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="14" font-weight="600" fill="#F4F7FF" >置顶消息</text>
+<svg x="344" y="232" width="20" height="20" viewBox="0 0 24 24" overflow="visible"><path d="m9 5 7 7-7 7" fill="none" stroke="#96A3BB" stroke-width="1.8" stroke-linecap="round"/></svg>
+<path d="M73 352 H376" stroke="#253149" stroke-width="1"/>
+<circle cx="40" cy="314" r="25" fill="#5CAAFB"/>
+<svg x="26" y="300" width="28" height="28" viewBox="0 0 24 24" overflow="visible"><circle cx="9" cy="8" r="3" fill="none" stroke="#fff" stroke-width="1.9"/><path d="M2.5 20v-2.1c0-2.7 2-4.2 5-4.2h3.5c3 0 5 1.5 5 4.2V20M16 5c2.7.3 4.3 1.8 4.3 4S18.8 13 16 13m2 2c2.1.6 3.6 2.3 3.6 4.3V20" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>
+<text x="77" y="308" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="16" font-weight="700" fill="#F4F7FF" >产品研发群</text>
+<text x="77" y="334" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="12" font-weight="400" fill="#96A3BB" >李明：新版本已提测，请大家…</text>
+<text x="373" y="305" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="12" font-weight="400" fill="#96A3BB" text-anchor="end">10:20</text>
+<rect x="344" y="320" width="29" height="22" rx="11" fill="#FF4F57"/>
+<text x="358.5" y="336" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">12</text>
+<path d="M73 430 H376" stroke="#253149" stroke-width="1"/>
+<circle cx="40" cy="392" r="25" fill="#F9B83C"/>
+<path d="M28 387h9l8-5v19l-8-5h-9Z" fill="#fff"/><rect x="28" y="396" width="6" height="9" rx="2" fill="#fff"/>
+<text x="77" y="386" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="16" font-weight="700" fill="#F4F7FF" >GlobalChat 公告</text>
+<circle cx="227" cy="381" r="8" fill="#2F91FF"/><path d="m223 381 3 3 5-6" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/>
+<text x="77" y="412" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="12" font-weight="400" fill="#96A3BB" >【重要】服务升级通知：今晚…</text>
+<text x="373" y="383" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="12" font-weight="400" fill="#96A3BB" text-anchor="end">09:58</text>
+<rect x="350" y="398" width="23" height="22" rx="11" fill="#FF4F57"/>
+<text x="361.5" y="414" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="12" font-weight="700" fill="#fff" text-anchor="middle">3</text>
+<path d="M73 508 H376" stroke="#253149" stroke-width="1"/>
+<circle cx="40" cy="470" r="25" fill="#E59A93"/>
+<svg x="26" y="455" width="28" height="28" viewBox="0 0 24 24" overflow="visible"><circle cx="12" cy="7" r="4" fill="none" stroke="#fff" stroke-width="1.8"/><path d="M4.6 20c0-4.3 3-6.1 7.4-6.1s7.4 1.8 7.4 6.1" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>
+<text x="77" y="464" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="16" font-weight="700" fill="#F4F7FF" >张婷</text>
+<text x="77" y="490" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="12" font-weight="400" fill="#96A3BB" >会议纪要我已经整理好了，稍后…</text>
+<text x="373" y="461" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="12" font-weight="400" fill="#96A3BB" text-anchor="end">09:42</text>
+<text x="352" y="490" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="17" font-weight="700" fill="#1DC76A" >✓✓</text>
+<path d="M73 586 H376" stroke="#253149" stroke-width="1"/>
+<circle cx="40" cy="548" r="25" fill="#3DABA7"/>
+<svg x="26" y="534" width="28" height="28" viewBox="0 0 24 24" overflow="visible"><circle cx="9" cy="8" r="3" fill="none" stroke="#fff" stroke-width="1.9"/><path d="M2.5 20v-2.1c0-2.7 2-4.2 5-4.2h3.5c3 0 5 1.5 5 4.2V20M16 5c2.7.3 4.3 1.8 4.3 4S18.8 13 16 13m2 2c2.1.6 3.6 2.3 3.6 4.3V20" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>
+<text x="77" y="542" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="16" font-weight="700" fill="#F4F7FF" >项目协作群</text>
+<text x="77" y="568" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="12" font-weight="400" fill="#96A3BB" >王磊：文档已更新到共享盘</text>
+<text x="373" y="539" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="12" font-weight="400" fill="#96A3BB" text-anchor="end">昨天</text>
+<path d="M73 664 H376" stroke="#253149" stroke-width="1"/>
+<circle cx="40" cy="626" r="25" fill="#6E90C7"/>
+<svg x="26" y="611" width="28" height="28" viewBox="0 0 24 24" overflow="visible"><circle cx="12" cy="7" r="4" fill="none" stroke="#fff" stroke-width="1.8"/><path d="M4.6 20c0-4.3 3-6.1 7.4-6.1s7.4 1.8 7.4 6.1" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>
+<text x="77" y="620" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="16" font-weight="700" fill="#F4F7FF" >王浩</text>
+<text x="77" y="646" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="12" font-weight="400" fill="#96A3BB" >这个方案我们下午再对一下？</text>
+<text x="373" y="617" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="12" font-weight="400" fill="#96A3BB" text-anchor="end">昨天</text>
+<text x="352" y="646" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="17" font-weight="700" fill="#1DC76A" >✓✓</text>
+<path d="M73 742 H376" stroke="#253149" stroke-width="1"/>
+<circle cx="40" cy="704" r="25" fill="#3189F3"/>
+<svg x="26" y="690" width="28" height="28" viewBox="0 0 24 24" overflow="visible"><circle cx="9" cy="8" r="3" fill="none" stroke="#fff" stroke-width="1.9"/><path d="M2.5 20v-2.1c0-2.7 2-4.2 5-4.2h3.5c3 0 5 1.5 5 4.2V20M16 5c2.7.3 4.3 1.8 4.3 4S18.8 13 16 13m2 2c2.1.6 3.6 2.3 3.6 4.3V20" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round"/></svg>
+<text x="77" y="698" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="16" font-weight="700" fill="#F4F7FF" >海外市场群</text>
+<text x="77" y="724" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="12" font-weight="400" fill="#96A3BB" >Emily: The new plan looks good!</text>
+<text x="373" y="695" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="12" font-weight="400" fill="#96A3BB" text-anchor="end">周二</text>
+<svg x="26" y="756" width="26" height="26" viewBox="0 0 24 24" overflow="visible"><path d="M21 11a8.8 8.8 0 0 1-8.9 8.7 9 9 0 0 1-4.5-1.2l-4.4 1.5 1.2-4.4A8.8 8.8 0 1 1 21 11Z" fill="none" stroke="#2F91FF" stroke-width="1.9" stroke-linejoin="round"/><circle cx="8.2" cy="11.6" r="1.15" fill="#2F91FF"/><circle cx="12" cy="11.6" r="1.15" fill="#2F91FF"/><circle cx="15.8" cy="11.6" r="1.15" fill="#2F91FF"/></svg>
+<text x="39" y="803" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="11" font-weight="700" fill="#2F91FF" text-anchor="middle">消息</text>
+<svg x="103.4" y="756" width="26" height="26" viewBox="0 0 24 24" overflow="visible"><circle cx="9" cy="8" r="3" fill="none" stroke="#96A3BB" stroke-width="1.9"/><path d="M2.5 20v-2.1c0-2.7 2-4.2 5-4.2h3.5c3 0 5 1.5 5 4.2V20M16 5c2.7.3 4.3 1.8 4.3 4S18.8 13 16 13m2 2c2.1.6 3.6 2.3 3.6 4.3V20" fill="none" stroke="#96A3BB" stroke-width="1.8" stroke-linecap="round"/></svg>
+<text x="116.4" y="803" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="11" font-weight="500" fill="#96A3BB" text-anchor="middle">通讯录</text>
+<svg x="180.8" y="756" width="26" height="26" viewBox="0 0 24 24" overflow="visible"><circle cx="12" cy="12" r="9" fill="none" stroke="#96A3BB" stroke-width="1.8"/><path d="m15.6 8.4-2 5.2-5.2 2 2-5.2Z" fill="none" stroke="#96A3BB" stroke-width="1.8"/></svg>
+<text x="193.8" y="803" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="11" font-weight="500" fill="#96A3BB" text-anchor="middle">发现</text>
+<svg x="258.20000000000005" y="756" width="26" height="26" viewBox="0 0 24 24" overflow="visible"><path d="m6 4 3 0 1.5 4.7-2.2 2.2a17 17 0 0 0 4.8 4.8l2.2-2.2 4.7 1.5V18c0 1.2-1 2.1-2.2 2C10.4 19.3 4.7 13.6 4 6.2 3.9 5 4.8 4 6 4Z" fill="none" stroke="#96A3BB" stroke-width="1.9" stroke-linejoin="round"/></svg>
+<text x="271.20000000000005" y="803" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="11" font-weight="500" fill="#96A3BB" text-anchor="middle">通话</text>
+<svg x="335.6" y="756" width="26" height="26" viewBox="0 0 24 24" overflow="visible"><circle cx="12" cy="7" r="4" fill="none" stroke="#96A3BB" stroke-width="1.8"/><path d="M4.6 20c0-4.3 3-6.1 7.4-6.1s7.4 1.8 7.4 6.1" fill="none" stroke="#96A3BB" stroke-width="1.8" stroke-linecap="round"/></svg>
+<text x="348.6" y="803" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="11" font-weight="500" fill="#96A3BB" text-anchor="middle">我</text>
+<rect x="43" y="745" width="23" height="18" rx="9" fill="#FF4F57"/>
+<text x="54.5" y="758" font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif" font-size="10" font-weight="700" fill="#fff" text-anchor="middle">15</text>
+<rect x="139" y="830" width="112" height="5" rx="3" fill="#F4F7FF" opacity=".92"/>
+</svg></g>
+<rect x="1137" y="16" width="390" height="844" rx="41" fill="none" stroke="#10192A" stroke-width="4"/>
+<rect x="1282" y="840" width="100" height="5" rx="3" fill="#e4ebf9" opacity=".7"/>
+<text x="836" y="908" font-family="PingFang SC,Microsoft YaHei,sans-serif" font-size="21" font-weight="700" text-anchor="middle" fill="#34476b">GlobalChat · 聊天客户端（uni-app）· 主页 / 聊天列表</text>
+<text x="836" y="930" font-family="Arial,sans-serif" font-size="11" text-anchor="middle" fill="#7083a7">DESIGN REFERENCE · FIXED 390 × 844 SCREEN · MOCK DATA · NOT DEVICE-TESTED</text>
+</svg>

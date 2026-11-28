@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#F7F9FD">
+  <meta name="description" content="GlobalChat uni-app chat home UI mock; no real messages or account data.">
+  <title>GlobalChat · Chat Home UI Reference</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./app.js" defer></script>
+</head>
+<body data-theme="light">
+  <aside class="preview-controls" aria-label="Design preview controls">
+    <span class="preview-caption">GlobalChat · <span data-i18n="preview">主页视觉原型 · 模拟数据</span></span>
+    <button type="button" class="preview-control" data-action="toggle-theme" title="Switch light/dark">
+      <svg class="icon"><use href="../assets/icons.svg#moon"></use></svg>
+      <span data-i18n="theme">切换深浅主题</span>
+    </button>
+    <button type="button" class="preview-control" data-action="toggle-language" title="Switch language">
+      <span>中 / EN</span>
+    </button>
+  </aside>
+  <main class="phone-screen" aria-label="GlobalChat mobile UI">
+    <div class="status-bar" aria-hidden="true">
+      <span class="status-clock">10:24</span>
+      <span class="island"></span>
+      <span class="status-icons">
+        <svg width="17" height="14" viewBox="0 0 17 14"><path d="M2 12V9m4 3V6m4 6V3m4 9V1" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+        <svg width="19" height="14" viewBox="0 0 19 14"><path d="M1.8 5c4.3-4.1 11.2-4.1 15.5 0M4.5 8c3-2.9 7-2.9 10 0M7.6 11c1.1-1 2.7-1 3.8 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>
+        <span class="battery"><span></span></span>
+      </span>
+    </div>
+
+    <header class="app-toolbar">
+      <div class="brand"><span class="brand-mark"><span></span><span></span><span></span></span><strong>GlobalChat</strong></div>
+      <div class="toolbar-actions">
+        <button type="button" class="icon-button" data-action="show-search" aria-label="搜索" title="搜索">
+          <svg class="icon"><use href="../assets/icons.svg#search"></use></svg>
+        </button>
+        <button type="button" class="icon-button" data-action="open-add" aria-label="更多" title="更多">
+          <svg class="icon"><use href="../assets/icons.svg#plus"></use></svg>
+        </button>
+      </div>
+    </header>
+
+    <section class="search-panel" id="searchPanel" hidden aria-label="Search mock conversations">
+      <svg class="icon" aria-hidden="true"><use href="../assets/icons.svg#search"></use></svg>
+      <input id="searchInput" type="search" autocomplete="off" placeholder="搜索聊天和联系人" aria-label="搜索模拟会话">
+      <button type="button" class="search-cancel" data-action="hide-search" data-i18n="cancel">取消</button>
+    </section>
+
+    <section class="quick-actions" aria-label="Quick actions">
+      <button type="button" class="quick-tile" data-action="new-chat">
+        <svg class="icon"><use href="../assets/icons.svg#chat"></use></svg>
+        <span data-i18n="newChat">新聊天</span>
+      </button>
+      <button type="button" class="quick-tile" data-action="groups">
+        <svg class="icon"><use href="../assets/icons.svg#users"></use></svg>
+        <span data-i18n="groups">群组</span>
+      </button>
+      <button type="button" class="quick-tile" data-action="contacts">
+        <svg class="icon"><use href="../assets/icons.svg#user"></use></svg>
+        <span data-i18n="contacts">联系人</span>
+      </button>
+      <button type="button" class="quick-tile" data-action="scan">
+        <svg class="icon"><use href="../assets/icons.svg#scan"></use></svg>
+        <span data-i18n="scan">扫一扫</span>
+      </button>
+    </section>
+
+    <section class="chat-content" id="chatContent" aria-label="Chat list mock">
+      <button type="button" class="pinned-entry" data-action="show-pinned">
+        <svg class="icon bookmark"><use href="../assets/icons.svg#bookmark"></use></svg>
+        <strong data-i18n="pinned">置顶消息</strong>
+        <svg class="icon chevron"><use href="../assets/icons.svg#chevron"></use></svg>
+      </button>
+      <div id="chatList" class="chat-list" aria-live="polite"></div>
+      <p class="empty-state" id="emptyState" hidden data-i18n="empty">没有找到匹配的聊天</p>
+    </section>
+
+    <section id="otherTab" class="tab-placeholder" hidden>
+      <svg class="icon placeholder-icon"><use href="../assets/icons.svg#chat"></use></svg>
+      <h1 id="otherTabTitle"></h1>
+      <p data-i18n="planned">此页面将在主页设计确认后制作。目前仅展示交互占位。</p>
+      <div class="placeholder-actions">
+        <button type="button" class="pill-button" data-action="toggle-theme" data-i18n="theme">切换深浅主题</button>
+        <button type="button" class="pill-button" data-action="toggle-language">中 / EN</button>
+      </div>
+    </section>
+
+    <nav class="bottom-tabs" aria-label="Main navigation">
+      <button type="button" class="tab active" data-tab="chats" aria-current="page">
+        <span class="tab-icon">
+          <svg class="icon"><use href="../assets/icons.svg#chat"></use></svg>
+          <span class="tab-badge">15</span>
+        </span><span data-i18n="chats">消息</span>
+      </button>
+      <button type="button" class="tab" data-tab="contacts">
+        <svg class="icon"><use href="../assets/icons.svg#users"></use></svg><span data-i18n="addressBook">通讯录</span>
+      </button>
+      <button type="button" class="tab" data-tab="discover">
+        <svg class="icon"><use href="../assets/icons.svg#discover"></use></svg><span data-i18n="discover">发现</span>
+      </button>
+      <button type="button" class="tab" data-tab="calls">
+        <svg class="icon"><use href="../assets/icons.svg#phone"></use></svg><span data-i18n="calls">通话</span>
+      </button>
+      <button type="button" class="tab" data-tab="me">
+        <svg class="icon"><use href="../assets/icons.svg#user"></use></svg><span data-i18n="me">我</span>
+      </button>
+    </nav>
+    <div class="home-indicator-area" aria-hidden="true"><div class="home-indicator"></div></div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+    <div class="action-sheet-backdrop" id="sheetBackdrop" hidden>
+      <div class="action-sheet" role="dialog" aria-modal="true" aria-label="Quick actions">
+        <p class="sheet-title" data-i18n="sheetTitle">快捷功能 · 仅演示</p>
+        <button type="button" data-action="new-chat" data-i18n="newChat">新聊天</button>
+        <button type="button" data-action="groups" data-i18n="groups">群组</button>
+        <button type="button" data-action="scan" data-i18n="scan">扫一扫</button>
+        <button type="button" class="sheet-cancel" data-action="close-sheet" data-i18n="cancel">取消</button>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

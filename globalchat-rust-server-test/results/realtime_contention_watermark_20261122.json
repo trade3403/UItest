@@ -1,0 +1,85 @@
+{
+  "title": "Delivery-watermark optimization under concurrent live and offline traffic",
+  "date": "2026-11-22",
+  "status": "experimental same-runner comparison",
+  "implementation": {
+    "repository": "chengzi1994999/wechat",
+    "branch": "codex/globalchat-rust-server-test-20261122",
+    "tested_commit": "598336c276231fb78ed560fe867889b695ca5089",
+    "workflow_run_id": 44980976230,
+    "workflow_url": "https://github.com/chengzi1994999/wechat/actions/runs/44980976230",
+    "change": "Replace per-message delivery receipt inserts during sync with one persisted delivered_through watermark update per page; retain legacy table for migration/backfill and cleanup.",
+    "receipt_metadata_write_complexity": "O(batch size) row inserts -> O(1) device-watermark row update per sync page"
+  },
+  "workload": {
+    "offline_backlog_messages": 3000,
+    "realtime_messages": 400,
+    "realtime_workers": 4,
+    "repetitions_per_policy": 3,
+    "policies": [
+      "fixed_100",
+      "adaptive_128",
+      "adaptive_256"
+    ],
+    "realtime_and_replay_overlap_verified": true,
+    "validation": "Exact offline delivery IDs and live stored IDs verified for each trial; zero losses and zero duplicate offline deliveries.",
+    "environment": "Single-process Rust test server, SQLite WAL, loopback HTTP on one self-hosted Linux runner."
+  },
+  "medians_before_watermark": [
+    {
+      "policy": "fixed_100",
+      "offline_drain_seconds": 0.493,
+      "live_ack_p95_ms": 9.535,
+      "live_ack_p99_ms": 12.968,
+      "replay_calls": 61,
+      "server_peak_rss_kib": 9468
+    },
+    {
+      "policy": "adaptive_128",
+      "offline_drain_seconds": 0.49,
+      "live_ack_p95_ms": 11.125,
+      "live_ack_p99_ms": 16.93,
+      "replay_calls": 49,
+      "server_peak_rss_kib": 9400
+    },
+    {
+      "policy": "adaptive_256",
+      "offline_drain_seconds": 0.325,
+      "live_ack_p95_ms": 12.092,
+      "live_ack_p99_ms": 15.318,
+      "replay_calls": 29,
+      "server_peak_rss_kib": 9612
+    }
+  ],
+  "medians_after_watermark": [
+    {
+      "policy": "fixed_100",
+      "offline_drain_seconds": 0.415,
+      "live_ack_p95_ms": 8.5,
+      "live_ack_p99_ms": 10.839,
+      "replay_calls": 61,
+      "server_peak_rss_kib": 9464
+    },
+    {
+      "policy": "adaptive_128",
+      "offline_drain_seconds": 0.351,
+      "live_ack_p95_ms": 7.353,
+      "live_ack_p99_ms": 12.285,
+      "replay_calls": 49,
+      "server_peak_rss_kib": 9204
+    },
+    {
+      "policy": "adaptive_256",
+      "offline_drain_seconds": 0.229,
+      "live_ack_p95_ms": 7.009,
+      "live_ack_p99_ms": 7.943,
+      "replay_calls": 29,
+      "server_peak_rss_kib": 9304
+    }
+  ],
+  "interpretation": {
+    "observation": "On this run, all three policies had lower live ACK tails and shorter offline drain time after replacing per-message receipt writes. Adaptive_256 was fastest and still had lower live P95/P99 than the earlier run; it retains larger response pages.",
+    "limits": "Before/after values come from separate CI runs, not a paired randomized A/B within one process. Runner load, warm caches and scheduling may contribute to differences; repeat with a paired benchmark before attributing all improvement to the watermark change.",
+    "novelty": "This is an implementation-level write-amplification reduction, not a claim of novel theory or overall superiority."
+  }
+}

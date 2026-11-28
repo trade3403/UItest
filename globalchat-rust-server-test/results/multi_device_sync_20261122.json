@@ -1,0 +1,25 @@
+{
+  "ci_run_id": 44986394698,
+  "ci_job_id": 137097801371,
+  "commit": "3179fe50cb6e3b17d26c0757aabe2c905dfc6798",
+  "created_at": "2026-11-22",
+  "conclusion": "success",
+  "result": "PASS",
+  "scenario": "two-device independent paging, late arrival, duplicate and late ACK, undelivered ACK rejection, crash/restart recovery",
+  "recipient_messages": 11,
+  "device_a_unique_deliveries": 11,
+  "device_b_unique_deliveries": 11,
+  "device_b_expected_replay_after_crash": 4,
+  "message_loss": 0,
+  "unexpected_duplicates": 0,
+  "checks": [
+    "sparse global IDs preserve recipient-scoped delivery watermarks",
+    "device cursors advance independently",
+    "duplicate and lower late ACKs do not regress the cursor",
+    "new arrivals are paginated after the existing cursor",
+    "ACK beyond a device's delivered watermark returns HTTP 409",
+    "committed cursor survives forced process termination and restart",
+    "unacknowledged page replays after restart without losing messages"
+  ],
+  "scope_note": "Loopback SQLite single-process recovery test; no client integration or production claim."
+}

@@ -1,0 +1,128 @@
+{
+  "title": "GlobalChat replay scheduling repeated load comparison",
+  "date": "2026-11-22",
+  "status": "experimental; results are runner-specific",
+  "source": {
+    "repository": "chengzi1994999/wechat",
+    "branch": "codex/globalchat-rust-server-test-20261122",
+    "tested_commit": "9c59b88518c24a4a28d4a400aca351c65c6b6d35",
+    "workflow_run_id": 44977426660,
+    "workflow_url": "https://github.com/chengzi1994999/wechat/actions/runs/44977426660"
+  },
+  "setup": {
+    "messages_per_trial": 6000,
+    "devices": 12,
+    "repetitions_per_distribution": 3,
+    "distributions": [
+      "uniform",
+      "skewed_80_20"
+    ],
+    "policies": [
+      "fixed_100",
+      "adaptive_128",
+      "adaptive_256",
+      "adaptive_500"
+    ],
+    "randomized_policy_order": true,
+    "total_trials": 24,
+    "total_send_requests": 144000,
+    "database": "separate fresh SQLite WAL database per trial",
+    "integrity": "Every device's received server_msg_id set exactly matched expected set; zero loss and zero duplicate deliveries in all 24 trials."
+  },
+  "medians": [
+    {
+      "distribution": "uniform",
+      "policy": "fixed_100",
+      "drain_seconds": 0.699,
+      "sync_ack_p95_ms": 9.11,
+      "sync_ack_calls": 132,
+      "device_finish_spread_ms": 11.557,
+      "drain_cpu_ms": 450,
+      "peak_rss_kib": 9148
+    },
+    {
+      "distribution": "uniform",
+      "policy": "adaptive_128",
+      "drain_seconds": 0.685,
+      "sync_ack_p95_ms": 13.021,
+      "sync_ack_calls": 108,
+      "device_finish_spread_ms": 14.507,
+      "drain_cpu_ms": 500,
+      "peak_rss_kib": 9376
+    },
+    {
+      "distribution": "uniform",
+      "policy": "adaptive_256",
+      "drain_seconds": 0.573,
+      "sync_ack_p95_ms": 23.617,
+      "sync_ack_calls": 60,
+      "device_finish_spread_ms": 12.699,
+      "drain_cpu_ms": 460,
+      "peak_rss_kib": 9224
+    },
+    {
+      "distribution": "uniform",
+      "policy": "adaptive_500",
+      "drain_seconds": 0.598,
+      "sync_ack_p95_ms": 49.663,
+      "sync_ack_calls": 36,
+      "device_finish_spread_ms": 22.751,
+      "drain_cpu_ms": 520,
+      "peak_rss_kib": 10116
+    },
+    {
+      "distribution": "skewed_80_20",
+      "policy": "fixed_100",
+      "drain_seconds": 0.998,
+      "sync_ack_p95_ms": 15.065,
+      "sync_ack_calls": 152,
+      "device_finish_spread_ms": 773.928,
+      "drain_cpu_ms": 720,
+      "peak_rss_kib": 9032
+    },
+    {
+      "distribution": "skewed_80_20",
+      "policy": "adaptive_128",
+      "drain_seconds": 0.784,
+      "sync_ack_p95_ms": 13.45,
+      "sync_ack_calls": 110,
+      "device_finish_spread_ms": 570.247,
+      "drain_cpu_ms": 490,
+      "peak_rss_kib": 9300
+    },
+    {
+      "distribution": "skewed_80_20",
+      "policy": "adaptive_256",
+      "drain_seconds": 0.552,
+      "sync_ack_p95_ms": 21.177,
+      "sync_ack_calls": 76,
+      "device_finish_spread_ms": 381.147,
+      "drain_cpu_ms": 410,
+      "peak_rss_kib": 8896
+    },
+    {
+      "distribution": "skewed_80_20",
+      "policy": "adaptive_500",
+      "drain_seconds": 0.616,
+      "sync_ack_p95_ms": 42.605,
+      "sync_ack_calls": 56,
+      "device_finish_spread_ms": 365.827,
+      "drain_cpu_ms": 490,
+      "peak_rss_kib": 11344
+    }
+  ],
+  "interpretation": {
+    "uniform": "Adaptive_128 drained slightly faster than fixed_100 but had higher P95 and memory; the difference is small and does not establish a win.",
+    "skewed": "Adaptive_128 reduced median drain time about 21.4%, P95 about 10.7%, and call count about 27.6% versus fixed_100, while peak RSS was about 3.0% higher.",
+    "larger_caps": "Adaptive_256 and adaptive_500 drain faster and reduce calls further, but have substantially higher P95 latency.",
+    "decision": "Keep adaptive policies opt-in. Do not enable adaptive_128 globally based on these results alone.",
+    "fairness_metric_note": "device_finish_spread_ms is the spread between device completion times under this benchmark's round-robin client poller; it is affected by the deliberately unequal queue sizes and is not, by itself, a starvation metric."
+  },
+  "limitations": [
+    "Only three repetitions per workload distribution on one self-hosted runner.",
+    "Loopback HTTP does not represent mobile or wide-area network behavior.",
+    "Single-process SQLite WAL test; no multi-node or production concurrency.",
+    "This tests pull-based replay page sizing, not server-push scheduling.",
+    "The results do not establish algorithmic novelty or superiority over other systems."
+  ]
+}
