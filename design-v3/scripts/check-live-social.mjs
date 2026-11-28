@@ -78,9 +78,11 @@ try {
     const field=label=>page.locator('.field').filter({hasText:label}).locator('input')
     await field('GlobalChat ID').fill(u.username)
     await field('登录密码').fill(u.password)
-    const login=page.waitForResponse(r=>r.url()===origin+'/api/v1/login'&&r.request().method()==='POST',{timeout:20000})
-    await page.locator('.submit').click()
-    assert.equal((await login).status(),200)
+    const [login]=await Promise.all([
+      page.waitForResponse(r=>r.url()===origin+'/api/v1/login'&&r.request().method()==='POST',{timeout:20000}),
+      page.locator('.submit').click({timeout:8000})
+    ])
+    assert.equal(login.status(),200)
     await page.locator('.chat-home').waitFor({state:'visible',timeout:20000})
     pages.push(page)
   }
@@ -91,10 +93,39 @@ try {
   }
   for(const [i,page] of pages.entries()){
     const message='qa-h5-'+run+'-'+i
-    await page.locator('.composer input').fill(message)
-    const response=page.waitForResponse(r=>r.url()===origin+'/api/v1/messages'&&r.request().method()==='POST',{timeout:20000})
-    await page.getByRole('button',{name:'发送',exact:true}).click()
-    assert.ok([200,201].includes((await response).status()))
+    // UniApp renders <button> as a custom uni-button on H5, so use the
+    // explicit composer selector instead of assuming an implicit ARIA role.
+    const composer = page.locator('.composer input')
+    const send = page.locator('.composer .primary[aria-label="发送"]')
+    const traffic = []
+    const onRequest = r => { if (r.url().startsWith(origin+'/api/v1/messages')) traffic.push('request '+r.method()) }
+    const onResponse = r => { if (r.url().startsWith(origin+'/api/v1/messages')) traffic.push('response '+r.status()) }
+    const onFailed = r => { if (r.url().startsWith(origin+'/api/v1/messages')) traffic.push('request failed') }
+    page.on('request', onRequest); page.on('response', onResponse); page.on('requestfailed', onFailed)
+    try {
+      await composer.fill(message)
+      await send.waitFor({state:'visible',timeout:8000})
+      console.log('H5 composer ready for sender',i)
+      // Observe both promises together so a locator failure is not masked by
+      // an unhandled network timeout. Never retry a potentially committed send.
+      const [response] = await Promise.all([
+        page.waitForResponse(r=>r.url()===origin+'/api/v1/messages'&&r.request().method()==='POST',{timeout:20000}),
+        send.click({timeout:8000})
+      ])
+      assert.ok([200,201].includes(response.status()),'send returned HTTP '+response.status())
+      console.log('H5 send confirmed for sender',i)
+    } catch(error) {
+      console.log('H5 send diagnostics',JSON.stringify({
+        sender:i, traffic,
+        composerCount:await composer.count(),
+        sendCount:await send.count(),
+        draftMatches:await composer.inputValue().then(v=>v===message).catch(()=>false),
+        toast:await page.locator('uni-toast .uni-toast__content').count()
+      }))
+      throw error
+    } finally {
+      page.off('request',onRequest); page.off('response',onResponse); page.off('requestfailed',onFailed)
+    }
     await pages[1-i].getByText(message,{exact:true}).first().waitFor({state:'visible',timeout:20000})
   }
   for(const page of pages){
