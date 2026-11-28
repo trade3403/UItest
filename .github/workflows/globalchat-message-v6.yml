@@ -3,6 +3,9 @@ on:
   push:
     branches: [experiment/globalchat-message-v6]
   workflow_dispatch:
+concurrency:
+  group: globalchat-message-v6
+  cancel-in-progress: true
 permissions:
   contents: read
   actions: read
@@ -43,8 +46,6 @@ jobs:
         run: npm --prefix design-v3/.app run typecheck
       - name: Build H5
         run: npm --prefix design-v3/.app run build:h5
-      - name: Build uni-app App resources
-        run: npm --prefix design-v3/.app run build:app
       - working-directory: original/apps/globalchat_uniapp
         run: |
           npm install --no-save --package-lock=false playwright@1.58.2
@@ -61,16 +62,18 @@ jobs:
         continue-on-error: true
         run: |
           set -euo pipefail
-          docker pull ghcr.io/nexu-io/od:latest
+          docker build --platform linux/amd64 -t gc-message-od:reviewed -f "$RUNNER_TEMP/od-rules/deploy/Dockerfile" "$RUNNER_TEMP/od-rules"
           token="$(openssl rand -hex 32)"
           echo "::add-mask::$token"
-          docker run -d --name gc-message-od -e OD_API_TOKEN="$token" -p 127.0.0.1:7456:7456 ghcr.io/nexu-io/od:latest
+          docker run -d --name gc-message-od -e OD_API_TOKEN="$token" -p 127.0.0.1:7456:7456 gc-message-od:reviewed
           trap 'docker rm -f gc-message-od >/dev/null' EXIT
           for i in $(seq 1 60); do
             if curl -fsS -H "Authorization: Bearer $token" http://127.0.0.1:7456/api/health >/dev/null; then break; fi
             sleep 2
           done
           python3 design-v3/scripts/review-message.py
+      - name: Build uni-app App resources
+        run: npm --prefix design-v3/.app run build:app
       - uses: actions/upload-artifact@v4
         if: always()
         with:
