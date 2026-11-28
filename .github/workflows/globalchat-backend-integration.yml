@@ -77,3 +77,109 @@ jobs:
           path: |
             design-v3/.app/dist/build/h5
             integration-route-report.json
+
+  account-contract:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'integration/globalchat-backend-ready'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    env:
+      VITE_GLOBALCHAT_API_ORIGIN: https://globalchat-contract.invalid
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm --prefix original/apps/globalchat_uniapp ci
+      - run: bash design-v3/prepare.sh
+      - run: npm --prefix design-v3/.app run build:h5
+      - working-directory: original/apps/globalchat_uniapp
+        run: |
+          npm install --no-save --package-lock=false playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Verify account UI against synthetic API responses
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 --directory design-v3/.app/dist/build/h5 &
+          server_pid=$!
+          trap 'kill "$server_pid"' EXIT
+          curl --retry 10 --retry-connrefused --fail --silent http://127.0.0.1:4173/ >/dev/null
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict'
+          import { createRequire } from 'node:module'
+          const require = createRequire(process.cwd() + '/original/apps/globalchat_uniapp/package.json')
+          const { chromium } = require('playwright')
+          const browser = await chromium.launch()
+          const username = 'contract_account'
+          const password = 'fixture-only-password'
+          const token = 'a'.repeat(64)
+          let registers = 0
+          let logins = 0
+          let authenticatedRequests = 0
+          let registrationStatus = 201
+          let loginStatus = 401
+          try {
+            const page = await browser.newPage({viewport:{width:390,height:844}})
+            await page.route('https://globalchat-contract.invalid/**', async route => {
+              const request = route.request()
+              const path = new URL(request.url()).pathname
+              const headers = {
+                'Access-Control-Allow-Origin': '*',
+                'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+                'Access-Control-Allow-Headers': 'Content-Type, Authorization',
+              }
+              const respond = (status, json) => route.fulfill({status,json,headers})
+              if (request.method() === 'OPTIONS') return route.fulfill({status:204,headers})
+              if (request.method() === 'POST' && path === '/api/v1/register') {
+                assert.deepEqual(request.postDataJSON(), {username,password})
+                registers++
+                return respond(registrationStatus, {username})
+              }
+              if (request.method() === 'POST' && path === '/api/v1/login') {
+                assert.deepEqual(request.postDataJSON(), {username,password})
+                logins++
+                return respond(loginStatus, loginStatus === 200
+                  ? {username,access_token:token,expires_at_ms:Date.now()+600000,device_id:'fixture'}
+                  : {error:'invalid credentials'})
+              }
+              if (request.headers().authorization === 'Bearer ' + token) authenticatedRequests++
+              if (path === '/api/v1/conversations') return respond(200,{conversations:[]})
+              return respond(200,{friends:[],groups:[],calls:[]})
+            })
+            const open = screen => page.goto('http://127.0.0.1:4173/#/pages/account-access?screen='+screen)
+            const field = label => page.locator('input[aria-label="'+label+'"]')
+            const submit = () => page.locator('.submit').click()
+            async function visible(text) { await page.getByText(text,{exact:true}).first().waitFor({state:'visible'}) }
+            await open(5)
+            await field('GlobalChat ID').fill(username)
+            await field('设置密码').fill('short')
+            await submit()
+            await visible('密码长度须为 12–256 字节')
+            assert.equal(registers,0)
+            await field('设置密码').fill(password)
+            registrationStatus = 409
+            await submit()
+            await visible('该 GlobalChat ID 已被使用，请登录或更换账号 ID')
+            assert.equal(logins,0)
+            registrationStatus = 201
+            await submit()
+            await visible('账号已创建，自动登录未成功。可重试登录或返回登录页。')
+            loginStatus = 200
+            await submit()
+            await page.waitForURL('**/#/pages/chat-home')
+            await page.waitForFunction(() => Boolean(document.querySelector('.chat-home')))
+            assert.equal(registers,2, 'successful registration must not be repeated')
+            assert.equal(logins,2)
+            await open(3)
+            await page.reload()
+            await field('GlobalChat ID').fill(username)
+            await field('登录密码').fill(password)
+            loginStatus = 401
+            await submit()
+            await visible('账号或密码不正确')
+            loginStatus = 200
+            await submit()
+            await page.waitForURL('**/#/pages/chat-home')
+            await page.waitForTimeout(400)
+            assert.ok(authenticatedRequests > 0,'session token must be used after login')
+            console.log('PASS: registration validation, conflict, retry, login and authenticated follow-up with synthetic responses')
+          } finally { await browser.close() }
+          JS
