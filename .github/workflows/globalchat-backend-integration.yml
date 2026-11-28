@@ -145,7 +145,7 @@ jobs:
               return respond(200,{friends:[],groups:[],calls:[]})
             })
             const open = screen => page.goto('http://127.0.0.1:4173/#/pages/account-access?screen='+screen)
-            const field = label => page.locator('input[aria-label="'+label+'"]')
+            const field = label => page.locator('.field').filter({hasText:label}).locator('input')
             const submit = () => page.locator('.submit').click()
             async function visible(text) { await page.getByText(text,{exact:true}).first().waitFor({state:'visible'}) }
             await open(5)
