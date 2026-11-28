@@ -1,0 +1,138 @@
+name: GlobalChat HD gallery
+on:
+  pull_request:
+    branches: [main]
+    paths: ['.github/workflows/globalchat-hd-gallery.yml']
+permissions:
+  contents: read
+jobs:
+  capture:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'docs/globalchat-hd-gallery'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - batch: account
+            ref: experiment/globalchat-account-flow
+            ids: '1,2,3,4,5,6,7'
+          - batch: main
+            ref: main
+            ids: '8,11,16,33,40,45,53'
+          - batch: chat-tools
+            ref: experiment/globalchat-chat-tools
+            ids: '9,19,20,21,22,23,24'
+          - batch: chat-interactions
+            ref: experiment/globalchat-chat-interactions
+            ids: '10,12,13,14,15,17,18'
+          - batch: groups
+            ref: experiment/globalchat-group-design
+            ids: '25,26,27,28,29,30,31,32,74,75,76'
+          - batch: friends
+            ref: experiment/globalchat-call-friends
+            ids: '34,35,36,37'
+          - batch: profile
+            ref: experiment/globalchat-profile-settings
+            ids: '42,43,54,55,56,58,61,62,63'
+          - batch: remaining
+            ref: experiment/globalchat-remaining-screens
+            ids: '38,39,41,44,46,47,48,49,50,51,52,57,59,60,64,65,66,67,68,69,70,71,72,73'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.ref }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm --prefix original/apps/globalchat_uniapp ci
+      - run: bash design-v3/prepare.sh
+      - run: npm --prefix design-v3/.app run build:h5
+      - working-directory: original/apps/globalchat_uniapp
+        run: |
+          npm install --no-save --package-lock=false playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Capture 390 × 844 at 3x
+        env:
+          SCREEN_IDS: ${{ matrix.ids }}
+          BATCH: ${{ matrix.batch }}
+          SOURCE_REF: ${{ matrix.ref }}
+        run: |
+          mkdir -p gallery
+          python3 -m http.server 4173 --bind 127.0.0.1 --directory design-v3/.app/dist/build/h5 &
+          server_pid=$!
+          trap 'kill "$server_pid"' EXIT
+          curl --retry 10 --retry-connrefused --fail --silent http://127.0.0.1:4173/ >/dev/null
+          node --input-type=module <<'JS'
+          import { createRequire } from 'node:module'
+          import { writeFile } from 'node:fs/promises'
+          import { execFileSync } from 'node:child_process'
+          const require = createRequire(process.cwd() + '/original/apps/globalchat_uniapp/package.json')
+          const { chromium } = require('playwright')
+          const census = [[1,"account-access?screen=1&preview=1","启动页"],[2,"account-access?screen=2","欢迎引导"],[3,"account-access?screen=3","账号密码登录"],[4,"account-access?screen=4","短信验证码登录"],[5,"account-access?screen=5","创建账号"],[6,"account-access?screen=6","找回密码"],[7,"account-access?screen=7","服务条款与隐私"],[8,"chat-home","消息首页"],[9,"chat-directory?mode=search","全局搜索"],[10,"chat-directory?mode=pinned","置顶消息"],[11,"chat-single","单聊"],[12,"chat-single?panel=recent","最近"],[13,"chat-single?panel=favorites","我的收藏表情"],[14,"chat-single?panel=gif","加油"],[15,"chat-single?panel=store","热门表情包"],[16,"chat-single?panel=attachments","添加到聊天"],[17,"chat-single?state=voice","张婷"],[18,"chat-single?state=actions","表情回应"],[19,"chat-tools?mode=picker","附件选择"],[20,"chat-tools?mode=image","项目讨论截图"],[21,"chat-tools?mode=file","文件预览"],[22,"chat-tools?mode=forward","消息转发"],[23,"chat-tools?mode=settings","单聊设置"],[24,"chat-tools?mode=media","聊天文件与媒体"],[25,"chat-single?group=product","产品研发群"],[26,"chat-groups?mode=list","我的群组"],[27,"chat-groups?mode=settings","群资料"],[28,"chat-groups?mode=members","群成员"],[29,"chat-groups?mode=create","创建群聊"],[30,"chat-groups?mode=notice","群公告"],[31,"chat-groups?mode=invite","邀请加入群聊"],[32,"chat-groups?mode=manage","群治理设置"],[33,"chat-contacts?mode=list","通讯录主页"],[34,"chat-contacts?mode=requests","新的朋友"],[35,"chat-contacts?mode=add","添加好友"],[36,"chat-contacts?mode=profile","好友名片"],[37,"chat-contacts?mode=application","好友申请"],[38,"chat-contacts?mode=settings","好友资料设置"],[39,"chat-contacts?mode=blocked","黑名单"],[40,"moments","朋友圈"],[41,"app-sections?screen=41","扫一扫"],[42,"app-sections?screen=42","我的二维码"],[43,"app-sections?screen=43","收藏"],[44,"app-sections?screen=44","文件中心"],[45,"app-sections?screen=45","通话记录"],[46,"app-sections?screen=46","语音呼叫中"],[47,"app-sections?screen=47","语音来电"],[48,"app-sections?screen=48","语音通话中"],[49,"app-sections?screen=49","视频呼叫中"],[50,"app-sections?screen=50","视频通话中"],[51,"app-sections?screen=51","多人通话"],[52,"app-sections?screen=52","通话详情"],[53,"app-sections?screen=53","我的主页"],[54,"app-sections?screen=54","编辑个人资料"],[55,"app-sections?screen=55","我的个人名片"],[56,"app-sections?screen=56","账号安全"],[57,"app-sections?screen=57","登录设备"],[58,"app-sections?screen=58","设置主页"],[59,"app-sections?screen=59","通知设置"],[60,"app-sections?screen=60","隐私设置"],[61,"app-sections?screen=61","外观与主题"],[62,"app-sections?screen=62","语言选择"],[63,"app-sections?screen=63","存储空间"],[64,"app-sections?screen=64","关于 GlobalChat"],[65,"app-sections?screen=65","通知中心"],[66,"app-sections?screen=66","系统公告详情"],[67,"app-sections?screen=67","待处理申请"],[68,"app-sections?screen=68","举报与客服"],[69,"app-sections?screen=69","离线与网络异常"],[70,"app-sections?screen=70","重新连接中"],[71,"app-sections?screen=71","空聊天列表"],[72,"app-sections?screen=72","相机权限申请"],[73,"app-sections?screen=73","麦克风权限申请"],[74,"chat-groups?mode=join","申请加入群聊"],[75,"chat-groups?mode=approvals","入群申请审核"],[76,"chat-groups?mode=invitations","收到的群邀请"]]
+          const wanted = new Set(process.env.SCREEN_IDS.split(',').map(Number))
+          const screenshots = []
+          const sha = execFileSync('git', ['rev-parse', 'HEAD'], { encoding:'utf8' }).trim()
+          const browser = await chromium.launch()
+          try {
+            const context = await browser.newContext({ viewport:{width:390,height:844}, deviceScaleFactor:3, isMobile:true, hasTouch:true, reducedMotion:'reduce' })
+            for (const [id, route, title] of census.filter(([id]) => wanted.has(id))) {
+              const page = await context.newPage()
+              try {
+                await page.goto('http://127.0.0.1:4173/#/pages/' + route, {waitUntil:'networkidle'})
+                await page.locator('uni-page-body').first().waitFor({state:'visible'})
+                await page.evaluate(() => document.fonts.ready)
+                const body = await page.locator('uni-page-body').first().innerText()
+                if (!body.trim()) throw new Error('Empty page')
+                const file = 'screen-' + String(id).padStart(2,'0') + '.png'
+                await page.screenshot({path:'gallery/' + file})
+                screenshots.push({id,route,title,file,sha,ref:process.env.SOURCE_REF})
+                console.log(id, title)
+              } finally { await page.close() }
+            }
+          } finally { await browser.close() }
+          if (screenshots.length !== wanted.size) throw new Error('Incomplete screenshot batch')
+          await writeFile('gallery/index-' + process.env.BATCH + '.json', JSON.stringify(screenshots,null,2))
+          JS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gallery-${{ matrix.batch }}
+          path: gallery/
+          if-no-files-found: error
+  save-gallery:
+    needs: capture
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: docs/globalchat-hd-gallery
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: gallery-*
+          merge-multiple: true
+          path: design-v3/evidence/hd-gallery
+      - name: Index and commit screenshots
+        run: |
+          python3 - <<'PY'
+          import json
+          import struct
+          from pathlib import Path
+          root = Path('design-v3/evidence/hd-gallery')
+          records = sorted((item for f in root.glob('index-*.json') for item in json.loads(f.read_text())), key=lambda x: x['id'])
+          assert [r['id'] for r in records] == list(range(1,77))
+          lines = ['# GlobalChat 高清 H5 截图', '', '390 × 844 CSS px，3× 渲染，PNG 原图 1170 × 2532。每张图来自表中对应提交的 uni-app H5。', '', '账号、通话与列表数据使用演示环境。46–50 为基线演示通话路由；真实来电和媒体权限需另行联调。此索引记录截图来源，不代表 OpenDesign 视觉验收通过。', '', '| 编号 | 界面 | 高清 PNG | 源码提交 |', '| --- | --- | --- | --- |']
+          for row in records:
+              png = root / row['file']
+              with png.open('rb') as image:
+                  assert struct.unpack('>II', image.read(24)[16:24]) == (1170,2532)
+              lines.append(f"| {row['id']} | {row['title']} | [查看]({row['file']}) | [`{row['sha'][:7]}`](https://github.com/trade3403/UItest/commit/{row['sha']}) |")
+          (root / 'README.md').write_text('\n'.join(lines)+'\n')
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add design-v3/evidence/hd-gallery
+          git diff --cached --quiet && exit 0
+          git commit -m 'Archive 76 GlobalChat HD H5 captures'
+          git push origin HEAD:docs/globalchat-hd-gallery
