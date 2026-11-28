@@ -4,6 +4,7 @@
 
 | 要找什么 | 从这里进入 |
 | --- | --- |
+| 联调到哪一步、哪些通过 | [后端联调进度表](design-v3/BACKEND-PROGRESS.md) |
 | 怎么配置测试 API、启动工程、验证流程 | [后端对接手册](design-v3/BACKEND-HANDOFF.md) |
 | 每个页面的路由、源码、接口、截图 | [76 个页面与状态对照](design-v3/BACKEND-PAGE-MAP.md) |
 | 下载高清原图、查截图对应提交 | [高清 H5 截图库](design-v3/evidence/hd-gallery/README.md) |
