@@ -19,6 +19,7 @@ config.pages.push({ ...chat, path: 'pages/chat-single-baseline' })
 fs.writeFileSync(path, JSON.stringify(config, null, 2))
 JS
 cp -a "$design_dir/pages" "$design_dir/static" "$runtime/src/"
+node "$design_dir/scripts/apply-four-tabs.mjs" "$runtime"
 if [[ -d "$baseline/node_modules" && ! -e "$runtime/node_modules" ]]; then
   ln -s "$baseline/node_modules" "$runtime/node_modules"
 fi
