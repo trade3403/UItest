@@ -18,6 +18,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Validate review script syntax before build
+        run: python3 -m py_compile design-v3/scripts/review-message.py
       - name: Download previous review report for diagnosis
         uses: actions/download-artifact@v4
         with:
@@ -83,6 +85,8 @@ jobs:
           node design-v3/scripts/check-message.mjs | tee design-v3/.app/message-evidence/browser.log
       - name: OpenDesign MCP independent review
         if: success()
+        env:
+          OD_REVIEW_AGENT: ${{ vars.OD_REVIEW_AGENT }}
         run: |
           set -euo pipefail
           docker build --platform linux/amd64 -t gc-message-od:reviewed -f "$RUNNER_TEMP/od-rules/deploy/Dockerfile" "$RUNNER_TEMP/od-rules"
