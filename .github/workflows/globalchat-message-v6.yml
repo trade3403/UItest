@@ -1,0 +1,83 @@
+name: GlobalChat message V6 review and build
+on:
+  push:
+    branches: [experiment/globalchat-message-v6]
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Read pinned OpenDesign design rules and check tokens
+        run: |
+          set -euo pipefail
+          mkdir -p design-v3/.app/message-evidence
+          git init "$RUNNER_TEMP/od-rules"
+          git -C "$RUNNER_TEMP/od-rules" remote add origin https://github.com/nexu-io/open-design.git
+          git -C "$RUNNER_TEMP/od-rules" fetch --depth=1 origin 10f3f96e7d3cadcadd25b2b2f3a188c96877be0e
+          git -C "$RUNNER_TEMP/od-rules" checkout --detach FETCH_HEAD
+          cp "$RUNNER_TEMP/od-rules/skills/redesign-skill/SKILL.md" design-v3/.app/message-evidence/redesign-skill.md
+          cp "$RUNNER_TEMP/od-rules/skills/impeccable-design-polish/SKILL.md" design-v3/.app/message-evidence/polish-skill.md
+          cp "$RUNNER_TEMP/od-rules/design-systems/apple/DESIGN.md" design-v3/.app/message-evidence/apple-design.md
+          python3 - <<'PY'
+          from pathlib import Path
+          import json
+          s=Path('design-v3/pages/chat-home.scss').read_text()
+          v=Path('design-v3/pages/chat-home.vue').read_text()
+          expected=['--home-title:24px','--home-name:17px','--home-summary:14px','--home-meta:12px','--home-avatar:48px','--home-row:80px','--home-target:48px','--home-gutter:16px','prefers-reduced-motion','focus-visible']
+          bindings=['loadConversations','loadGroups','startIncomingCallWatcher','openRealRoom','openPinned','openSearch','toggleTheme','toggleLanguage','openShortcut','selectTab']
+          missing=[x for x in expected if x not in s]+[x for x in bindings if x not in v]
+          Path('design-v3/.app/message-evidence/source-review.json').write_text(json.dumps({'kind':'deterministic source review, not independent AI review','missing':missing,'passed':not missing},indent=2))
+          assert not missing, missing
+          PY
+      - run: npm --prefix original/apps/globalchat_uniapp ci
+      - run: bash design-v3/prepare.sh
+      - name: Type check
+        run: npm --prefix design-v3/.app run typecheck
+      - name: Build H5
+        run: npm --prefix design-v3/.app run build:h5
+      - name: Build uni-app App resources
+        run: npm --prefix design-v3/.app run build:app
+      - working-directory: original/apps/globalchat_uniapp
+        run: |
+          npm install --no-save --package-lock=false playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Five viewport and interaction checks
+        run: |
+          set -euo pipefail
+          python3 -m http.server 4173 --bind 127.0.0.1 --directory design-v3/.app/dist/build/h5 &
+          trap 'kill $!' EXIT
+          curl --retry 8 --retry-connrefused --fail --silent http://127.0.0.1:4173/ >/dev/null
+          node design-v3/scripts/check-message.mjs | tee design-v3/.app/message-evidence/browser.log
+      - name: OpenDesign MCP independent review
+        if: success()
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          docker pull ghcr.io/nexu-io/od:latest
+          token="$(openssl rand -hex 32)"
+          echo "::add-mask::$token"
+          docker run -d --name gc-message-od -e OD_API_TOKEN="$token" -p 127.0.0.1:7456:7456 ghcr.io/nexu-io/od:latest
+          trap 'docker rm -f gc-message-od >/dev/null' EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS -H "Authorization: Bearer $token" http://127.0.0.1:7456/api/health >/dev/null; then break; fi
+            sleep 2
+          done
+          python3 design-v3/scripts/review-message.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: globalchat-message-v6-evidence
+          path: |
+            design-v3/.app/message-evidence/
+            design-v3/.app/dist/build/h5/
+            design-v3/.app/dist/build/app/
+          if-no-files-found: warn
+          retention-days: 7
