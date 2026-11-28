@@ -1,0 +1,28 @@
+name: GlobalChat four tabs H5
+on:
+  push:
+    branches: [experiment/globalchat-four-tabs]
+  pull_request:
+    branches: [main]
+    paths: ['design-v3/**', '.github/workflows/globalchat-four-tabs.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm --prefix original/apps/globalchat_uniapp ci
+      - run: bash design-v3/prepare.sh
+      - run: npm --prefix design-v3/.app run typecheck
+      - run: npm --prefix design-v3/.app run build:h5
+      - uses: actions/upload-artifact@v4
+        with:
+          name: globalchat-four-tabs-h5
+          path: design-v3/.app/dist/build/h5
+          if-no-files-found: error
