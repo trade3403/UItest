@@ -1,0 +1,64 @@
+{
+  "theme": "切换深浅主题",
+  "cancel": "取消",
+  "newChat": "新聊天",
+  "groups": "群组",
+  "contacts": "联系人",
+  "scan": "扫一扫",
+  "pinned": "置顶消息",
+  "empty": "没有找到匹配的聊天",
+  "chats": "消息",
+  "addressBook": "通讯录",
+  "discover": "朋友圈",
+  "calls": "通话",
+  "me": "我",
+  "planned": "此页面将在主页设计确认后制作。目前仅展示交互占位。",
+  "sheetTitle": "快捷功能 · 仅演示",
+  "searchPlaceholder": "搜索聊天和联系人",
+  "searchLabel": "搜索模拟会话",
+  "toast": "设计原型：此操作暂未连接真实服务。",
+  "conversations": [
+    {
+      "title": "产品研发群",
+      "preview": "李明：新版本已提测，请大家…",
+      "time": "10:20"
+    },
+    {
+      "title": "GlobalChat 公告",
+      "preview": "【重要】服务升级通知：今晚…",
+      "time": "09:58"
+    },
+    {
+      "title": "张婷",
+      "preview": "会议纪要我已经整理好了，稍后…",
+      "time": "09:42"
+    },
+    {
+      "title": "项目协作群",
+      "preview": "王磊：文档已更新到共享盘",
+      "time": "昨天"
+    },
+    {
+      "title": "王浩",
+      "preview": "这个方案我们下午再对一下？",
+      "time": "昨天"
+    },
+    {
+      "title": "海外市场群",
+      "preview": "Emily: The new plan looks good!",
+      "time": "周二"
+    }
+  ],
+  "search": "搜索",
+  "more": "更多",
+  "shortcuts": "快捷功能",
+  "list": "模拟会话",
+  "navigation": "主导航",
+  "verified": "已认证",
+  "read": "已读",
+  "muted": "已静音",
+  "unread": "{count} 条未读消息",
+  "language": "切换至英文",
+  "home": "GlobalChat 聊天主页",
+  "confirm": "确定"
+}

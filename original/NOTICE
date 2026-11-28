@@ -1,0 +1,7 @@
+GlobalChat
+Copyright 2026 GlobalChat contributors
+
+This repository contains original project code under the Apache License, Version 2.0.
+Third-party projects (Flutter, Matrix SDK, Tuwunel, LiveKit, etc.) are not
+relicensed by this notice. Distributions must preserve their respective
+licenses and required attribution notices after dependency review.
