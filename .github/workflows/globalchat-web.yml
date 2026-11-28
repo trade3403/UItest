@@ -1,0 +1,169 @@
+name: GlobalChat cloud UI without model keys
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/globalchat-web.yml'
+      - 'globalchat/**'
+concurrency:
+  group: globalchat-web
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start isolated OpenDesign
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --depth 1 https://github.com/nexu-io/open-design.git "$RUNNER_TEMP/open-design"
+          cd "$RUNNER_TEMP/open-design/deploy"
+          cp .env.example .env
+          token="$(openssl rand -hex 32)"
+          echo "::add-mask::$token"
+          printf '\nOD_API_TOKEN=%s\nOPEN_DESIGN_DISABLE_API_AUTH=0\n' "$token" >> .env
+          chmod 600 .env
+          docker compose pull
+          docker compose up -d --no-build
+          for i in $(seq 1 90); do
+            if curl --fail --silent --output /dev/null -H "Authorization: Bearer $token" http://127.0.0.1:7456/api/health; then
+              echo 'OpenDesign health check passed' >> "$GITHUB_STEP_SUMMARY"
+              docker compose ps
+              timeout 90s python3 - <<'PY'
+          import json, subprocess, os, pathlib, hashlib
+          proc = subprocess.Popen(
+              ["docker", "exec", "-i", "open-design", "node",
+               "apps/daemon/dist/cli.js", "mcp", "--daemon-url", "http://127.0.0.1:7456"],
+              stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
+          seq = 0
+          def send(method, params=None, notify=False):
+              global seq
+              msg = {"jsonrpc":"2.0","method":method}
+              if params is not None: msg["params"]=params
+              if not notify:
+                  seq += 1
+                  msg["id"]=seq
+              proc.stdin.write(json.dumps(msg)+"\n")
+              proc.stdin.flush()
+              if notify: return
+              while True:
+                  line=proc.stdout.readline()
+                  if not line: raise RuntimeError("MCP process closed")
+                  try: reply=json.loads(line)
+                  except ValueError: continue
+                  if reply.get("id") != seq: continue
+                  if "error" in reply: raise RuntimeError("MCP protocol error for "+method)
+                  return reply["result"]
+          def call(name, args):
+              result=send("tools/call", {"name":name,"arguments":args})
+              if result.get("isError"): raise RuntimeError("OpenDesign tool failed: "+name)
+              print("MCP tool passed:",name,flush=True)
+              return result
+          try:
+              send("initialize", {"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"uitest-mcp-check","version":"1.0"}})
+              send("notifications/initialized",notify=True)
+              tools=send("tools/list")["tools"]
+              names={t["name"] for t in tools}
+              assert {"create_project","list_projects","write_file","get_file","start_run","get_run"} <= names
+              print("MCP tools discovered:",", ".join(sorted(names)),flush=True)
+              call("list_projects",{})
+              call("create_project",{"name":"GlobalChat Web Design","id":"globalchat-web"})
+                  root=pathlib.Path(os.environ["GITHUB_WORKSPACE"])
+              source=(root/"globalchat/index.html").read_text(encoding="utf-8")
+              output=root/"globalchat-output"
+              output.mkdir(exist_ok=True)
+              for theme in ("light","dark","minimal"):
+                  name=theme+".html"
+                  html=source.replace('data-theme="light"', 'data-theme="'+theme+'"',1)
+                  call("create_artifact",{"project":"globalchat-web","name":name,"content":html})
+                  result=call("get_artifact",{"project":"globalchat-web","entry":name,"include":"shallow"})
+                  def find(value):
+                      if isinstance(value, str):
+                          if value==html: return value
+                          try: return find(json.loads(value))
+                          except (ValueError,RecursionError): return None
+                      if isinstance(value, dict):
+                          for item in value.values():
+                              found=find(item)
+                              if found is not None: return found
+                      if isinstance(value, list):
+                          for item in value:
+                              found=find(item)
+                              if found is not None: return found
+                      return None
+                  returned=find(result)
+                  if returned is None:
+                      raise RuntimeError("MCP round-trip did not return the exact source for "+name)
+                  (output/name).write_text(returned,encoding="utf-8")
+                  print("MCP verified "+name+" SHA256 "+hashlib.sha256(returned.encode()).hexdigest(),flush=True)
+          finally:
+              proc.terminate()
+              proc.wait(timeout=10)
+          PY
+              echo 'GlobalChat three HTML variants verified via native MCP readback' >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 3
+          done
+          echo 'OpenDesign health check failed' >> "$GITHUB_STEP_SUMMARY"
+          exit 1
+      - name: Install browser test dependencies
+        run: |
+          python3 -m pip install playwright==1.51.0
+          python3 -m playwright install --with-deps chromium
+      - name: Render and test exported GlobalChat prototypes
+        run: |
+          python3 - <<'PY'
+          import json, pathlib
+          from playwright.sync_api import sync_playwright, expect
+          output=pathlib.Path("globalchat-output").resolve()
+          report=[]
+          with sync_playwright() as p:
+              browser=p.chromium.launch()
+              for theme in ("light","dark","minimal"):
+                  page=browser.new_page(viewport={"width":1440,"height":900},device_scale_factor=1)
+                  errors=[]
+                  page.on("pageerror",lambda e: errors.append(str(e)))
+                  page.goto((output/(theme+".html")).as_uri())
+                  expect(page.locator("html")).to_have_attribute("data-theme",theme)
+                  expect(page.locator("#chatName")).to_have_text("Yuna Mori")
+                  expect(page.locator(".translated").first).to_be_visible()
+                  page.screenshot(path=str(output/(theme+".png")),full_page=True)
+                  page.locator("#toggle").click()
+                  expect(page.locator(".translated").first).to_be_hidden()
+                  page.locator("#toggle").click()
+                  expect(page.locator(".translated").first).to_be_visible()
+                  page.locator("#search").fill("Minji")
+                  expect(page.locator(".contact")).to_have_count(1)
+                  page.locator(".contact").click()
+                  expect(page.locator("#chatName")).to_have_text("Minji Park")
+                  page.locator("#messageInput").fill("Cloud smoke test")
+                  page.locator("#messageInput").press("Enter")
+                  expect(page.locator("#messages")).to_contain_text("Cloud smoke test")
+                  assert not errors, errors
+                  report.append({"theme":theme,"viewport":"1440x900","checks":["render","translation toggle","conversation search","conversation selection","mock send"],"result":"pass"})
+                  page.close()
+              browser.close()
+          (output/"test-report.json").write_text(json.dumps(report,indent=2))
+          PY
+      - name: Upload real design source and screenshots
+        uses: actions/upload-artifact@v4
+        with:
+          name: globalchat-ui-preview
+          path: globalchat-output/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Stop isolated service
+        if: always()
+        shell: bash
+        run: |
+          if [ -f "$RUNNER_TEMP/open-design/deploy/.env" ]; then
+            cd "$RUNNER_TEMP/open-design/deploy"
+            docker compose down -v
+            rm -f .env
+          fi
