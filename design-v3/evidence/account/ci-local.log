@@ -1,0 +1,2 @@
+PASS login: route, screenshot, visibility toggle, required fields, 320px width
+PASS register: route, screenshot, visibility toggle, required fields, 320px width
