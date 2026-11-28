@@ -1,0 +1,29 @@
+name: GlobalChat group design H5
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'design-v3/scripts/apply-group-design.mjs'
+      - 'design-v3/prepare.sh'
+      - '.github/workflows/globalchat-group-design.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm --prefix original/apps/globalchat_uniapp ci
+      - run: bash design-v3/prepare.sh
+      - run: npm --prefix design-v3/.app run typecheck
+      - run: npm --prefix design-v3/.app run build:h5
+      - uses: actions/upload-artifact@v4
+        with:
+          name: globalchat-group-design-h5
+          path: design-v3/.app/dist/build/h5
+          if-no-files-found: error
