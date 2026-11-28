@@ -1,0 +1,74 @@
+[
+  {
+    "id": 42,
+    "route": "app-sections?screen=42",
+    "title": "我的二维码",
+    "file": "screen-42.png",
+    "sha": "973b71df3a754c2f66770105653fcaafa09d2299",
+    "ref": "experiment/globalchat-profile-settings"
+  },
+  {
+    "id": 43,
+    "route": "app-sections?screen=43",
+    "title": "收藏",
+    "file": "screen-43.png",
+    "sha": "973b71df3a754c2f66770105653fcaafa09d2299",
+    "ref": "experiment/globalchat-profile-settings"
+  },
+  {
+    "id": 54,
+    "route": "app-sections?screen=54",
+    "title": "编辑个人资料",
+    "file": "screen-54.png",
+    "sha": "973b71df3a754c2f66770105653fcaafa09d2299",
+    "ref": "experiment/globalchat-profile-settings"
+  },
+  {
+    "id": 55,
+    "route": "app-sections?screen=55",
+    "title": "我的个人名片",
+    "file": "screen-55.png",
+    "sha": "973b71df3a754c2f66770105653fcaafa09d2299",
+    "ref": "experiment/globalchat-profile-settings"
+  },
+  {
+    "id": 56,
+    "route": "app-sections?screen=56",
+    "title": "账号安全",
+    "file": "screen-56.png",
+    "sha": "973b71df3a754c2f66770105653fcaafa09d2299",
+    "ref": "experiment/globalchat-profile-settings"
+  },
+  {
+    "id": 58,
+    "route": "app-sections?screen=58",
+    "title": "设置主页",
+    "file": "screen-58.png",
+    "sha": "973b71df3a754c2f66770105653fcaafa09d2299",
+    "ref": "experiment/globalchat-profile-settings"
+  },
+  {
+    "id": 61,
+    "route": "app-sections?screen=61",
+    "title": "外观与主题",
+    "file": "screen-61.png",
+    "sha": "973b71df3a754c2f66770105653fcaafa09d2299",
+    "ref": "experiment/globalchat-profile-settings"
+  },
+  {
+    "id": 62,
+    "route": "app-sections?screen=62",
+    "title": "语言选择",
+    "file": "screen-62.png",
+    "sha": "973b71df3a754c2f66770105653fcaafa09d2299",
+    "ref": "experiment/globalchat-profile-settings"
+  },
+  {
+    "id": 63,
+    "route": "app-sections?screen=63",
+    "title": "存储空间",
+    "file": "screen-63.png",
+    "sha": "973b71df3a754c2f66770105653fcaafa09d2299",
+    "ref": "experiment/globalchat-profile-settings"
+  }
+]

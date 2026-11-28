@@ -1,0 +1,58 @@
+[
+  {
+    "id": 9,
+    "route": "chat-directory?mode=search",
+    "title": "全局搜索",
+    "file": "screen-09.png",
+    "sha": "ce497fa58d8131e8d1e8b86073151216451f555d",
+    "ref": "experiment/globalchat-chat-tools"
+  },
+  {
+    "id": 19,
+    "route": "chat-tools?mode=picker",
+    "title": "附件选择",
+    "file": "screen-19.png",
+    "sha": "ce497fa58d8131e8d1e8b86073151216451f555d",
+    "ref": "experiment/globalchat-chat-tools"
+  },
+  {
+    "id": 20,
+    "route": "chat-tools?mode=image",
+    "title": "项目讨论截图",
+    "file": "screen-20.png",
+    "sha": "ce497fa58d8131e8d1e8b86073151216451f555d",
+    "ref": "experiment/globalchat-chat-tools"
+  },
+  {
+    "id": 21,
+    "route": "chat-tools?mode=file",
+    "title": "文件预览",
+    "file": "screen-21.png",
+    "sha": "ce497fa58d8131e8d1e8b86073151216451f555d",
+    "ref": "experiment/globalchat-chat-tools"
+  },
+  {
+    "id": 22,
+    "route": "chat-tools?mode=forward",
+    "title": "消息转发",
+    "file": "screen-22.png",
+    "sha": "ce497fa58d8131e8d1e8b86073151216451f555d",
+    "ref": "experiment/globalchat-chat-tools"
+  },
+  {
+    "id": 23,
+    "route": "chat-tools?mode=settings",
+    "title": "单聊设置",
+    "file": "screen-23.png",
+    "sha": "ce497fa58d8131e8d1e8b86073151216451f555d",
+    "ref": "experiment/globalchat-chat-tools"
+  },
+  {
+    "id": 24,
+    "route": "chat-tools?mode=media",
+    "title": "聊天文件与媒体",
+    "file": "screen-24.png",
+    "sha": "ce497fa58d8131e8d1e8b86073151216451f555d",
+    "ref": "experiment/globalchat-chat-tools"
+  }
+]

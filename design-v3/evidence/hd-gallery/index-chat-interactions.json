@@ -1,0 +1,58 @@
+[
+  {
+    "id": 10,
+    "route": "chat-directory?mode=pinned",
+    "title": "置顶消息",
+    "file": "screen-10.png",
+    "sha": "36df7131d328d1c100b060f05af6bc028cc4522d",
+    "ref": "experiment/globalchat-chat-interactions"
+  },
+  {
+    "id": 12,
+    "route": "chat-single?panel=recent",
+    "title": "最近",
+    "file": "screen-12.png",
+    "sha": "36df7131d328d1c100b060f05af6bc028cc4522d",
+    "ref": "experiment/globalchat-chat-interactions"
+  },
+  {
+    "id": 13,
+    "route": "chat-single?panel=favorites",
+    "title": "我的收藏表情",
+    "file": "screen-13.png",
+    "sha": "36df7131d328d1c100b060f05af6bc028cc4522d",
+    "ref": "experiment/globalchat-chat-interactions"
+  },
+  {
+    "id": 14,
+    "route": "chat-single?panel=gif",
+    "title": "加油",
+    "file": "screen-14.png",
+    "sha": "36df7131d328d1c100b060f05af6bc028cc4522d",
+    "ref": "experiment/globalchat-chat-interactions"
+  },
+  {
+    "id": 15,
+    "route": "chat-single?panel=store",
+    "title": "热门表情包",
+    "file": "screen-15.png",
+    "sha": "36df7131d328d1c100b060f05af6bc028cc4522d",
+    "ref": "experiment/globalchat-chat-interactions"
+  },
+  {
+    "id": 17,
+    "route": "chat-single?state=voice",
+    "title": "张婷",
+    "file": "screen-17.png",
+    "sha": "36df7131d328d1c100b060f05af6bc028cc4522d",
+    "ref": "experiment/globalchat-chat-interactions"
+  },
+  {
+    "id": 18,
+    "route": "chat-single?state=actions",
+    "title": "表情回应",
+    "file": "screen-18.png",
+    "sha": "36df7131d328d1c100b060f05af6bc028cc4522d",
+    "ref": "experiment/globalchat-chat-interactions"
+  }
+]

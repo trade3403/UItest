@@ -1,0 +1,34 @@
+[
+  {
+    "id": 34,
+    "route": "chat-contacts?mode=requests",
+    "title": "新的朋友",
+    "file": "screen-34.png",
+    "sha": "2fa6abff9a7e3bdbb3f43c19013bb3f0302b649d",
+    "ref": "experiment/globalchat-call-friends"
+  },
+  {
+    "id": 35,
+    "route": "chat-contacts?mode=add",
+    "title": "添加好友",
+    "file": "screen-35.png",
+    "sha": "2fa6abff9a7e3bdbb3f43c19013bb3f0302b649d",
+    "ref": "experiment/globalchat-call-friends"
+  },
+  {
+    "id": 36,
+    "route": "chat-contacts?mode=profile",
+    "title": "好友名片",
+    "file": "screen-36.png",
+    "sha": "2fa6abff9a7e3bdbb3f43c19013bb3f0302b649d",
+    "ref": "experiment/globalchat-call-friends"
+  },
+  {
+    "id": 37,
+    "route": "chat-contacts?mode=application",
+    "title": "好友申请",
+    "file": "screen-37.png",
+    "sha": "2fa6abff9a7e3bdbb3f43c19013bb3f0302b649d",
+    "ref": "experiment/globalchat-call-friends"
+  }
+]

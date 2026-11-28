@@ -1,0 +1,58 @@
+[
+  {
+    "id": 8,
+    "route": "chat-home",
+    "title": "消息首页",
+    "file": "screen-08.png",
+    "sha": "e399896ffcde1e1fb15958da77d8ec5d5e4d9300",
+    "ref": "main"
+  },
+  {
+    "id": 11,
+    "route": "chat-single",
+    "title": "单聊",
+    "file": "screen-11.png",
+    "sha": "e399896ffcde1e1fb15958da77d8ec5d5e4d9300",
+    "ref": "main"
+  },
+  {
+    "id": 16,
+    "route": "chat-single?panel=attachments",
+    "title": "添加到聊天",
+    "file": "screen-16.png",
+    "sha": "e399896ffcde1e1fb15958da77d8ec5d5e4d9300",
+    "ref": "main"
+  },
+  {
+    "id": 33,
+    "route": "chat-contacts?mode=list",
+    "title": "通讯录主页",
+    "file": "screen-33.png",
+    "sha": "e399896ffcde1e1fb15958da77d8ec5d5e4d9300",
+    "ref": "main"
+  },
+  {
+    "id": 40,
+    "route": "moments",
+    "title": "朋友圈",
+    "file": "screen-40.png",
+    "sha": "e399896ffcde1e1fb15958da77d8ec5d5e4d9300",
+    "ref": "main"
+  },
+  {
+    "id": 45,
+    "route": "app-sections?screen=45",
+    "title": "通话记录",
+    "file": "screen-45.png",
+    "sha": "e399896ffcde1e1fb15958da77d8ec5d5e4d9300",
+    "ref": "main"
+  },
+  {
+    "id": 53,
+    "route": "app-sections?screen=53",
+    "title": "我的主页",
+    "file": "screen-53.png",
+    "sha": "e399896ffcde1e1fb15958da77d8ec5d5e4d9300",
+    "ref": "main"
+  }
+]

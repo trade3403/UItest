@@ -1,0 +1,90 @@
+[
+  {
+    "id": 25,
+    "route": "chat-single?group=product",
+    "title": "产品研发群",
+    "file": "screen-25.png",
+    "sha": "4572a0689751820979ef7852a6f0693b7801625c",
+    "ref": "experiment/globalchat-group-design"
+  },
+  {
+    "id": 26,
+    "route": "chat-groups?mode=list",
+    "title": "我的群组",
+    "file": "screen-26.png",
+    "sha": "4572a0689751820979ef7852a6f0693b7801625c",
+    "ref": "experiment/globalchat-group-design"
+  },
+  {
+    "id": 27,
+    "route": "chat-groups?mode=settings",
+    "title": "群资料",
+    "file": "screen-27.png",
+    "sha": "4572a0689751820979ef7852a6f0693b7801625c",
+    "ref": "experiment/globalchat-group-design"
+  },
+  {
+    "id": 28,
+    "route": "chat-groups?mode=members",
+    "title": "群成员",
+    "file": "screen-28.png",
+    "sha": "4572a0689751820979ef7852a6f0693b7801625c",
+    "ref": "experiment/globalchat-group-design"
+  },
+  {
+    "id": 29,
+    "route": "chat-groups?mode=create",
+    "title": "创建群聊",
+    "file": "screen-29.png",
+    "sha": "4572a0689751820979ef7852a6f0693b7801625c",
+    "ref": "experiment/globalchat-group-design"
+  },
+  {
+    "id": 30,
+    "route": "chat-groups?mode=notice",
+    "title": "群公告",
+    "file": "screen-30.png",
+    "sha": "4572a0689751820979ef7852a6f0693b7801625c",
+    "ref": "experiment/globalchat-group-design"
+  },
+  {
+    "id": 31,
+    "route": "chat-groups?mode=invite",
+    "title": "邀请加入群聊",
+    "file": "screen-31.png",
+    "sha": "4572a0689751820979ef7852a6f0693b7801625c",
+    "ref": "experiment/globalchat-group-design"
+  },
+  {
+    "id": 32,
+    "route": "chat-groups?mode=manage",
+    "title": "群治理设置",
+    "file": "screen-32.png",
+    "sha": "4572a0689751820979ef7852a6f0693b7801625c",
+    "ref": "experiment/globalchat-group-design"
+  },
+  {
+    "id": 74,
+    "route": "chat-groups?mode=join",
+    "title": "申请加入群聊",
+    "file": "screen-74.png",
+    "sha": "4572a0689751820979ef7852a6f0693b7801625c",
+    "ref": "experiment/globalchat-group-design"
+  },
+  {
+    "id": 75,
+    "route": "chat-groups?mode=approvals",
+    "title": "入群申请审核",
+    "file": "screen-75.png",
+    "sha": "4572a0689751820979ef7852a6f0693b7801625c",
+    "ref": "experiment/globalchat-group-design"
+  },
+  {
+    "id": 76,
+    "route": "chat-groups?mode=invitations",
+    "title": "收到的群邀请",
+    "file": "screen-76.png",
+    "sha": "4572a0689751820979ef7852a6f0693b7801625c",
+    "ref": "experiment/globalchat-group-design"
+  }
+]
