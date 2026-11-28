@@ -2,7 +2,7 @@ name: GlobalChat account UI
 on:
   workflow_dispatch:
   push:
-    branches: [experiment/globalchat-single-forest]
+    branches: [experiment/globalchat-account-design]
     paths:
       - 'design-v3/**'
       - '.github/workflows/globalchat-account-design.yml'
