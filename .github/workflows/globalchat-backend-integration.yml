@@ -150,20 +150,23 @@ jobs:
             const open = screen => page.goto('http://127.0.0.1:4173/#/pages/account-access?screen='+screen)
             const field = label => page.locator('.field').filter({hasText:label}).locator('input')
             const submit = () => page.locator('.submit').click()
-            async function type(label, value) {
-              const input = field(label)
-              await input.click()
-              await input.press('ControlOrMeta+a')
-              await input.press('Backspace')
-              await input.pressSequentially(value)
+            const type = (label, value) => field(label).fill(value)
+            async function visible(text) {
+              try { await page.getByText(text,{exact:true}).first().waitFor({state:'visible',timeout:18000}) }
+              catch (error) {
+                const observed = await page.locator('.form-error').allTextContents()
+                console.log('Observed form errors:', JSON.stringify(observed), 'registers:', registers, 'logins:', logins)
+                throw error
+              }
             }
-            async function visible(text) { await page.getByText(text,{exact:true}).first().waitFor({state:'visible'}) }
             await open(5)
             await type('GlobalChat ID', username)
             await type('设置密码', 'short')
             await submit()
             await visible('密码长度须为 12–256 字节')
             assert.equal(registers,0)
+            await page.reload()
+            await type('GlobalChat ID', username)
             await type('设置密码', password)
             registrationStatus = 409
             await submit()
