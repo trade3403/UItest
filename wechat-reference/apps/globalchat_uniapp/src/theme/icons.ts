@@ -1,0 +1,42 @@
+// Visible paths follow the single-screen SVGs. The moon is from assets/icons.svg.
+export const icons = {
+  statusGlobe: '<g fill="none" stroke="currentColor" stroke-width="1.85"><circle cx="12" cy="12" r="9.3"/><path d="M12 2.8v18.4M2.7 12h18.6M5.1 6h13.8m-13.8 12h13.8"/></g>',
+  statusSmile: '<g fill="currentColor"><circle cx="12" cy="12" r="9.3" stroke="currentColor" stroke-width="1.75" fill="none"/><circle cx="8.2" cy="10.4" r="1.08"/><circle cx="15.9" cy="10.4" r="1.08"/><path d="M7.1 14.6l1.3-1.1a4.7 4.7 0 0 0 7.2 0l1.3 1.1a6.4 6.4 0 0 1-9.8 0Z"/></g>',
+  statusCamera: '<rect x="2.1" y="6.5" width="19.8" height="14" rx="2.2" fill="none" stroke="currentColor" stroke-width=".5"/><path d="m7 6.5 2.5-3.1h5l2.5 3.1" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="12" cy="13.5" r="2.4" fill="none" stroke="currentColor" stroke-width="1.65"/>',
+  statusMic: '<rect x="9.1" y="2.4" width="5.8" height="12.2" rx="2.9" fill="none" stroke="currentColor" stroke-width=".55"/><path d="M5 11.4v.8a7 7 0 0 0 14 0v-.8m-7 7.8v2.2m-4 0h8" fill="none" stroke="currentColor" stroke-width="1.7"/>',
+  globe: '<g fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18M5 7h14m-14 10h14"/></g>',
+  shield: '<g fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2 3.5 5.5V11c0 5 3.5 8.4 8.5 11 5-2.6 8.5-6 8.5-11V5.5z"/><path d="m8 12 2.5 2.5L16 9"/></g>',
+  folder: '<g fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h7l2 2h9v12H3z"/></g>',
+  image: '<g fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="9" r="1.5"/><path d="m4 17 4-4 3 2 4-5 5 6"/></g>',
+  file: '<g fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h9l5 5v13H5zM14 3v5h5"/></g>',
+  lock: '<g fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="10" width="12" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></g>',
+  check: '<g fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="m4 12 5 5L20 6"/></g>',
+  camera: '<g fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5l2-2h4l2 2h3a3 3 0 0 1 3 3v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V8a3 3 0 0 1 3-3z"/><circle cx="12" cy="12" r="3"/></g>',
+  trash: '<g fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></g>',
+  bell: '<path d="M18 8a6 6 0 0 0-12 0c0 6-2 7-3 8v2h18v-2c-1-1-3-2-3-8M10 21h4" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>',
+  smile: "<circle cx=\"12\" cy=\"12\" r=\"9.4\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"/><circle cx=\"8.5\" cy=\"10\" r=\"1\" fill=\"currentColor\"/><circle cx=\"15.5\" cy=\"10\" r=\"1\" fill=\"currentColor\"/><path d=\"M8 14q4 4.5 8 0\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-linecap=\"round\"/>",
+  group: "<g fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.35\" stroke-linecap=\"round\"><circle cx=\"12\" cy=\"8\" r=\"3.3\"/><circle cx=\"4\" cy=\"10\" r=\"2.5\"/><circle cx=\"20\" cy=\"10\" r=\"2.5\"/><path d=\"M5 20c1-4.7 3.5-6 7-6s6 1.3 7 6M1 19l1-2.5m21 2.5-1-2.5\"/></g>",
+  qr: "<path d=\"M3 3h5.5v5.5H3zm13 0h5.5v5.5H16zM3 16h5.5v5.5H3zm13 0h3.5v3.5H16zm4 4h2v2h-2z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\"/>",
+  grid: "<g fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\"><rect x=\"3\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"3\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"3\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/><rect x=\"14\" y=\"14\" width=\"7\" height=\"7\" rx=\"1\"/></g>",
+  video: "<rect x=\"2.5\" y=\"6\" width=\"13\" height=\"12\" rx=\"2\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\"/><path d=\"m16 10 5.5-3v10L16 14\" stroke=\"currentColor\" stroke-width=\"1.6\" fill=\"none\" stroke-linejoin=\"round\"/>",
+  mic: "<g fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.4\" stroke-linecap=\"round\"><rect x=\"9\" y=\"2\" width=\"6\" height=\"13\" rx=\"3\"/><path d=\"M5 11v1a7 7 0 0 0 14 0v-1m-7 8v3m-4 0h8\"/></g>",
+  more: "<g fill=\"currentColor\"><circle cx=\"5\" cy=\"12\" r=\"1.7\"/><circle cx=\"12\" cy=\"12\" r=\"1.7\"/><circle cx=\"19\" cy=\"12\" r=\"1.7\"/></g>",
+
+  "search": "<circle cx=\"10\" cy=\"10\" r=\"6.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\"/><path d=\"m15 15 5.5 5.5\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"/>",
+  "plus": "<circle cx=\"12\" cy=\"12\" r=\"9\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\"/><path d=\"M12 7v10M7 12h10\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\"/>",
+  "chat": "<path d=\"M21 11a8.8 8.8 0 0 1-8.9 8.7 9 9 0 0 1-4.5-1.2l-4.4 1.5 1.2-4.4A8.8 8.8 0 1 1 21 11Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linejoin=\"round\"/><circle cx=\"8.2\" cy=\"11.6\" r=\"1.15\" fill=\"currentColor\"/><circle cx=\"12\" cy=\"11.6\" r=\"1.15\" fill=\"currentColor\"/><circle cx=\"15.8\" cy=\"11.6\" r=\"1.15\" fill=\"currentColor\"/>",
+  "users": "<circle cx=\"9\" cy=\"8\" r=\"3\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\"/><path d=\"M2.5 20v-2.1c0-2.7 2-4.2 5-4.2h3.5c3 0 5 1.5 5 4.2V20M16 5c2.7.3 4.3 1.8 4.3 4S18.8 13 16 13m2 2c2.1.6 3.6 2.3 3.6 4.3V20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\"/>",
+  "user": "<circle cx=\"12\" cy=\"7\" r=\"4\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\"/><path d=\"M4.6 20c0-4.3 3-6.1 7.4-6.1s7.4 1.8 7.4 6.1\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\"/>",
+  "scan": "<path d=\"M3.5 9V4.5h5M15.5 4.5h5V9m0 6v4.5h-5m-7 0h-5V15M4 12h16\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\"/>",
+  "bookmark": "<path d=\"M5 3.5h14v17L12 16l-7 4.5Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\"/><path d=\"M9 9h6\" stroke=\"currentColor\" stroke-width=\"1.5\"/>",
+  "chevron": "<path d=\"m9 5 7 7-7 7\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\"/>",
+  "discover": "<circle cx=\"12\" cy=\"12\" r=\"9\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\"/><path d=\"m15.6 8.4-2 5.2-5.2 2 2-5.2Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\"/>",
+  "phone": "<path d=\"m6 4 3 0 1.5 4.7-2.2 2.2a17 17 0 0 0 4.8 4.8l2.2-2.2 4.7 1.5V18c0 1.2-1 2.1-2.2 2C10.4 19.3 4.7 13.6 4 6.2 3.9 5 4.8 4 6 4Z\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linejoin=\"round\"/>",
+  "moon": "<path d=\"M20.5 14.1A8.5 8.5 0 0 1 9.9 3.5a8.6 8.6 0 1 0 10.6 10.6Z\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linejoin=\"round\" fill=\"none\"/>",
+  "brand": "<circle cx=\"18\" cy=\"18\" r=\"18\" fill=\"currentColor\"/><g fill=\"#fff\"><circle cx=\"11\" cy=\"21.5\" r=\"2\"/><circle cx=\"17\" cy=\"21.5\" r=\"2\"/><circle cx=\"23\" cy=\"21.5\" r=\"2\"/></g>",
+  "status": "<path d=\"M335 22v-7m5 7V11m5 11V8\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\"/><path d=\"M350 15q8-8 16 0m-12 3q4-4 8 0\" stroke=\"currentColor\" stroke-width=\"1.8\" fill=\"none\" stroke-linecap=\"round\"/><rect x=\"368\" y=\"11\" width=\"15\" height=\"11\" rx=\"3\" stroke=\"currentColor\" stroke-width=\"1.4\" fill=\"none\"/><rect x=\"370\" y=\"13\" width=\"11\" height=\"7\" rx=\"1\" fill=\"currentColor\"/>",
+  "notice": "<path d=\"M13 20h9l8-5v19l-8-5h-9Z\" fill=\"currentColor\"/><rect x=\"13\" y=\"29\" width=\"6\" height=\"9\" rx=\"2\" fill=\"currentColor\"/>",
+  "verified": "<circle cx=\"8\" cy=\"8\" r=\"8\" fill=\"currentColor\"/><path d=\"m4 8 3 3 5-6\" fill=\"none\" stroke=\"#fff\" stroke-width=\"1.8\" stroke-linecap=\"round\"/>"
+}
+
+export type IconName = keyof typeof icons
