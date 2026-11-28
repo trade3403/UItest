@@ -1,6 +1,14 @@
 name: OpenDesign smoke test
 on:
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/opendesign-smoke.yml'
+      - 'design-tasks/**'
+concurrency:
+  group: opendesign-smoke
+  cancel-in-progress: false
 permissions:
   contents: read
 jobs:
@@ -19,8 +27,9 @@ jobs:
           echo "::add-mask::$token"
           printf '\nOD_API_TOKEN=%s\nOPEN_DESIGN_DISABLE_API_AUTH=0\n' "$token" >> .env
           chmod 600 .env
-          docker compose up -d
-          for i in $(seq 1 60); do
+          docker compose pull
+          docker compose up -d --no-build
+          for i in $(seq 1 90); do
             if curl --fail --silent --output /dev/null -H "Authorization: Bearer $token" http://127.0.0.1:7456/api/health; then
               echo 'OpenDesign health check passed' >> "$GITHUB_STEP_SUMMARY"
               docker compose ps
@@ -36,6 +45,6 @@ jobs:
         run: |
           if [ -f "$RUNNER_TEMP/open-design/deploy/.env" ]; then
             cd "$RUNNER_TEMP/open-design/deploy"
-            docker compose down
+            docker compose down -v
             rm -f .env
           fi
