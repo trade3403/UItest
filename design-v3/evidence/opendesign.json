@@ -1,0 +1,38 @@
+{
+  "protocol": "2024-11-05",
+  "server": {
+    "name": "open-design",
+    "version": "0.2.0"
+  },
+  "upstreamCommit": "10f3f96e7d3cadcadd25b2b2f3a188c96877be0e",
+  "project": {
+    "id": "globalchat-single-forest",
+    "name": "GlobalChat · 单聊",
+    "skillId": "redesign-existing-projects",
+    "designSystemId": "apple",
+    "metadata": {
+      "skipDiscoveryBrief": true
+    },
+    "createdAt": 1795835724297,
+    "updatedAt": 1795835724297,
+    "lastUserQueryAt": null
+  },
+  "skills": [
+    "imagegen-frontend-mobile",
+    "impeccable-design-polish",
+    "redesign-existing-projects"
+  ],
+  "designSystemResource": "od://design-systems/apple/DESIGN.md",
+  "projectFiles": [
+    "design-brief.md",
+    "chat-single.vue",
+    "screen.png"
+  ],
+  "reviewRun": {
+    "id": "f04ad972-181e-4ca6-a0fb-97174b8d583c",
+    "status": "failed",
+    "errorCode": "AGENT_AUTH_REQUIRED",
+    "failureDetail": "refresh_token_reused",
+    "artifactCount": 0
+  }
+}

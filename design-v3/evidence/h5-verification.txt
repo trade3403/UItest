@@ -1,0 +1,9 @@
+PASS seven 44 × 44 controls
+PASS photo preview open/close
+PASS real PDF asset
+PASS actual audio waveform advances and resets
+PASS context menu, quote, compose, send
+PASS emoji insertion and attachment panel
+PASS 320px no horizontal overflow
+PASS unchanged group route handoff
+PASS no JavaScript page errors
