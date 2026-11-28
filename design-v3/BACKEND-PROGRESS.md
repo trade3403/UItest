@@ -23,3 +23,11 @@
 - [76 个界面的路由和接口表](BACKEND-PAGE-MAP.md)
 
 - [待补接口与旧版可复用契约](BACKEND-API-GAPS.md)
+
+## 2026-11-28 真实联调启动
+
+- API Origin: `https://g.aikissgo.com`（前端构建变量 `VITE_GLOBALCHAT_API_ORIGIN`，不追加 API 路径）。
+- [实际账号测试](https://github.com/trade3403/UItest/actions/runs/46161253439/job/141028845425)：注册 201、错误密码 401、正确密码 200、会话 200、退出 204、退出后会话 401。
+- [探测](https://github.com/trade3403/UItest/actions/runs/46161253439/job/141028845405)：health 200 但非 JSON，未鉴权 session 401，注册/登录 OPTIONS 204；未记录 Access-Control-Allow-Origin，不能证明 H5 跨域许可。
+- 新增 `live-social-h5` 一次性 PR 同步任务与真实测试脚本，覆盖双账号好友、双向私聊、幂等、群申请/审核/群消息、H5 双浏览器登录收发与刷新。无模拟路由。结果待本次 CI；未通过前不标记为通过。
+- 测试只生成隔离的随机 uiqa 账号、群及消息；无账号删除 API，测试记录可能保留在服务端。密码和 token 不写 Git、不输出。H5 使用本地 runner 页面，公网预览站跨域仍须单独验证。刷新历史不等于数据库重启耐久性。
