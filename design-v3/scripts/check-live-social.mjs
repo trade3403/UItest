@@ -133,6 +133,45 @@ try {
     for(const i of [0,1]) await page.getByText('qa-h5-'+run+'-'+i,{exact:true}).first().waitFor({state:'visible',timeout:20000})
   }
   check('real H5 two-way send, receive and reload history')
+  // Real API attachment round trips with deterministic, non-personal fixtures.
+  const png=Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aWZkAAAAASUVORK5CYII=','base64')
+  const wav=Buffer.alloc(44+16000)
+  wav.write('RIFF',0);wav.writeUInt32LE(wav.length-8,4);wav.write('WAVEfmt ',8)
+  wav.writeUInt32LE(16,16);wav.writeUInt16LE(1,20);wav.writeUInt16LE(1,22)
+  wav.writeUInt32LE(8000,24);wav.writeUInt32LE(16000,28);wav.writeUInt16LE(2,32);wav.writeUInt16LE(16,34)
+  wav.write('data',36);wav.writeUInt32LE(16000,40)
+  for(let n=0;n<8000;n++) wav.writeInt16LE(Math.round(2000*Math.sin(2*Math.PI*440*n/8000)),44+2*n)
+  const fixtures=[
+    {kind:'image',filename:'qa-'+run+'.png',type:'image/png',bytes:png,from:a,to:b},
+    {kind:'file',filename:'qa-'+run+'.txt',type:'text/plain',bytes:Buffer.from('GlobalChat QA '+run),from:b,to:a},
+    {kind:'voice',filename:'qa-'+run+'.wav',type:'audio/wav',bytes:wav,from:a,to:b}
+  ]
+  for(const item of fixtures){
+    const uploaded=await fetch(origin+'/api/v1/attachments?kind='+item.kind+'&filename='+encodeURIComponent(item.filename),{
+      method:'POST',headers:{Authorization:'Bearer '+item.from.token,'Content-Type':item.type},
+      body:item.bytes,signal:AbortSignal.timeout(15000),redirect:'error'
+    })
+    assert.equal(uploaded.status,201,item.kind+' upload HTTP '+uploaded.status)
+    const meta=await uploaded.json()
+    assert.equal(meta.kind,item.kind);assert.equal(meta.size_bytes,item.bytes.length)
+    await call(item.from,'POST','messages',{recipient_id:item.to.username,client_msg_id:'qa-media-'+run+'-'+item.kind,body:'',attachment_id:meta.id},[200,201])
+    const history=await call(item.to,'GET','conversations/'+item.from.username+'/messages?limit=100')
+    assert.ok(history.messages.some(x=>x.attachment?.id===meta.id),'recipient history missing attachment')
+    const received=await fetch(origin+'/api/v1/attachments/'+meta.id,{
+      headers:{Authorization:'Bearer '+item.to.token},signal:AbortSignal.timeout(15000),redirect:'error'
+    })
+    assert.equal(received.status,200)
+    assert.ok(Buffer.from(await received.arrayBuffer()).equals(item.bytes),'attachment byte mismatch')
+    check('real '+item.kind+' upload, send, recipient history and download byte integrity')
+  }
+  for(const page of pages){
+    await page.reload()
+    for(const selector of ['.real-media-photo','.real-media-file','.real-media-voice']){
+      await page.locator(selector).first().waitFor({state:'visible',timeout:20000})
+    }
+  }
+  check('H5 image, file and voice attachment rendering after reload')
+
 }finally{
   if(browser) await browser.close()
   for(const u of accounts) if(u.token){
