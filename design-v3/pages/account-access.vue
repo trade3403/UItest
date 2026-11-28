@@ -8,9 +8,9 @@ import { socialConfigured, registerAccount, loginAccount, socialErrorText } from
 
 type Field = [string, string, ('password' | 'code')?]
 const descriptions: Record<number, { title: string; heading: string; fields: Field[]; action: string }> = {
-  3: { title: '账号密码登录', heading: '欢迎使用 GlobalChat', fields: [['手机号 / 邮箱', '138 0012 2026'], ['登录密码', '●●●●●●●●●●', 'password']], action: '登录' },
+  3: { title: '账号密码登录', heading: '欢迎使用 GlobalChat', fields: [['手机号 / 邮箱', '输入手机号或邮箱'], ['登录密码', '输入密码', 'password']], action: '登录' },
   4: { title: '短信验证码登录', heading: '安全验证', fields: [['手机号码', '+86 138 0012 2026'], ['验证码', '3 8 5 1 9 2', 'code']], action: '验证并登录' },
-  5: { title: '创建账号', heading: '开启你的安全沟通', fields: [['你的昵称', '输入显示名称'], ['手机号码', '+86 请输入手机号'], ['设置密码', '至少 8 位，含数字和字母', 'password']], action: '创建账号' },
+  5: { title: '创建账号', heading: '开启你的安全沟通', fields: [['你的昵称', '输入显示名称'], ['手机号码', '+86 请输入手机号'], ['设置密码', '请输入密码', 'password']], action: '创建账号' },
   6: { title: '找回密码', heading: '安全验证', fields: [['账号', '手机号或邮箱'], ['验证码', '输入 6 位验证码', 'code'], ['新密码', '至少 8 位字符', 'password']], action: '完成密码重设' },
   7: { title: '服务条款与隐私', heading: '开启你的安全沟通', fields: [], action: '同意并继续' },
 }
@@ -23,7 +23,7 @@ const config = computed(() => {
   }
   if (socialConfigured && screen.value === 5) return {
     title: '创建账号', heading: '开启你的安全沟通',
-    fields: [['GlobalChat ID', '3–32 位小写字母、数字或下划线'], ['设置密码', '至少 6 位', 'password']] as Field[],
+    fields: [['GlobalChat ID', '3–32 位小写字母、数字或下划线'], ['设置密码', '请输入密码', 'password']] as Field[],
     action: '注册并登录',
   }
   return descriptions[screen.value]
@@ -113,9 +113,13 @@ function showInfo(title: string) {
   <view class="screen auth light" :class="['auth-' + screen, { intro: screen < 3, 'credential-screen': credentialScreen }]">
     <PhoneStatus />
     <view v-if="screen > 2" class="top">
-      <button role="button" class="icon-button back" aria-label="返回" @click="back"><DesignIcon name="chevron" color="#15253e" /></button>
-      <text>{{ config.title }}</text><view class="spacer" />
-      <button role="button" class="icon-button" aria-label="账号入口" @click="open(2)"><DesignIcon name="more" color="#15253e" /></button>
+      <button role="button" class="icon-button back" aria-label="返回" @click="back"><DesignIcon name="chevron" :color="credentialScreen ? '#e3f5ed' : '#15253e'" /></button>
+      <view v-if="credentialScreen" class="account-wordmark">
+        <view class="account-logo" aria-hidden="true"><text>G</text></view>
+        <text>GlobalChat</text>
+      </view>
+      <text v-else>{{ config.title }}</text><view class="spacer" />
+      <button role="button" class="icon-button" aria-label="账号入口" @click="open(2)"><DesignIcon name="more" :color="credentialScreen ? '#e3f5ed' : '#15253e'" /></button>
     </view>
     <view v-if="screen === 1" class="body splash">
       <view class="brand" aria-hidden="true"><view v-for="dot in 3" :key="dot" /></view><text class="brand-title">GlobalChat</text><text class="muted">连接每一次重要沟通</text>
@@ -137,9 +141,9 @@ function showInfo(title: string) {
       </view>
     </view>
     <view v-else class="body auth-content">
-      <view v-if="credentialScreen" class="credential-brand">
-        <view class="credential-mark"><DesignIcon name="chat" color="#275b4d" /></view>
-        <text>GlobalChat</text>
+      <view v-if="credentialScreen" class="credential-banner" aria-hidden="true">
+        <image class="globe-routes" src="/static/single/account-globe-routes.webp" mode="aspectFit" />
+        <image class="globe-static" src="/static/single/account-globe-wide.webp" mode="aspectFit" />
       </view>
       <text class="form-title">{{ credentialScreen ? (screen === 3 ? '登录' : '创建账号') : config.heading }}</text>
       <text class="muted">{{ credentialScreen ? (socialConfigured ? (screen === 3 ? '使用你的 GlobalChat ID 登录' : '选择你的 GlobalChat ID 和密码') : '演示模式 · 请使用示例信息') : '简洁、安全的跨平台即时通信' }}</text>
@@ -156,7 +160,7 @@ function showInfo(title: string) {
         <view v-for="([label, placeholder, kind]) in config.fields" :key="label" class="field">
           <text>{{ label }}</text>
           <view class="input-line">
-            <input v-model="values[label]" @input="formError = ''" :aria-label="label" :placeholder="placeholder" placeholder-style="color:#8195ad" :password="kind === 'password' && !revealPassword" :maxlength="kind === 'code' ? 6 : 128" />
+            <input v-model="values[label]" @input="formError = ''" :aria-label="label" :placeholder="placeholder" :placeholder-style="credentialScreen ? 'color:#9ab6ad' : 'color:#8195ad'" :password="kind === 'password' && !revealPassword" :maxlength="kind === 'code' ? 6 : 128" />
             <button role="button" v-if="kind === 'password'" :aria-label="revealPassword ? '隐藏密码' : '显示密码'" @click="revealPassword = !revealPassword">{{ revealPassword ? '隐藏' : '显示' }}</button>
             <button role="button" v-if="kind === 'code'" class="link" :disabled="retry > 0" @click="sendCode">{{ retry ? retry + ' 秒' : '发送' }}</button>
           </view>
@@ -171,7 +175,7 @@ function showInfo(title: string) {
       </view>
       <button role="button" v-if="screen === 5" class="link change-login" @click="open(3)">已有账号？立即登录</button>
       <view v-if="screen === 3" class="other-login">
-        <button role="button" class="icon-tile" aria-label="服务条款与隐私" @click="open(7)"><DesignIcon name="shield" color="#1975fa" /></button>
+        <button role="button" class="link" @click="open(7)">服务条款与隐私</button>
       </view>
     </view>
     <PhoneStatus bottom />
@@ -252,33 +256,112 @@ function showInfo(title: string) {
 .other-login::after { right: 6px; }
 
 .screen.credential-screen {
-  --blue: #275b4d;
-  --toolbar: #fdfdfa;
-  --nav: #fdfdfa;
-  background: #f4f4ee;
-  color: #20352f;
+  --blue: #8ceec2;
+  --toolbar: #09231f;
+  --nav: #09231f;
+  background: #09231f;
+  color: #edf8f3;
 
-  .top { color: #20352f; border-bottom: 1px solid #dce2da; }
+  .top {
+    position: relative;
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 440px;
+    height: 64px;
+    margin-inline: auto;
+    padding-inline: 16px;
+    background: var(--toolbar);
+    color: inherit;
+    border: 0;
+  }
   .top > text, .top .icon-button { transform: none; }
   .icon-button { min-width: 44px; min-height: 44px; }
-  .auth-content { padding: clamp(24px, 6vh, 56px) 24px 28px; }
-  .credential-brand { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; font-weight: 700; }
-  .credential-mark { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px; background: #e3eee7; }
-  .form-title { font-size: 30px; margin-bottom: 6px; }
-  .muted { color: #586a61; }
-  .fields { margin-top: 24px; gap: 14px; }
-  .input-line { border: 1px solid #dce2da; border-radius: 12px; background: white; }
-  .input-line:focus-within { border-color: #275b4d; }
-  .input-line input { font-size: 16px; }
-  .input-line button { min-height: 44px; min-width: 44px; color: #275b4d; }
+  .account-wordmark {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 20px;
+    letter-spacing: -.4px;
+    white-space: nowrap;
+  }
+  .account-logo {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 35px;
+    height: 34px;
+    font: 800 28px/1 system-ui, sans-serif;
+  }
+  .account-logo::before {
+    content: '';
+    position: absolute;
+    inset: 10px -2px 8px;
+    border: 1.5px solid var(--blue);
+    border-radius: 50%;
+    transform: rotate(-26deg);
+  }
+  .account-logo::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    top: 6px;
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--blue);
+    box-shadow: 0 0 8px var(--blue);
+  }
+  .auth-content {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 440px;
+    margin-inline: auto;
+    --account-gutter: 20px;
+    padding: 0 var(--account-gutter) 24px;
+  }
+  .auth-content > :not(.credential-banner) {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 320px;
+    margin-inline: auto;
+  }
+  .credential-banner { height: clamp(120px, 20vh, 172px); margin: 0 calc(-1 * var(--account-gutter)) 12px; }
+  .credential-banner image { display: block; width: 100%; height: 100%; }
+  .credential-banner .globe-static { display: none; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .credential-banner .globe-routes { display: none; }
+    .credential-banner .globe-static { display: block; }
+  }
+
+  .form-title { font-size: 24px; line-height: 34px; font-weight: 700; letter-spacing: 0; }
+  .muted { color: #a5bfb6; font-size: 12px; line-height: 18px; }
+  .fields { margin-top: 18px; gap: 12px; }
+  .field > text { font-size: 14px; line-height: 20px; font-weight: 500; margin-bottom: 4px; }
+  .input-line { box-sizing: border-box; height: 48px; border: 1px solid #456b61; border-radius: 11px; background: #102f29; }
+  .input-line:focus-within { border-color: var(--blue); }
+  .input-line input { background: transparent; color: #edf8f3; font-size: 16px; line-height: 24px; }
+  .input-line :deep(.uni-input-placeholder) { font-size: 15px; }
+  .input-line button { display: grid; place-items: center; min-height: 44px; min-width: 44px; color: var(--blue); }
   .reset, .change-login, .login-links button { min-height: 44px; }
-  .reset { margin-top: 4px; }
-  .field-note { margin-top: 10px; }
-  .submit { margin-top: 16px; border-radius: 12px; background: #275b4d; }
+  .reset { display: flex; align-items: center; justify-content: flex-end; margin-top: 0; padding-right: 0; }
+  .field-note { margin-top: 8px; }
+  .submit { margin-top: 16px; min-height: 48px; font-size: 15px; border-radius: 11px; background: var(--blue); color: #09231f; }
   .submit[disabled] { opacity: .6; }
-  .form-error { display: block; margin: 10px 0 0; color: #963b30; font-size: 13px; }
-  .login-links, .change-login { margin-top: 12px; }
-  .other-login { margin-top: 12px; }
+  .login-links button, .change-login, .submit { white-space: nowrap; }
+  .form-error { display: block; margin: 10px 0 0; color: #ffb6a9; font-size: 13px; }
+  .login-links, .change-login { margin-top: 8px; }
+  .other-login { margin-top: 4px; }
+  .login-links button, .change-login, .other-login button { display: grid; place-items: center; }
+  .other-login button { min-height: 44px; color: #a5bfb6; font-size: 12px; }
   .other-login::before, .other-login::after { display: none; }
+
+  @media (min-width: 360px) {
+    .auth-content { --account-gutter: 24px; }
+  }
+
 }
 </style>

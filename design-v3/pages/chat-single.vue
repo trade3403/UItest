@@ -386,11 +386,7 @@ function showActions() {
 
 <template>
   <view class="thread" :class="{ 'group-thread': group }">
-    <view v-if="showcase" class="preview-status" aria-hidden="true">
-      <text>9:41</text>
-      <DesignIcon name="status" :color="ink" />
-    </view>
-    <PhoneStatus v-else />
+    <PhoneStatus />
     <view class="thread-header">
       <button class="back" aria-label="返回" @click="back"><DesignIcon name="chevron" :color="ink" /></button>
       <image v-if="showcase" class="thread-avatar" :src="demoAvatar" mode="aspectFill" />
@@ -535,8 +531,7 @@ function showActions() {
         <view class="message-options"><button v-if="!socialConfigured && selectedText" @click="handleAction('引用回复')">引用回复</button><button @click="handleAction('撤回')">撤回</button><button @click="handleAction('删除')">删除</button></view>
       </view>
     </view>
-    <view v-if="showcase" class="preview-home" aria-hidden="true"><text /></view>
-    <PhoneStatus v-else bottom />
+    <PhoneStatus bottom />
   </view>
 </template>
 
@@ -587,23 +582,6 @@ button {
   &:focus-visible { outline: 2px solid #578374; outline-offset: -3px; }
   &:active { opacity: .75; }
   &[disabled] { opacity: .45; }
-}
-.preview-status {
-  display: flex;
-  flex: 0 0 44px;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 25px;
-  background: var(--toolbar);
-  font: 650 15px/1 system-ui, sans-serif;
-  .design-icon { width: 49px; height: 16px; }
-}
-.preview-home {
-  display: grid;
-  flex: 0 0 23px;
-  place-items: center;
-  background: var(--nav);
-  text { width: 121px; height: 5px; border-radius: 3px; background: #182622; }
 }
 .thread-header {
   background: var(--toolbar);
@@ -840,7 +818,38 @@ button {
 .thread :deep(.panel-attachments) { padding: 12px var(--gutter); }
 .thread :deep(.panel-tabs button) { color: var(--muted); }
 .thread :deep(.panel-tabs .active) { background: #e3eee7; color: var(--accent); }
-.thread :deep(.attachment-grid button) { border: 1px solid var(--line); color: var(--ink); }
+.thread :deep(.attachment-grid) {
+  gap: 6px 8px;
+
+  button {
+    min-height: 68px;
+    gap: 4px;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 500;
+
+    > view:first-child,
+    > uni-view:first-child {
+      width: 40px;
+      height: 40px;
+      border-radius: 10px;
+      background: var(--paper) !important;
+    }
+
+    .design-icon {
+      width: 20px;
+      height: 20px;
+      color: var(--accent) !important;
+    }
+
+    &:active > view:first-child,
+    &:active > uni-view:first-child {
+      background: var(--line) !important;
+    }
+  }
+}
 .thread :deep(.panel-heading button), .thread :deep(.pages text) { color: var(--accent); }
 .thread :deep(.emoji-grid button) { min-height: var(--target); border-radius: 9px; }
 .thread :deep(.emoji-grid button:focus-visible),
