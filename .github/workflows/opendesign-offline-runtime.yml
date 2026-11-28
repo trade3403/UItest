@@ -1,0 +1,60 @@
+name: Package isolated OpenDesign offline runtime
+on:
+  push:
+    branches: [experiment/opendesign-offline-runtime]
+    paths: ['.github/workflows/opendesign-offline-runtime.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: opendesign-offline-runtime
+  cancel-in-progress: false
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      OD_REV: 10f3f96e7d3cadcadd25b2b2f3a188c96877be0e
+    steps:
+      - name: Build reviewed upstream version
+        shell: bash
+        run: |
+          set -euo pipefail
+          git init "$RUNNER_TEMP/od"
+          git -C "$RUNNER_TEMP/od" remote add origin https://github.com/nexu-io/open-design.git
+          git -C "$RUNNER_TEMP/od" fetch --depth=1 origin "$OD_REV"
+          git -C "$RUNNER_TEMP/od" checkout --detach FETCH_HEAD
+          test "$(git -C "$RUNNER_TEMP/od" rev-parse HEAD)" = "$OD_REV"
+          docker build --platform linux/amd64 -t od-offline:reviewed -f "$RUNNER_TEMP/od/deploy/Dockerfile" "$RUNNER_TEMP/od"
+      - name: Verify Node and daemon, then export clean image filesystem
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/output"
+          docker run --rm --entrypoint node od-offline:reviewed --version | tee "$RUNNER_TEMP/output/node-version.txt"
+          docker run --rm --entrypoint node od-offline:reviewed apps/daemon/dist/cli.js --help > "$RUNNER_TEMP/output/cli-help.txt"
+          token="$(openssl rand -hex 32)"
+          echo "::add-mask::$token"
+          docker run -d --name od-offline-check -e OD_API_TOKEN="$token" -p 127.0.0.1:17456:7456 od-offline:reviewed
+          trap 'docker rm -f od-offline-check od-export >/dev/null 2>&1 || true' EXIT
+          ready=0
+          for n in $(seq 1 60); do
+            if curl -fsS -H "Authorization: Bearer $token" http://127.0.0.1:17456/api/health >/dev/null; then ready=1; break; fi
+            sleep 2
+          done
+          test "$ready" = 1
+          echo "HTTP health passed" > "$RUNNER_TEMP/output/verification.txt"
+          # Never export the running test container or its generated credentials.
+          docker create --name od-export od-offline:reviewed >/dev/null
+          docker export od-export | gzip -1 > "$RUNNER_TEMP/output/opendesign-linux-amd64-rootfs.tar.gz"
+          printf '%s\n' "$OD_REV" > "$RUNNER_TEMP/output/upstream-commit.txt"
+          cd "$RUNNER_TEMP/output"
+          sha256sum opendesign-linux-amd64-rootfs.tar.gz > SHA256SUMS
+          ls -lh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: opendesign-offline-linux-amd64
+          path: ${{ runner.temp }}/output/
+          compression-level: 0
+          retention-days: 3
+          if-no-files-found: error
