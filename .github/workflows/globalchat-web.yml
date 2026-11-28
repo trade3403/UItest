@@ -61,7 +61,7 @@ jobs:
                   return reply["result"]
           def call(name, args):
               result=send("tools/call", {"name":name,"arguments":args})
-              if result.get("isError"): raise RuntimeError("OpenDesign tool failed: "+name)
+              if result.get("isError"): raise RuntimeError("OpenDesign tool failed: "+name+" "+json.dumps(result.get("content",[]))[:1200])
               print("MCP tool passed:",name,flush=True)
               return result
           try:
@@ -73,7 +73,7 @@ jobs:
               print("MCP tools discovered:",", ".join(sorted(names)),flush=True)
               call("list_projects",{})
               call("create_project",{"name":"GlobalChat Web Design","id":"globalchat-web"})
-                  root=pathlib.Path(os.environ["GITHUB_WORKSPACE"])
+              root=pathlib.Path(os.environ["GITHUB_WORKSPACE"])
               source=(root/"globalchat/index.html").read_text(encoding="utf-8")
               output=root/"globalchat-output"
               output.mkdir(exist_ok=True)
