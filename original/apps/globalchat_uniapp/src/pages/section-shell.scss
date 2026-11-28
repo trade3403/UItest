@@ -1,0 +1,42 @@
+.screen {
+  --ink: #15253e;
+  --blue: #1975fa;
+  --muted: #8195ad;
+  --pale: #e2efff;
+  --toolbar: #f5f8ff;
+  --nav: #fff;
+  background: #f5f8ff;
+  color: var(--ink);
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  font: 14px -apple-system, BlinkMacSystemFont, 'Noto Sans CJK SC', 'Microsoft YaHei', sans-serif;
+  button { font: inherit; color: inherit; margin: 0; padding: 0; line-height: normal; background: transparent; border-radius: 0; }
+  button::after { border: 0; }
+  text { line-height: 1.4; }
+  input, textarea { box-sizing: border-box; }
+}
+.screen.light { background: white; }
+.screen .top {
+  background: #fff; box-sizing: border-box; height: 60px; flex: none;
+  padding: 0 16px 0 10px; display: flex; align-items: center; gap: 10px;
+  border-bottom: 1px solid #f0f4fa; font-size: 17px; font-weight: 700;
+}
+.screen .icon-button { display: grid; place-items: center; width: 28px; height: 44px; flex: none; }
+.screen .icon-button .design-icon { width: 21px; height: 21px; }
+.screen .back .design-icon { transform: rotate(180deg); }
+.screen .spacer { flex: 1; }
+.screen .body { flex: 1; min-height: 0; overflow-y: auto; position: relative; }
+.screen .primary, .screen .secondary { min-height: 48px; display: grid; place-items: center; width: 100%; border-radius: 13px; font-size: 14px; font-weight: 700; background: var(--blue); color: white; }
+.screen .secondary { color: var(--blue); background: var(--pale); }
+.screen .link { color: var(--blue); font-weight: 600; }
+.screen .muted { color: var(--muted); font-size: 11px; }
+.screen .brand { display: grid; place-items: center; background: var(--blue); color: white; border-radius: 50%; font-weight: 900; }
+.screen .icon-tile { display: grid; place-items: center; background: var(--pale); width: 40px; height: 40px; flex: none; border-radius: 12px; }
+.screen .icon-tile .design-icon { width: 24px; height: 24px; }
+
+.screen .top > text { transform: translate(4px, -7px); }
+.screen .top .icon-button { transform: translateY(-7px); }
+.screen :deep(.phone-indicator) { bottom: 5.5px; height: 4.5px; }

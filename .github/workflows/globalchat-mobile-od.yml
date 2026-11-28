@@ -1,0 +1,206 @@
+name: GlobalChat mobile OpenDesign design review
+on:
+  workflow_dispatch:
+  push:
+    branches: [experiment/globalchat-original-ui]
+    paths:
+      - '.github/workflows/globalchat-mobile-od.yml'
+      - 'design-v3-opendesign/**'
+concurrency:
+  group: globalchat-mobile-od
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start isolated OpenDesign
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --depth 1 https://github.com/nexu-io/open-design.git "$RUNNER_TEMP/open-design"
+          cd "$RUNNER_TEMP/open-design/deploy"
+          cp .env.example .env
+          token="$(openssl rand -hex 32)"
+          echo "::add-mask::$token"
+          printf '\nOD_API_TOKEN=%s\nOPEN_DESIGN_DISABLE_API_AUTH=0\n' "$token" >> .env
+          chmod 600 .env
+          docker compose pull
+          docker compose up -d --no-build
+          for i in $(seq 1 90); do
+            if curl --fail --silent --output /dev/null -H "Authorization: Bearer $token" http://127.0.0.1:7456/api/health; then
+              echo 'OpenDesign health check passed' >> "$GITHUB_STEP_SUMMARY"
+              docker compose ps
+              timeout 90s python3 - <<'PY'
+          import json, subprocess, os, pathlib, hashlib
+          proc = subprocess.Popen(
+              ["docker", "exec", "-i", "open-design", "node",
+               "apps/daemon/dist/cli.js", "mcp", "--daemon-url", "http://127.0.0.1:7456"],
+              stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
+          seq = 0
+          def send(method, params=None, notify=False):
+              global seq
+              msg = {"jsonrpc":"2.0","method":method}
+              if params is not None: msg["params"]=params
+              if not notify:
+                  seq += 1
+                  msg["id"]=seq
+              proc.stdin.write(json.dumps(msg)+"\n")
+              proc.stdin.flush()
+              if notify: return
+              while True:
+                  line=proc.stdout.readline()
+                  if not line: raise RuntimeError("MCP process closed")
+                  try: reply=json.loads(line)
+                  except ValueError: continue
+                  if reply.get("id") != seq: continue
+                  if "error" in reply: raise RuntimeError("MCP protocol error for "+method)
+                  return reply["result"]
+          def call(name, args):
+              result=send("tools/call", {"name":name,"arguments":args})
+              if result.get("isError"): raise RuntimeError("OpenDesign tool failed: "+name+" "+json.dumps(result.get("content",[]))[:1200])
+              print("MCP tool passed:",name,flush=True)
+              return result
+          try:
+              send("initialize", {"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"uitest-mcp-check","version":"1.0"}})
+              send("notifications/initialized",notify=True)
+              tools=send("tools/list")["tools"]
+              names={t["name"] for t in tools}
+              assert {"create_project","list_projects","write_file","get_file","start_run","get_run"} <= names
+              print("MCP tools discovered:",", ".join(sorted(names)),flush=True)
+              call("list_projects",{})
+              catalog=call("list_skills",{})
+              resources=send("resources/list")
+              (pathlib.Path(os.environ["GITHUB_WORKSPACE"])/"globalchat-output").mkdir(exist_ok=True)
+              (pathlib.Path(os.environ["GITHUB_WORKSPACE"])/"globalchat-output"/"opendesign-catalog.json").write_text(json.dumps({"skills":catalog,"resources":resources},ensure_ascii=False,indent=2),encoding="utf-8")
+              call("create_project",{"name":"GlobalChat mobile design review","id":"globalchat-mobile-od"})
+              root=pathlib.Path(os.environ["GITHUB_WORKSPACE"])
+              source=(root/"design-v3-opendesign/index.html").read_text(encoding="utf-8")
+              output=root/"globalchat-output"
+              output.mkdir(exist_ok=True)
+              for theme in ("mobile",):
+                  name=theme+".html"
+                  html=source.replace('data-theme="light"', 'data-theme="'+theme+'"',1)
+                  call("create_artifact",{"project":"globalchat-mobile-od","name":name,"content":html})
+                  result=call("get_artifact",{"project":"globalchat-mobile-od","entry":name,"include":"shallow"})
+                  def find(value):
+                      if isinstance(value, str):
+                          if value==html: return value
+                          try: return find(json.loads(value))
+                          except (ValueError,RecursionError): return None
+                      if isinstance(value, dict):
+                          for item in value.values():
+                              found=find(item)
+                              if found is not None: return found
+                      if isinstance(value, list):
+                          for item in value:
+                              found=find(item)
+                              if found is not None: return found
+                      return None
+                  returned=find(result)
+                  if returned is None:
+                      raise RuntimeError("MCP round-trip did not return the exact source for "+name)
+                  (output/name).write_text(returned,encoding="utf-8")
+                  print("MCP verified "+name+" SHA256 "+hashlib.sha256(returned.encode()).hexdigest(),flush=True)
+          finally:
+              proc.terminate()
+              proc.wait(timeout=10)
+          PY
+              echo 'GlobalChat mobile artifact verified via native MCP readback' >> "$GITHUB_STEP_SUMMARY"
+              exit 0
+            fi
+            sleep 3
+          done
+          echo 'OpenDesign health check failed' >> "$GITHUB_STEP_SUMMARY"
+          exit 1
+      - name: Install browser test dependencies
+        run: |
+          python3 -m pip install playwright==1.51.0
+          python3 -m playwright install --with-deps chromium
+      - name: Render and test six mobile screens from OpenDesign export
+        run: |
+          python3 - <<'PY'
+          import json,pathlib
+          from playwright.sync_api import sync_playwright,expect
+          out=pathlib.Path("globalchat-output").resolve()
+          report=[]
+          with sync_playwright() as p:
+              browser=p.chromium.launch()
+              for name in ("home","chat","contacts","calls","discover","me","moments","momentpublish","groupchat","groups","groupsettings","groupmembers","groupnotice","groupcreate","groupinvite","groupjoin","groupapprovals","groupinvitations","groupmanage"):
+                  page=browser.new_page(viewport={"width":390,"height":844},device_scale_factor=2)
+                  errors=[]
+                  page.on("pageerror",lambda e:errors.append(str(e)))
+                  page.goto((out/"mobile.html").as_uri()+"?screen="+name)
+                  expect(page.locator(".phone")).to_have_attribute("data-view",name)
+                  assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                  page.screenshot(path=str(out/(name+".png")))
+                  if name=="home":
+                      page.locator(".search input").fill("Emily")
+                      expect(page.locator(".person:visible")).to_have_count(1)
+                      page.locator(".person:visible").click()
+                      expect(page.locator(".chathead")).to_contain_text("Emily Chen")
+                      page.locator(".composer input").fill("UI prototype test")
+                      page.locator(".composer input").press("Enter")
+                      expect(page.locator(".chatbody")).to_contain_text("UI prototype test")
+                      page.locator("[data-toggle]").click()
+                      expect(page.locator(".panel")).to_be_visible()
+                  if name=="groupchat":
+                      expect(page.locator(".chathead")).to_contain_text("12 位成员")
+                      expect(page.locator(".sender")).to_have_count(4)
+                      page.locator(".composer input").fill("群聊测试")
+                      page.locator(".composer input").press("Enter")
+                      expect(page.locator(".chatbody")).to_contain_text("群聊测试")
+                      page.get_by_role("button",name="群资料").click()
+                      expect(page.locator(".phone")).to_have_attribute("data-view","groupsettings")
+                      page.get_by_role("button",name="查看全部成员").click()
+                      expect(page.locator(".phone")).to_have_attribute("data-view","groupmembers")
+                  if name=="groups":
+                      page.locator("[data-group-id='3']").click()
+                      expect(page.locator(".chathead")).to_contain_text("海外市场群")
+                  if name=="discover":
+                      expect(page.locator(".momentcover")).to_be_visible()
+                      expect(page.locator(".momentpost").first).to_be_visible()
+                      expect(page.locator("nav .sel")).to_have_text("发现")
+                      page.locator('nav [data-view="home"]').click()
+                      expect(page.locator(".phone")).to_have_attribute("data-view","home")
+                      page.locator('nav [data-view="discover"]').click()
+                      expect(page.locator(".momentcover")).to_be_visible()
+                  if name=="moments":
+                      page.locator("[data-moment-menu]").first.click()
+                      page.locator("[data-like]").first.click()
+                      expect(page.locator("[data-likes]").first).to_contain_text("我")
+                      page.locator("[data-comment]").first.click()
+                      page.get_by_role("textbox",name="写评论").fill("好看")
+                      page.get_by_role("textbox",name="写评论").press("Enter")
+                      expect(page.locator("[data-comments]").first).to_contain_text("好看")
+                      page.locator("[data-photo]").first.click()
+                      expect(page.locator(".momentgallery")).to_be_visible()
+                      page.locator(".momentgallery button").click()
+                  if name=="momentpublish":
+                      page.get_by_role("textbox",name="动态内容").fill("周末愉快")
+                      page.locator("[data-publish]").click()
+                      expect(page.locator(".momentpost").first).to_contain_text("周末愉快")
+                  assert not errors, errors
+                  report.append({"screen":name,"result":"pass"})
+                  page.close()
+              browser.close()
+          (out/"test-report.json").write_text(json.dumps(report,indent=2))
+          PY
+      - name: Upload design review evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: globalchat-mobile-opendesign
+          path: globalchat-output/
+          if-no-files-found: error
+          retention-days: 14
+      - name: Stop isolated service
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/open-design/deploy/.env" ]; then
+            cd "$RUNNER_TEMP/open-design/deploy"
+            docker compose down -v
+            rm -f .env
+          fi

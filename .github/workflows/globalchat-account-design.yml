@@ -1,0 +1,42 @@
+name: GlobalChat account UI
+on:
+  workflow_dispatch:
+  push:
+    branches: [experiment/globalchat-account-design]
+    paths:
+      - 'design-v3/**'
+      - '.github/workflows/globalchat-account-design.yml'
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm --prefix original/apps/globalchat_uniapp ci
+      - run: bash design-v3/prepare.sh
+      - run: npm --prefix design-v3/.app run typecheck
+      - run: npm --prefix design-v3/.app run build:h5
+      - working-directory: original/apps/globalchat_uniapp
+        run: |
+          npm install --no-save --package-lock=false playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Check login and registration
+        run: |
+          set -o pipefail
+          python3 -m http.server 4173 --bind 127.0.0.1 --directory design-v3/.app/dist/build/h5 &
+          server_pid=$!
+          trap 'kill "$server_pid"' EXIT
+          curl --retry 8 --retry-connrefused --fail --silent http://127.0.0.1:4173/ > /dev/null
+          node design-v3/scripts/check-account.mjs | tee design-v3/.app/account-ci.log
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: globalchat-account-evidence
+          path: |
+            design-v3/.app/account-evidence/
+            design-v3/.app/account-ci.log

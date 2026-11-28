@@ -1,0 +1,64 @@
+{
+  "theme": "Switch light/dark",
+  "cancel": "Cancel",
+  "newChat": "New chat",
+  "groups": "Groups",
+  "contacts": "Contacts",
+  "scan": "Scan",
+  "pinned": "Pinned chats",
+  "empty": "No matching chats",
+  "chats": "Chats",
+  "addressBook": "Contacts",
+  "discover": "Moments",
+  "calls": "Calls",
+  "me": "Me",
+  "planned": "This screen will be designed after the chat home is approved. Preview placeholder only.",
+  "sheetTitle": "Quick actions · Preview only",
+  "searchPlaceholder": "Search chats and contacts",
+  "searchLabel": "Search mock chats",
+  "toast": "Design preview: no live service is connected.",
+  "conversations": [
+    {
+      "title": "Product Team",
+      "preview": "Li Ming: Latest build is ready…",
+      "time": "10:20"
+    },
+    {
+      "title": "GlobalChat Notice",
+      "preview": "[Important] Service upgrade…",
+      "time": "09:58"
+    },
+    {
+      "title": "Ting Zhang",
+      "preview": "I have finished the meeting notes…",
+      "time": "09:42"
+    },
+    {
+      "title": "Project Group",
+      "preview": "Wang Lei: Docs updated",
+      "time": "Yesterday"
+    },
+    {
+      "title": "Hao Wang",
+      "preview": "Shall we review the proposal?",
+      "time": "Yesterday"
+    },
+    {
+      "title": "Global Marketing",
+      "preview": "Emily: The new plan looks good!",
+      "time": "Tue"
+    }
+  ],
+  "search": "Search",
+  "more": "More",
+  "shortcuts": "Quick actions",
+  "list": "Mock conversations",
+  "navigation": "Main navigation",
+  "verified": "Verified",
+  "read": "Read",
+  "muted": "Muted",
+  "unread": "{count} unread messages",
+  "language": "Switch to Chinese",
+  "home": "GlobalChat chat home",
+  "confirm": "OK"
+}

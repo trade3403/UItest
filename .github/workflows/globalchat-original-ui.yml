@@ -1,0 +1,39 @@
+name: GlobalChat public UI baseline
+on:
+  push:
+    branches: [experiment/globalchat-original-ui]
+    paths: ['original/**', '.github/workflows/globalchat-original-ui.yml']
+permissions:
+  contents: read
+jobs:
+  capture:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: original/apps/globalchat_uniapp
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install dependencies
+        run: npm ci
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Build original H5 without live API
+        run: CI=1 npm run build:h5
+      - name: Install Chromium
+        run: |
+          npm install --no-save --package-lock=false playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Record 73 UI states
+        run: node scripts/record-integration-73-e2e.mjs
+      - name: Upload baseline evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: original-73-ui-baseline
+          path: original/apps/globalchat_uniapp/test-results/recordings/integration-73/
+          if-no-files-found: warn
+          retention-days: 14

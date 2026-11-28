@@ -1,0 +1,15 @@
+{
+  "name": "GlobalChat",
+  "appid": "__UNI__47C91A2",
+  "description": "GlobalChat chat home demo",
+  "versionName": "0.1.0",
+  "versionCode": "100",
+  "vueVersion": "3",
+  "uniStatistics": { "enable": false },
+  "app-plus": {
+    "safearea": {
+      "bottom": { "offset": "none" }
+    },
+    "distribute": { "android": { "permissions": [] }, "ios": {} }
+  }
+}
