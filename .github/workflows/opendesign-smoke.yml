@@ -1,0 +1,41 @@
+name: OpenDesign smoke test
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Start isolated OpenDesign
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --depth 1 https://github.com/nexu-io/open-design.git "$RUNNER_TEMP/open-design"
+          cd "$RUNNER_TEMP/open-design/deploy"
+          cp .env.example .env
+          token="$(openssl rand -hex 32)"
+          echo "::add-mask::$token"
+          printf '\nOD_API_TOKEN=%s\nOPEN_DESIGN_DISABLE_API_AUTH=0\n' "$token" >> .env
+          chmod 600 .env
+          docker compose up -d
+          for i in $(seq 1 60); do
+            if curl --fail --silent --output /dev/null -H "Authorization: Bearer $token" http://127.0.0.1:7456/api/health; then
+              echo 'OpenDesign health check passed' >> "$GITHUB_STEP_SUMMARY"
+              docker compose ps
+              exit 0
+            fi
+            sleep 3
+          done
+          echo 'OpenDesign health check failed' >> "$GITHUB_STEP_SUMMARY"
+          exit 1
+      - name: Stop isolated service
+        if: always()
+        shell: bash
+        run: |
+          if [ -f "$RUNNER_TEMP/open-design/deploy/.env" ]; then
+            cd "$RUNNER_TEMP/open-design/deploy"
+            docker compose down
+            rm -f .env
+          fi
