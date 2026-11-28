@@ -754,7 +754,9 @@ button {
 .wave text.played { background: #275b4d; }
 .real-media-photo { width: 100%; display: block; overflow: hidden; text-align: left; }
 .real-media-photo image { width: 100%; height: 150px; display: block; border-radius: 8px; }
-.real-media-file, .real-media-voice { max-width: 100%; color: var(--ink); }
+.file, .real-media-file, .real-media-voice { max-width: 100%; }
+.file { flex-shrink: 1; min-width: 0; }
+.real-media-file, .real-media-voice { color: var(--ink); }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 .composer, .recording {
   flex: none;
@@ -829,10 +831,24 @@ button {
 .action-grid button, .message-options button { flex: 1; min-height: var(--target); font-size: 12px; gap: 3px; }
 .action-grid .design-icon { width: 19px; height: 19px; }
 .message-options { border-top: 1px solid var(--line); }
-.thread :deep(.panel) { background: #f6f7f2; }
+.thread :deep(.panel) {
+  flex-shrink: 0;
+  background: #f6f7f2;
+  border-top: 1px solid var(--line);
+  overscroll-behavior: contain;
+}
+.thread :deep(.panel-attachments) { padding: 12px var(--gutter); }
 .thread :deep(.panel-tabs button) { color: var(--muted); }
 .thread :deep(.panel-tabs .active) { background: #e3eee7; color: var(--accent); }
-.thread :deep(.attachment-grid button) { border: 1px solid var(--line); }
+.thread :deep(.attachment-grid button) { border: 1px solid var(--line); color: var(--ink); }
+.thread :deep(.panel-heading button), .thread :deep(.pages text) { color: var(--accent); }
+.thread :deep(.emoji-grid button) { min-height: var(--target); border-radius: 9px; }
+.thread :deep(.emoji-grid button:focus-visible),
+.thread :deep(.panel-tabs button:focus-visible),
+.thread :deep(.attachment-grid button:focus-within) { outline: 2px solid #578374; outline-offset: -2px; }
+@media (max-width: 359px) {
+  .thread :deep(.recent) { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
 .thread :deep(.panel .hint) { color: var(--muted); }
 @media (prefers-reduced-motion: reduce) { button { transition: none; } }
 </style>
