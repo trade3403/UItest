@@ -48,7 +48,8 @@
 | 转发，提案 | `POST /api/v1/messages/{id}/forward` | JSON `{targets:[{kind,id,client_msg_id}]}` | 200，`{results:[{id,status,message_id?,error?}]}` | 明确部分失败、重试幂等和附件引用权限 |
 | 撤回、删除及表情回应，提案 | `POST /api/v1/messages/{id}/recall`；`DELETE /api/v1/messages/{id}`；`PUT/DELETE /api/v1/messages/{id}/reactions/{emoji}` | Bearer、消息 ID；删除范围需明确约定；emoji 需支持编码 | 204 或 200 `{message_id,state,updated_at_ms}` | 先确认私聊与群消息 ID 寻址、撤回时限、删除只影响自己还是所有人 |
 | 群公告及成员治理，参考已有部分 | `GET/PATCH /api/v1/groups/{id}`；`POST/DELETE /api/v1/groups/{id}/members[/{username}]` | PATCH 可传 `name,announcement`；加成员传 `username` | 群详情 `{id,name,owner,announcement,updated_at_ms}`；成员操作按参考契约 | 对照 Rust 已有权限，再接入当前演示界面；开关类策略单独确认 |
-| 个人偏好与收藏，参考已有部分 | `GET/PATCH /api/v1/account/preferences`；收藏路径以参考手册和部署版本为准 | 待确认可写字段，最低需求为通知、隐私、外观和语言 | 200，返回保存后的偏好对象；收藏需列表与项 ID | 不把演示开关视为已持久化 |
+| 个人偏好，参考已有 | `GET/POST /api/v1/account/preferences` | POST JSON `{allow_friend_requests:boolean,notify_friend_requests:boolean,notify_group_invites:boolean}` | 返回偏好对象；完整响应以部署契约为准 | 当前设置 UI 待绑定。已读回执、手机号发现、外观和语言等新增字段须另确认。 |
+| 收藏同步，参考已有 | `GET/POST /api/v1/favorites`；`DELETE /api/v1/favorites/{id}` | 新增 JSON `{kind:"moment"或"dm"或"group",reference_id:string,group_id?:string}`，群收藏须带 group_id；删除传收藏项 ID | 列表与新增响应字段需向后端确认；前端至少需要 `id,kind,reference_id,group_id?,created_at_ms` | 当前收藏 UI 待绑定，区分收藏项 ID 与原消息 ID。 |
 | 文件中心，提案 | `GET /api/v1/files` | Query `kind,limit,cursor?` | 200，`{items:[{attachment_id,filename,content_type,size_bytes,created_at_ms}],next_cursor}` | 复用已有受控附件下载；只列出当前账户可访问项 |
 
 ## P3 · 通话、支持和通知
