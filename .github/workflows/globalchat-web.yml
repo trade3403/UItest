@@ -13,7 +13,7 @@ permissions:
   contents: read
 jobs:
   smoke:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
@@ -72,6 +72,10 @@ jobs:
               assert {"create_project","list_projects","write_file","get_file","start_run","get_run"} <= names
               print("MCP tools discovered:",", ".join(sorted(names)),flush=True)
               call("list_projects",{})
+              catalog=call("list_skills",{})
+              resources=send("resources/list")
+              (pathlib.Path(os.environ["GITHUB_WORKSPACE"])/"globalchat-output").mkdir(exist_ok=True)
+              (pathlib.Path(os.environ["GITHUB_WORKSPACE"])/"globalchat-output"/"opendesign-catalog.json").write_text(json.dumps({"skills":catalog,"resources":resources},ensure_ascii=False,indent=2),encoding="utf-8")
               call("create_project",{"name":"GlobalChat Web Design","id":"globalchat-web"})
               root=pathlib.Path(os.environ["GITHUB_WORKSPACE"])
               source=(root/"globalchat/index.html").read_text(encoding="utf-8")
