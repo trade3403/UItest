@@ -1,0 +1,79 @@
+name: GlobalChat backend handoff
+on:
+  pull_request:
+    branches: [main]
+    paths: ['design-v3/**', '.github/workflows/globalchat-backend-integration.yml']
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'integration/globalchat-backend-ready'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm --prefix original/apps/globalchat_uniapp ci
+      - run: bash design-v3/prepare.sh
+      - run: npm --prefix design-v3/.app run typecheck
+      - run: npm --prefix design-v3/.app run build:h5
+      - working-directory: original/apps/globalchat_uniapp
+        run: |
+          npm install --no-save --package-lock=false playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Verify 76 routes on consolidated H5
+        run: |
+          python3 -m http.server 4173 --bind 127.0.0.1 --directory design-v3/.app/dist/build/h5 &
+          server_pid=$!
+          trap 'kill "$server_pid"' EXIT
+          curl --retry 10 --retry-connrefused --fail --silent http://127.0.0.1:4173/ >/dev/null
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict'
+          import { readdir, readFile, writeFile } from 'node:fs/promises'
+          import { createRequire } from 'node:module'
+          const require = createRequire(process.cwd() + '/original/apps/globalchat_uniapp/package.json')
+          const { chromium } = require('playwright')
+          const folder = 'design-v3/evidence/hd-gallery'
+          const routes = []
+          for (const file of await readdir(folder)) {
+            if (file.startsWith('index-') && file.endsWith('.json')) routes.push(...JSON.parse(await readFile(folder + '/' + file,'utf8')))
+          }
+          routes.sort((a,b) => a.id-b.id)
+          assert.deepEqual(routes.map(({id}) => id), Array.from({length:76},(_,i) => i+1))
+          const browser = await chromium.launch()
+          const results = []
+          try {
+            const context = await browser.newContext({viewport:{width:390,height:844}, reducedMotion:'reduce'})
+            for (const {id,route} of routes) {
+              const page = await context.newPage()
+              const errors = []
+              page.on('pageerror', e => errors.push(e.message))
+              try {
+                await page.goto('http://127.0.0.1:4173/#/pages/' + route)
+                const body = page.locator('uni-page-body').first()
+                await body.waitFor({state:'visible',timeout:8000})
+                if (id === 25) await page.waitForURL('**/#/pages/chat-single-baseline?group=product')
+                assert.ok((await body.innerText()).trim(), 'No rendered content')
+                assert.deepEqual(errors, [])
+                const actual = new URL(page.url()).hash
+                const expected = '#/pages/' + (id === 25 ? 'chat-single-baseline?group=product' : route)
+                assert.equal(actual, expected)
+                results.push({id,route,ok:true})
+              } catch (error) { results.push({id,route,ok:false,error:String(error)}) }
+              finally { await page.close() }
+            }
+          } finally { await browser.close() }
+          await writeFile('integration-route-report.json', JSON.stringify(results,null,2))
+          const failures = results.filter(item => !item.ok)
+          console.log(JSON.stringify({checked:results.length,failures},null,2))
+          assert.deepEqual(failures,[])
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: globalchat-integrated-h5
+          path: |
+            design-v3/.app/dist/build/h5
+            integration-route-report.json
