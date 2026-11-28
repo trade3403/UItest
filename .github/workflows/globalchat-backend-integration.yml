@@ -118,11 +118,14 @@ jobs:
           let loginStatus = 401
           try {
             const page = await browser.newPage({viewport:{width:390,height:844}})
+            page.on('requestfailed', request => console.log('Request failed:', new URL(request.url()).pathname, request.failure()?.errorText))
             await page.route('https://globalchat-contract.invalid/**', async route => {
               const request = route.request()
               const path = new URL(request.url()).pathname
+              console.log('Fixture request:', request.method(), path)
               const headers = {
-                'Access-Control-Allow-Origin': '*',
+                'Access-Control-Allow-Origin': 'http://127.0.0.1:4173',
+                'Access-Control-Allow-Credentials': 'true',
                 'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
                 'Access-Control-Allow-Headers': 'Content-Type, Authorization',
               }
@@ -157,7 +160,8 @@ jobs:
             await field('设置密码').fill(password)
             registrationStatus = 409
             await submit()
-            await visible('该 GlobalChat ID 已被使用，请登录或更换账号 ID')
+            await page.locator('.form-error').waitFor({state:'visible',timeout:16000})
+            assert.equal(await page.locator('.form-error').innerText(), '该 GlobalChat ID 已被使用，请登录或更换账号 ID')
             assert.equal(logins,0)
             registrationStatus = 201
             await submit()
