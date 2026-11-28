@@ -1,11 +1,11 @@
-import json, subprocess, pathlib, base64, time, uuid, signal
+import json, subprocess, pathlib, base64, time, uuid, signal, os, re
 out=pathlib.Path('design-v3/.app/message-evidence')
 result={'status':'not_completed','kind':'OpenDesign MCP','note':'Independent model review must return a completed review; import alone is not approval.'}
 p=subprocess.Popen(['docker','exec','-i','gc-message-od','node','apps/daemon/dist/cli.js','mcp','--daemon-url','http://127.0.0.1:7456'],stdin=subprocess.PIPE,stdout=subprocess.PIPE,text=True,bufsize=1)
 seq=0
 def timed_out(signum, frame): raise TimeoutError('OpenDesign review exceeded the time budget')
 signal.signal(signal.SIGALRM, timed_out)
-signal.alarm(240)
+signal.alarm(720)
 def payload(r):
  if isinstance(r.get('structuredContent'),dict): return r['structuredContent']
  for item in r.get('content',[]):
@@ -32,6 +32,7 @@ def send(method,params=None,notify=False):
   if 'error' in r:raise RuntimeError(str(r['error']))
   return r['result']
 def call(name,args):
+ print('OpenDesign MCP:',name,flush=True)
  r=send('tools/call',{'name':name,'arguments':args})
  if r.get('isError'):raise RuntimeError(name+': '+str(r.get('content'))[:2000])
  return r
@@ -44,18 +45,22 @@ try:
  try:result['apple']=send('resources/read',{'uri':'od://design-systems/apple/DESIGN.md'})
  except Exception as e:result['appleError']=str(e)
  result['project']=call('create_project',{'name':'GlobalChat message V6 review','id':'globalchat-message-v6','designSystem':'apple','skill':'impeccable-design-polish'})
- png=base64.b64encode((out/'home-390.png').read_bytes()).decode()
- html='<!doctype html><html><meta charset="utf-8"><title>Actual uni-app H5 screenshot</title><body><img width="390" alt="390px H5 screenshot" src="data:image/png;base64,'+png+'"></body></html>'
+ # Upload actual PNGs as files, not merely an embedded HTML illustration.
+ for width in (320,375,390,414,768):
+  name=f'home-{width}.png'
+  call('write_file',{'project':'globalchat-message-v6','path':name,'content':base64.b64encode((out/name).read_bytes()).decode(),'encoding':'base64'})
+ call('write_file',{'project':'globalchat-message-v6','path':'browser-report.json','content':(out/'browser-report.json').read_text()})
+ html='<!doctype html><html><meta charset="utf-8"><title>Actual uni-app H5 screenshots</title><body>'+''.join(f'<section><h2>{w}px</h2><img width="{w}" src="home-{w}.png" alt="Actual H5 screenshot {w}px"></section>' for w in (320,375,390,414,768))+'</body></html>'
  result['artifact']=call('create_artifact',{'project':'globalchat-message-v6','name':'review.html','content':html})
  result['agents']=call('list_agents',{})
  result['startRunSchema']=tools.get('start_run',{}).get('inputSchema',{})
  # Request review using only the configured runtime and synthetic preview data, no credentials injected.
  result['status']='review_requested'
  (out/'opendesign-review.json').write_text(json.dumps(result,ensure_ascii=False,indent=2))
- started=call('start_run',{'project':'globalchat-message-v6','skill':'impeccable-design-polish','requestId':str(uuid.uuid4()),'prompt':'Review review.html, which contains the actual 390px uni-app H5 screenshot using synthetic demonstration data. Apply Apple design system and impeccable-design-polish. Audit typography, spacing, hierarchy, contrast, density and icon consistency. Do not redesign, do not publish, do not change code. Return a specific critique and pass/fail recommendation.'})
+ started=call('start_run',{'project':'globalchat-message-v6','skill':'impeccable-design-polish','requestId':str(uuid.uuid4()),'prompt':'Review the actual five screenshots home-320.png, home-375.png, home-390.png, home-414.png and home-768.png and browser-report.json. Use the attached Apple design system and impeccable-design-polish. Audit typography, spacing, hierarchy, contrast, density, icon consistency, responsive clipping and visual quality. Do not modify screenshots or source, redesign or publish. Provide findings for each viewport, concrete fixes and reasons. Return your actual audit in your final agent message, ending with one standalone line VERDICT: PASS or VERDICT: FAIL. If evidence is insufficient use VERDICT: FAIL. Use synthetic data only.'})
  result['started']=started
  data=payload(started)
- rid=data.get('runId') or data.get('run_id') or (data.get('run') or {}).get('id')
+ rid=data.get('runId') or data.get('id') or data.get('run_id') or (data.get('run') or {}).get('id')
  if not rid:raise RuntimeError('No runId returned: '+str(data)[:1200])
  while True:
   run=call('get_run',{'runId':rid})
@@ -64,9 +69,13 @@ try:
   status=data.get('status') or (data.get('run') or {}).get('status')
   if status in ('succeeded','failed','canceled','cancelled'):
    result['status']=status
-   result['note']='Run completed; inspect the returned critique before visual approval.' if status=='succeeded' else 'Independent review not passed.'
+   result['diagnostics']={k:data.get(k) for k in ('error','errorCode','failureCode','failureDetail','failureAction','message') if data.get(k) is not None}
+   message=data.get('agentMessage') or ''
+   result['reviewText']=message if isinstance(message,str) else json.dumps(message,ensure_ascii=False)
+   result['verdict']='PASS' if status=='succeeded' and re.search(r'^VERDICT: PASS\s*
    break
-  time.sleep(4)
+  print('OpenDesign run status:',status,flush=True)
+  time.sleep(30)
 except Exception as e:
  result['status']='failed';result['error']=str(e)
 finally:
@@ -75,3 +84,39 @@ finally:
  p.terminate()
  try:p.wait(timeout=10)
  except subprocess.TimeoutExpired:p.kill()
+,result['reviewText'],re.M) and not re.search(r'^VERDICT: FAIL\s*
+   break
+  print('OpenDesign run status:',status,flush=True)
+  time.sleep(30)
+except Exception as e:
+ result['status']='failed';result['error']=str(e)
+finally:
+ signal.alarm(0)
+ (out/'opendesign-review.json').write_text(json.dumps(result,ensure_ascii=False,indent=2))
+ p.terminate()
+ try:p.wait(timeout=10)
+ except subprocess.TimeoutExpired:p.kill()
+,result['reviewText'],re.M) else 'FAIL_OR_UNVERIFIED'
+   result['note']='Run finished; explicit review verdict required.'
+   break
+  print('OpenDesign run status:',status,flush=True)
+  time.sleep(30)
+except Exception as e:
+ result['status']='failed';result['error']=str(e)
+finally:
+ signal.alarm(0)
+ (out/'opendesign-review.json').write_text(json.dumps(result,ensure_ascii=False,indent=2))
+ p.terminate()
+ try:p.wait(timeout=10)
+ except subprocess.TimeoutExpired:p.kill()
+
+# A completed process is not the same as a successful design audit.
+summary={k:result.get(k) for k in ('status','verdict','error','diagnostics','note','reviewText')}
+print('OPENDESIGN_REVIEW_RESULT '+json.dumps(summary,ensure_ascii=False),flush=True)
+if os.environ.get('GITHUB_STEP_SUMMARY'):
+ with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
+  f.write('## OpenDesign independent visual review\n\n')
+  f.write('Status: '+str(result.get('status'))+'; verdict: '+str(result.get('verdict','UNVERIFIED'))+'\n\n')
+  f.write('~~~text\n'+json.dumps(summary,ensure_ascii=False,indent=2)+'\n~~~\n')
+if result.get('status')!='succeeded' or result.get('verdict')!='PASS':
+ raise SystemExit(1)

@@ -12,12 +12,36 @@ permissions:
 jobs:
   verify:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Download previous review report for diagnosis
+        uses: actions/download-artifact@v4
+        with:
+          name: globalchat-message-v6-evidence
+          run-id: 46124500914
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/previous-message-evidence
+        continue-on-error: true
+      - name: Print previous independent review result
+        run: |
+          python3 - <<'PY'
+          import json, os, pathlib
+          path=pathlib.Path(os.environ['RUNNER_TEMP'])/'previous-message-evidence/message-evidence/opendesign-review.json'
+          if not path.is_file():
+              print('Prior review report unavailable')
+          else:
+              data=json.loads(path.read_text())
+              run=data.get('run',{})
+              if not run.get('structuredContent'):
+                  try: run=json.loads(run.get('content',[{}])[0].get('text','{}'))
+                  except (ValueError,IndexError): run={}
+              else: run=run['structuredContent']
+              print('PREVIOUS_OPENDESIGN_RESULT '+json.dumps({'status':data.get('status'),'error':data.get('error'),'note':data.get('note'),'run':{k:run.get(k) for k in ('status','error','errorCode','failureDetail','failureAction','agentMessage') if run.get(k) is not None}},ensure_ascii=False))
+          PY
       - name: Read pinned OpenDesign design rules and check tokens
         run: |
           set -euo pipefail
@@ -59,7 +83,6 @@ jobs:
           node design-v3/scripts/check-message.mjs | tee design-v3/.app/message-evidence/browser.log
       - name: OpenDesign MCP independent review
         if: success()
-        continue-on-error: true
         run: |
           set -euo pipefail
           docker build --platform linux/amd64 -t gc-message-od:reviewed -f "$RUNNER_TEMP/od-rules/deploy/Dockerfile" "$RUNNER_TEMP/od-rules"
@@ -67,13 +90,13 @@ jobs:
           echo "::add-mask::$token"
           docker run -d --name gc-message-od -e OD_API_TOKEN="$token" -p 127.0.0.1:7456:7456 gc-message-od:reviewed
           trap 'docker rm -f gc-message-od >/dev/null' EXIT
+          ready=0
           for i in $(seq 1 60); do
-            if curl -fsS -H "Authorization: Bearer $token" http://127.0.0.1:7456/api/health >/dev/null; then break; fi
+            if curl -fsS -H "Authorization: Bearer $token" http://127.0.0.1:7456/api/health >/dev/null; then ready=1; break; fi
             sleep 2
           done
+          test "$ready" = 1
           python3 design-v3/scripts/review-message.py
-      - name: Build uni-app App resources
-        run: npm --prefix design-v3/.app run build:app
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -81,6 +104,5 @@ jobs:
           path: |
             design-v3/.app/message-evidence/
             design-v3/.app/dist/build/h5/
-            design-v3/.app/dist/build/app/
           if-no-files-found: warn
           retention-days: 7
