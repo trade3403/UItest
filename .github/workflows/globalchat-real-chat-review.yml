@@ -1,0 +1,70 @@
+name: GlobalChat actual uni-app chat review
+on:
+  push:
+    branches: [experiment/globalchat-real-chat-polish]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: original/apps/globalchat_uniapp
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npm run typecheck
+      - run: CI=1 npm run build:h5
+      - run: |
+          npm install --no-save --package-lock=false playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Capture actual compiled product
+        run: |
+          mkdir -p test-results/chat-review
+          python3 -m http.server 41757 --bind 127.0.0.1 --directory dist/build/h5 >/tmp/globalchat-http.log 2>&1 &
+          node --input-type=module <<'JS'
+          import {chromium} from 'playwright'
+          import assert from 'node:assert/strict'
+          import {writeFile} from 'node:fs/promises'
+          const browser=await chromium.launch({headless:true,args:['--no-sandbox']})
+          const report=[]
+          try {
+            for(const width of [320,390,414]){
+              const page=await browser.newPage({viewport:{width,height:844},deviceScaleFactor:3,locale:'zh-CN'})
+              const errors=[]
+              page.on('pageerror',e=>errors.push(e.message))
+              for(const [name,query] of [['single',''],['attachments','?panel=attachments'],['emoji','?panel=recent'],['actions','?state=actions'],['voice','?state=voice'],['group','?group=product']]){
+                await page.goto('http://127.0.0.1:41757/#/pages/chat-single'+query)
+                await page.reload()
+                await page.locator('.thread-header').waitFor({state:'visible'})
+                await page.waitForFunction(()=>document.fonts.status==='loaded')
+                assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+3))
+                if(width===390)await page.screenshot({path:'test-results/chat-review/'+name+'.png',animations:'disabled'})
+                report.push({name,width,rendered:true})
+              }
+              await page.goto('http://127.0.0.1:41757/#/pages/chat-single')
+              await page.reload()
+              const input=page.getByRole('textbox',{name:'输入消息'})
+              await input.fill('实际页面测试')
+              await page.getByRole('button',{name:'发送',exact:true}).click()
+              await page.getByText('实际页面测试',{exact:true}).waitFor({state:'visible'})
+              assert.deepEqual(errors,[])
+              await page.close()
+            }
+          } finally {
+            await browser.close()
+            await writeFile('test-results/chat-review/report.json',JSON.stringify(report,null,2))
+          }
+          JS
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: actual-uniapp-chat-review
+          path: original/apps/globalchat_uniapp/test-results/chat-review/
+          if-no-files-found: warn
+          retention-days: 14
