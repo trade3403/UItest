@@ -150,18 +150,24 @@ jobs:
             const open = screen => page.goto('http://127.0.0.1:4173/#/pages/account-access?screen='+screen)
             const field = label => page.locator('.field').filter({hasText:label}).locator('input')
             const submit = () => page.locator('.submit').click()
+            async function type(label, value) {
+              const input = field(label)
+              await input.click()
+              await input.press('ControlOrMeta+a')
+              await input.press('Backspace')
+              await input.pressSequentially(value)
+            }
             async function visible(text) { await page.getByText(text,{exact:true}).first().waitFor({state:'visible'}) }
             await open(5)
-            await field('GlobalChat ID').fill(username)
-            await field('设置密码').fill('short')
+            await type('GlobalChat ID', username)
+            await type('设置密码', 'short')
             await submit()
             await visible('密码长度须为 12–256 字节')
             assert.equal(registers,0)
-            await field('设置密码').fill(password)
+            await type('设置密码', password)
             registrationStatus = 409
             await submit()
-            await page.locator('.form-error').waitFor({state:'visible',timeout:16000})
-            assert.equal(await page.locator('.form-error').innerText(), '该 GlobalChat ID 已被使用，请登录或更换账号 ID')
+            await visible('该 GlobalChat ID 已被使用，请登录或更换账号 ID')
             assert.equal(logins,0)
             registrationStatus = 201
             await submit()
@@ -174,8 +180,8 @@ jobs:
             assert.equal(logins,2)
             await open(3)
             await page.reload()
-            await field('GlobalChat ID').fill(username)
-            await field('登录密码').fill(password)
+            await type('GlobalChat ID', username)
+            await type('登录密码', password)
             loginStatus = 401
             await submit()
             await visible('账号或密码不正确')
