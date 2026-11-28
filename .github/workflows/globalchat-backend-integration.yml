@@ -221,3 +221,66 @@ jobs:
               "$API_ORIGIN/api/v1/$endpoint"
             awk 'tolower($0) ~ /^access-control-allow-/ {print}' /tmp/gc-preflight
           done
+
+  live-account-check:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'integration/globalchat-backend-ready' && github.event.action == 'synchronize' && github.event.before == '787a2598e49f1d28379a4a1c87b7c918b73f5a1a'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Verify one authorized account on the supplied HTTPS API
+        run: |
+          python3 - <<'PY'
+          import json
+          import re
+          import secrets
+          import time
+          from urllib.error import HTTPError
+          from urllib.request import Request, urlopen
+
+          origin = 'https://g.aikissgo.com'
+          username = 'uiqa_' + secrets.token_hex(8)
+          password = secrets.token_urlsafe(24)
+
+          def request(method, endpoint, payload=None, token=None):
+              headers = {'Accept': 'application/json'}
+              data = None
+              if payload is not None:
+                  data = json.dumps(payload).encode()
+                  headers['Content-Type'] = 'application/json'
+              if token is not None:
+                  headers['Authorization'] = 'Bearer ' + token
+              req = Request(origin + '/api/v1/' + endpoint, data=data, headers=headers, method=method)
+              try:
+                  with urlopen(req, timeout=12) as response:
+                      raw = response.read()
+                      result = json.loads(raw) if raw and 'json' in response.headers.get('Content-Type', '') else {}
+                      return response.status, result
+              except HTTPError as error:
+                  return error.code, {}
+
+          status, _ = request('POST', 'register', {'username': username, 'password': password})
+          print('REGISTER_HTTP', status, flush=True)
+          assert status in (200, 201), 'Registration returned an unexpected status'
+          status, _ = request('POST', 'login', {'username': username, 'password': 'wrong-' + secrets.token_urlsafe(24)})
+          print('WRONG_PASSWORD_HTTP', status, flush=True)
+          assert status == 401, 'Incorrect password did not return 401'
+          status, result = request('POST', 'login', {'username': username, 'password': password})
+          print('LOGIN_HTTP', status, flush=True)
+          assert status == 200, 'Login returned an unexpected status'
+          token = result.get('access_token')
+          assert isinstance(token, str) and re.fullmatch(r'[a-f0-9]{64}', token), 'Token shape differs from the frontend contract'
+          assert result.get('username') == username, 'Returned account does not match'
+          assert isinstance(result.get('expires_at_ms'), int) and result['expires_at_ms'] > int(time.time()*1000), 'Missing or invalid expiry'
+          try:
+              status, session = request('GET', 'session', token=token)
+              print('AUTHENTICATED_SESSION_HTTP', status, flush=True)
+              assert status == 200 and session.get('username') == username, 'Authenticated session does not match the account'
+              print('PASS: real registration, credential rejection, login and authenticated session')
+          finally:
+              status, _ = request('POST', 'logout', {}, token)
+              print('LOGOUT_HTTP', status, flush=True)
+              assert status in (200, 204), 'Logout returned an unexpected status'
+          status, _ = request('GET', 'session', token=token)
+          print('SESSION_AFTER_LOGOUT_HTTP', status, flush=True)
+          assert status == 401, 'Session remained accessible after logout'
+          PY
