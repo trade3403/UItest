@@ -129,7 +129,7 @@ jobs:
           report=[]
           with sync_playwright() as p:
               browser=p.chromium.launch()
-              for name in ("home","chat","contacts","calls","discover","me"):
+              for name in ("home","chat","contacts","calls","discover","me","moments","momentpublish"):
                   page=browser.new_page(viewport={"width":390,"height":844},device_scale_factor=2)
                   errors=[]
                   page.on("pageerror",lambda e:errors.append(str(e)))
@@ -147,6 +147,21 @@ jobs:
                       expect(page.locator(".chatbody")).to_contain_text("UI prototype test")
                       page.locator("[data-toggle]").click()
                       expect(page.locator(".panel")).to_be_visible()
+                  if name=="moments":
+                      page.locator("[data-moment-menu]").first.click()
+                      page.locator("[data-like]").first.click()
+                      expect(page.locator("[data-likes]").first).to_contain_text("我")
+                      page.locator("[data-comment]").first.click()
+                      page.get_by_role("textbox",name="写评论").fill("好看")
+                      page.get_by_role("textbox",name="写评论").press("Enter")
+                      expect(page.locator("[data-comments]").first).to_contain_text("好看")
+                      page.locator("[data-photo]").first.click()
+                      expect(page.locator(".momentgallery")).to_be_visible()
+                      page.locator(".momentgallery button").click()
+                  if name=="momentpublish":
+                      page.get_by_role("textbox",name="动态内容").fill("周末愉快")
+                      page.locator("[data-publish]").click()
+                      expect(page.locator(".momentpost").first).to_contain_text("周末愉快")
                   assert not errors, errors
                   report.append({"screen":name,"result":"pass"})
                   page.close()
