@@ -2,6 +2,9 @@ name: GlobalChat four tabs H5
 on:
   push:
     branches: [experiment/globalchat-four-tabs]
+  pull_request:
+    branches: [main]
+    paths: ['design-v3/**', '.github/workflows/globalchat-four-tabs.yml']
   workflow_dispatch:
 permissions:
   contents: read
