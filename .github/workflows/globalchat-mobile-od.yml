@@ -129,7 +129,7 @@ jobs:
           report=[]
           with sync_playwright() as p:
               browser=p.chromium.launch()
-              for name in ("home","chat","contacts","calls","discover","me","moments","momentpublish"):
+              for name in ("home","chat","contacts","calls","discover","me","moments","momentpublish","groupchat","groups","groupsettings","groupmembers","groupnotice","groupcreate","groupinvite","groupjoin","groupapprovals","groupinvitations","groupmanage"):
                   page=browser.new_page(viewport={"width":390,"height":844},device_scale_factor=2)
                   errors=[]
                   page.on("pageerror",lambda e:errors.append(str(e)))
@@ -147,6 +147,19 @@ jobs:
                       expect(page.locator(".chatbody")).to_contain_text("UI prototype test")
                       page.locator("[data-toggle]").click()
                       expect(page.locator(".panel")).to_be_visible()
+                  if name=="groupchat":
+                      expect(page.locator(".chathead")).to_contain_text("12 位成员")
+                      expect(page.locator(".sender")).to_have_count(4)
+                      page.locator(".composer input").fill("群聊测试")
+                      page.locator(".composer input").press("Enter")
+                      expect(page.locator(".chatbody")).to_contain_text("群聊测试")
+                      page.get_by_role("button",name="群资料").click()
+                      expect(page.locator(".phone")).to_have_attribute("data-view","groupsettings")
+                      page.get_by_role("button",name="查看全部成员").click()
+                      expect(page.locator(".phone")).to_have_attribute("data-view","groupmembers")
+                  if name=="groups":
+                      page.locator("[data-group-id='3']").click()
+                      expect(page.locator(".chathead")).to_contain_text("海外市场群")
                   if name=="discover":
                       expect(page.locator(".momentcover")).to_be_visible()
                       expect(page.locator(".momentpost").first).to_be_visible()
