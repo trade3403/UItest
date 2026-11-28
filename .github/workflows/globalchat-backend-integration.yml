@@ -196,3 +196,28 @@ jobs:
             console.log('PASS: registration validation, conflict, retry, login and authenticated follow-up with synthetic responses')
           } finally { await browser.close() }
           JS
+  api-probe:
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'integration/globalchat-backend-ready'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    steps:
+      - name: Probe public health and unauthenticated API
+        env:
+          API_ORIGIN: https://g.aikissgo.com
+        run: |
+          set -eu
+          curl --silent --show-error --max-time 12 --output /tmp/gc-health --write-out 'HEALTH_HTTP=%{http_code}\n' "$API_ORIGIN/healthz"
+          python3 -c 'import json; p="/tmp/gc-health"; data=open(p).read(); print("HEALTH_FIELDS", sorted(json.loads(data)) if data.lstrip().startswith("{") else "non-JSON")'
+          curl --silent --show-error --max-time 12 --output /dev/null --write-out 'SESSION_HTTP=%{http_code}\n' "$API_ORIGIN/api/v1/session"
+      - name: Probe registration and login CORS without posting credentials
+        env:
+          API_ORIGIN: https://g.aikissgo.com
+        run: |
+          set -eu
+          for endpoint in register login; do
+            curl --silent --show-error --max-time 12 --output /dev/null --dump-header /tmp/gc-preflight --write-out "$endpoint HTTP=%{http_code}\n" \
+              --request OPTIONS --header 'Origin: https://globalchat-h5-preview.trade3403.chatgpt.site' \
+              --header 'Access-Control-Request-Method: POST' --header 'Access-Control-Request-Headers: content-type,authorization' \
+              "$API_ORIGIN/api/v1/$endpoint"
+            awk 'tolower($0) ~ /^access-control-allow-/ {print}' /tmp/gc-preflight
+          done
