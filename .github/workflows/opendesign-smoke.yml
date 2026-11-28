@@ -34,53 +34,53 @@ jobs:
               echo 'OpenDesign health check passed' >> "$GITHUB_STEP_SUMMARY"
               docker compose ps
               timeout 90s python3 - <<'PY'
-              import json, subprocess
-              proc = subprocess.Popen(
-                  ["docker", "exec", "-i", "open-design", "node",
-                   "apps/daemon/dist/cli.js", "mcp", "--daemon-url", "http://127.0.0.1:7456"],
-                  stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
-              seq = 0
-              def send(method, params=None, notify=False):
-                  global seq
-                  msg = {"jsonrpc":"2.0","method":method}
-                  if params is not None: msg["params"]=params
-                  if not notify:
-                      seq += 1
-                      msg["id"]=seq
-                  proc.stdin.write(json.dumps(msg)+"\n")
-                  proc.stdin.flush()
-                  if notify: return
-                  while True:
-                      line=proc.stdout.readline()
-                      if not line: raise RuntimeError("MCP process closed")
-                      try: reply=json.loads(line)
-                      except ValueError: continue
-                      if reply.get("id") != seq: continue
-                      if "error" in reply: raise RuntimeError("MCP protocol error for "+method)
-                      return reply["result"]
-              def call(name, args):
-                  result=send("tools/call", {"name":name,"arguments":args})
-                  if result.get("isError"): raise RuntimeError("OpenDesign tool failed: "+name)
-                  print("MCP tool passed:",name,flush=True)
-                  return result
-              try:
-                  send("initialize", {"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"uitest-mcp-check","version":"1.0"}})
-                  send("notifications/initialized",notify=True)
-                  tools=send("tools/list")["tools"]
-                  names={t["name"] for t in tools}
-                  assert {"create_project","list_projects","write_file","get_file","start_run","get_run"} <= names
-                  print("MCP tools discovered:",", ".join(sorted(names)),flush=True)
-                  call("list_projects",{})
-                  call("create_project",{"name":"GlobalChat MCP Lab","id":"globalchat-mcp-lab"})
-                  brief="Design a premium international GlobalChat desktop messenger, 1440x900. Create distinct light and dark prototypes with conversation search, multilingual messages, translation toggles, attachment controls and synthetic data. Deliver runnable source and screenshots."
-                  call("write_file",{"project":"globalchat-mcp-lab","path":"design-brief.md","content":brief})
-                  result=call("get_file",{"project":"globalchat-mcp-lab","path":"design-brief.md"})
-                  assert brief in json.dumps(result)
-                  print("GlobalChat brief written and read back through native MCP. No model run requested.",flush=True)
-              finally:
-                  proc.terminate()
-                  proc.wait(timeout=10)
-              PY
+          import json, subprocess
+          proc = subprocess.Popen(
+              ["docker", "exec", "-i", "open-design", "node",
+               "apps/daemon/dist/cli.js", "mcp", "--daemon-url", "http://127.0.0.1:7456"],
+              stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True, bufsize=1)
+          seq = 0
+          def send(method, params=None, notify=False):
+              global seq
+              msg = {"jsonrpc":"2.0","method":method}
+              if params is not None: msg["params"]=params
+              if not notify:
+                  seq += 1
+                  msg["id"]=seq
+              proc.stdin.write(json.dumps(msg)+"\n")
+              proc.stdin.flush()
+              if notify: return
+              while True:
+                  line=proc.stdout.readline()
+                  if not line: raise RuntimeError("MCP process closed")
+                  try: reply=json.loads(line)
+                  except ValueError: continue
+                  if reply.get("id") != seq: continue
+                  if "error" in reply: raise RuntimeError("MCP protocol error for "+method)
+                  return reply["result"]
+          def call(name, args):
+              result=send("tools/call", {"name":name,"arguments":args})
+              if result.get("isError"): raise RuntimeError("OpenDesign tool failed: "+name)
+              print("MCP tool passed:",name,flush=True)
+              return result
+          try:
+              send("initialize", {"protocolVersion":"2024-11-05","capabilities":{},"clientInfo":{"name":"uitest-mcp-check","version":"1.0"}})
+              send("notifications/initialized",notify=True)
+              tools=send("tools/list")["tools"]
+              names={t["name"] for t in tools}
+              assert {"create_project","list_projects","write_file","get_file","start_run","get_run"} <= names
+              print("MCP tools discovered:",", ".join(sorted(names)),flush=True)
+              call("list_projects",{})
+              call("create_project",{"name":"GlobalChat MCP Lab","id":"globalchat-mcp-lab"})
+              brief="Design a premium international GlobalChat desktop messenger, 1440x900. Create distinct light and dark prototypes with conversation search, multilingual messages, translation toggles, attachment controls and synthetic data. Deliver runnable source and screenshots."
+              call("write_file",{"project":"globalchat-mcp-lab","path":"design-brief.md","content":brief})
+              result=call("get_file",{"project":"globalchat-mcp-lab","path":"design-brief.md"})
+              assert brief in json.dumps(result)
+              print("GlobalChat brief written and read back through native MCP. No model run requested.",flush=True)
+          finally:
+              proc.terminate()
+              proc.wait(timeout=10)
+          PY
               echo 'MCP handshake, tool discovery and GlobalChat brief write/read passed' >> "$GITHUB_STEP_SUMMARY"
               exit 0
             fi
