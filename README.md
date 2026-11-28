@@ -1,3 +1,13 @@
+# GlobalChat · 新版界面与高清截图
+
+- [高清 H5 截图库](design-v3/evidence/hd-gallery/README.md) · 按界面编号查看 PNG 原图和对应源码提交。
+- [设计与编译说明](design-v3/README.md) · uni-app 源码覆盖层和 H5 编译入口。
+- [原始 73 状态清单](original/apps/globalchat_uniapp/scripts/record-integration-73-e2e.mjs) · 截图库另收录三个群管理状态。
+
+截图来自各批源码的实际 H5 构建。手机逻辑尺寸为 390 × 844，PNG 原图为 1170 × 2532。部分通话和账户状态使用演示数据。
+
+---
+
 # UItest — OpenDesign Lab
 
 Independent UI design and visual verification sandbox.

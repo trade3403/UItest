@@ -1,0 +1,58 @@
+[
+  {
+    "id": 1,
+    "route": "account-access?screen=1&preview=1",
+    "title": "启动页",
+    "file": "screen-01.png",
+    "sha": "2bfe53dabe07ad1f4589ac2eb6890b48a4efbf9f",
+    "ref": "experiment/globalchat-account-flow"
+  },
+  {
+    "id": 2,
+    "route": "account-access?screen=2",
+    "title": "欢迎引导",
+    "file": "screen-02.png",
+    "sha": "2bfe53dabe07ad1f4589ac2eb6890b48a4efbf9f",
+    "ref": "experiment/globalchat-account-flow"
+  },
+  {
+    "id": 3,
+    "route": "account-access?screen=3",
+    "title": "账号密码登录",
+    "file": "screen-03.png",
+    "sha": "2bfe53dabe07ad1f4589ac2eb6890b48a4efbf9f",
+    "ref": "experiment/globalchat-account-flow"
+  },
+  {
+    "id": 4,
+    "route": "account-access?screen=4",
+    "title": "短信验证码登录",
+    "file": "screen-04.png",
+    "sha": "2bfe53dabe07ad1f4589ac2eb6890b48a4efbf9f",
+    "ref": "experiment/globalchat-account-flow"
+  },
+  {
+    "id": 5,
+    "route": "account-access?screen=5",
+    "title": "创建账号",
+    "file": "screen-05.png",
+    "sha": "2bfe53dabe07ad1f4589ac2eb6890b48a4efbf9f",
+    "ref": "experiment/globalchat-account-flow"
+  },
+  {
+    "id": 6,
+    "route": "account-access?screen=6",
+    "title": "找回密码",
+    "file": "screen-06.png",
+    "sha": "2bfe53dabe07ad1f4589ac2eb6890b48a4efbf9f",
+    "ref": "experiment/globalchat-account-flow"
+  },
+  {
+    "id": 7,
+    "route": "account-access?screen=7",
+    "title": "服务条款与隐私",
+    "file": "screen-07.png",
+    "sha": "2bfe53dabe07ad1f4589ac2eb6890b48a4efbf9f",
+    "ref": "experiment/globalchat-account-flow"
+  }
+]
