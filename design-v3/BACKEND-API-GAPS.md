@@ -2,6 +2,10 @@
 
 本文件给后端实现与前端联调使用。所有 URL 均相对于团队提供的 HTTPS 测试 Origin，统一前缀 `/api/v1`。**已有**指参考接口手册可查到，部署版本仍需确认。**提案**表示需要后端确认的契约，前端尚未把这些 URL 当成已上线接口。
 
+## 已经在旧版实现，需要复用
+
+已逐项比对 [旧版 UniApp `social-client.ts`](https://github.com/trade3403/UItest/blob/integration/wechat-uniapp-api-handoff-20261128/wechat-reference/apps/globalchat_uniapp/src/services/social-client.ts)。修改密码、设备列表与撤销、账号偏好和收藏均有旧客户端调用，新版缺的是这些调用与页面绑定。下面保留旧版实际 URL 和字段供移植，后端只需要确认测试部署是否包含这些端点。
+
 ## 共同约定
 
 - 除注册、登录、验证码和恢复流程的匿名入口外，受保护接口使用 `Authorization: Bearer <access_token>`。JSON 请求标明 `Content-Type: application/json`。
@@ -31,10 +35,10 @@
 | 发短信验证码，提案 | `POST /api/v1/auth/sms/challenges` | JSON `{phone_e164:string,purpose:"login"或"password_reset"}` | 202，`{challenge_id,expires_in_seconds,retry_after_seconds}` | 统一匿名响应，防止账号枚举；429 带重试时间 |
 | 短信登录，提案 | `POST /api/v1/auth/sms/login` | JSON `{challenge_id,code,device_id?}` | 200，`{username,access_token,expires_at_ms,device_id}` | 验证码一次性、过期失效、按设备和账号限速 |
 | 找回密码，提案 | `POST /api/v1/auth/password/reset` | JSON `{challenge_id,code,new_password}` | 204 | 验证挑战用途；明确是否吊销旧会话。现有 UI 的“账号”字段需与实际手机号绑定规则对齐 |
-| 修改密码，待核实 | 建议 `POST /api/v1/account/password` | JSON `{current_password,new_password}` | 204 | 再认证、会话吊销、失败状态；确认实际端点后再接 |
+| 修改密码，旧版已有 | `POST /api/v1/account/password` | JSON `{old_password,new_password}`；各 12–256 UTF-8 字节且不同 | 2xx，旧客户端不读取响应体 | 复用旧客户端请求，确认旧会话失效规则与失败码。 |
 | MFA，待核实 | 建议 `POST /api/v1/account/mfa/enrollment` 与 `POST /api/v1/account/mfa/enrollment/{id}/verify` | 开通 `{method}`；验证 `{code}` | 201 `{id,setup_data,expires_at_ms}`；验证 200 `{enabled:true}` | 需另定义登录挑战与关闭流程；敏感材料不记录 |
-| 登录设备，参考已有 | `GET /api/v1/account/devices` | Bearer | 200，字段以部署契约为准；前端最少需要 `{devices:[{device_id,label,last_seen_at_ms,is_current}]}` | 确认实际字段及设备名称来源 |
-| 撤销设备，参考已有 | `DELETE /api/v1/account/devices/{id}`；`POST /api/v1/account/devices/revoke-others` | Bearer、目标设备 ID；批量请求体按参考手册 | 以部署契约为准；前端至少需要明确成功码 | 验证仅能撤销本账号设备 |
+| 登录设备，旧版已有 | `GET /api/v1/account/devices` | Bearer | `{devices:[{device_id:string,expires_at_ms:number,current:boolean}]}` | 旧版响应没有设备名称和最后在线时间，页面需要时可请后端另补 `label`、`last_seen_at_ms`。 |
+| 撤销设备，旧版已有 | `DELETE /api/v1/account/devices/{id}`；`POST /api/v1/account/devices/revoke-others` | Bearer；单条传目标设备 ID，批量传 `{}` | 单条成功旧客户端不读取响应体；批量 `{revoked_count:number}` | 验证只能撤销自己账号的其他设备。 |
 | 注销账号，提案 | `POST /api/v1/account/deletion-requests` | JSON `{reauth_proof,confirmation}` | 202，`{request_id,status}` | 先确认数据保留、取消、二次验证及审计规则 |
 
 ## P2 · 好友、消息、群与内容
@@ -49,7 +53,7 @@
 | 撤回、删除及表情回应，提案 | `POST /api/v1/messages/{id}/recall`；`DELETE /api/v1/messages/{id}`；`PUT/DELETE /api/v1/messages/{id}/reactions/{emoji}` | Bearer、消息 ID；删除范围需明确约定；emoji 需支持编码 | 204 或 200 `{message_id,state,updated_at_ms}` | 先确认私聊与群消息 ID 寻址、撤回时限、删除只影响自己还是所有人 |
 | 群公告及成员治理，参考已有部分 | `GET/PATCH /api/v1/groups/{id}`；`POST/DELETE /api/v1/groups/{id}/members[/{username}]` | PATCH 可传 `name,announcement`；加成员传 `username` | 群详情 `{id,name,owner,announcement,updated_at_ms}`；成员操作按参考契约 | 对照 Rust 已有权限，再接入当前演示界面；开关类策略单独确认 |
 | 个人偏好，参考已有 | `GET/POST /api/v1/account/preferences` | POST JSON `{allow_friend_requests:boolean,notify_friend_requests:boolean,notify_group_invites:boolean}` | 返回偏好对象；完整响应以部署契约为准 | 当前设置 UI 待绑定。已读回执、手机号发现、外观和语言等新增字段须另确认。 |
-| 收藏同步，参考已有 | `GET/POST /api/v1/favorites`；`DELETE /api/v1/favorites/{id}` | 新增 JSON `{kind:"moment"或"dm"或"group",reference_id:string,group_id?:string}`，群收藏须带 group_id；删除传收藏项 ID | 列表与新增响应字段需向后端确认；前端至少需要 `id,kind,reference_id,group_id?,created_at_ms` | 当前收藏 UI 待绑定，区分收藏项 ID 与原消息 ID。 |
+| 收藏同步，旧版已有 | `GET/POST /api/v1/favorites`；`DELETE /api/v1/favorites/{id}` | POST `{kind:"moment"或"dm"或"group",reference_id:string,group_id?:string}`，群聊需要 group_id；DELETE 传收藏 ID | GET `{favorites:[{id,kind,reference_id,group_id,saved_at_ms,content:{author,body,created_at_ms,images,attachment}}]}`；POST `{id}`；DELETE 成功不读取响应体 | 当前新版收藏页待绑定，区分收藏项 ID 与原消息 ID。 |
 | 文件中心，提案 | `GET /api/v1/files` | Query `kind,limit,cursor?` | 200，`{items:[{attachment_id,filename,content_type,size_bytes,created_at_ms}],next_cursor}` | 复用已有受控附件下载；只列出当前账户可访问项 |
 
 ## P3 · 通话、支持和通知
