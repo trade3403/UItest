@@ -122,7 +122,7 @@ jobs:
             await page.route('https://globalchat-contract.invalid/**', async route => {
               const request = route.request()
               const path = new URL(request.url()).pathname
-              console.log('Fixture request:', request.method(), path)
+              if (request.method() === 'POST') console.log('Fixture request:', request.method(), path)
               const headers = {
                 'Access-Control-Allow-Origin': 'http://127.0.0.1:4173',
                 'Access-Control-Allow-Credentials': 'true',
@@ -177,7 +177,7 @@ jobs:
             await visible('账号已创建，自动登录未成功。可重试登录或返回登录页。')
             loginStatus = 200
             await submit()
-            await page.waitForURL('**/#/pages/chat-home')
+            await page.waitForURL(url => ['#/', '#/pages/chat-home'].includes(url.hash))
             await page.waitForFunction(() => Boolean(document.querySelector('.chat-home')))
             assert.equal(registers,2, 'successful registration must not be repeated')
             assert.equal(logins,2)
@@ -190,8 +190,8 @@ jobs:
             await visible('账号或密码不正确')
             loginStatus = 200
             await submit()
-            await page.waitForURL('**/#/pages/chat-home')
-            await page.waitForTimeout(400)
+            await page.waitForURL(url => ['#/', '#/pages/chat-home'].includes(url.hash))
+            await page.locator('.chat-home').waitFor({state:'visible'})
             assert.ok(authenticatedRequests > 0,'session token must be used after login')
             console.log('PASS: registration validation, conflict, retry, login and authenticated follow-up with synthetic responses')
           } finally { await browser.close() }
