@@ -71,6 +71,7 @@ const shownRows = computed<Row[]>(() => {
       ['群聊', '我的真实群组', 'groups'],
       ...onlineFriends.value.map(friend => [friend.username, 'GlobalChat ID：' + friend.username, 'profile'] as Row),
     ]
+    if (mode.value === 'blocked') source = []
     if (mode.value === 'requests') source = [
       ...incoming.value.map(item => [item.username, item.message || '请求添加好友', 'profile'] as Row),
       ...outgoing.value.map(item => [item.username, '申请已发送 · 等待回复', 'profile'] as Row),
@@ -92,7 +93,7 @@ onShow(() => {
   muted.value = !!saved.muted
   starred.value = !!saved.starred
   const stored = uni.getStorageSync('globalchat.demo.blocked')
-  blocked.value = Array.isArray(stored) ? stored : ['Alice Chen','测试账号 2026']
+  blocked.value = socialConfigured ? [] : Array.isArray(stored) ? stored : ['Alice Chen','测试账号 2026']
 })
 function navigate(url: string) { uni.navigateTo({url}) }
 function go(target: Mode, name = contact.value) {
@@ -127,6 +128,7 @@ function persist() {
   uni.setStorageSync(settingsKey(), {remark:remark.value,label:label.value,muted:muted.value,starred:starred.value})
 }
 function changeBlock(name: string, block: boolean) {
+  if (socialConfigured) return toast('黑名单接口待服务器升级，尚未生效')
   uni.showModal({
     title: block ? '加入黑名单' : '解除屏蔽',
     content: name,
@@ -225,7 +227,7 @@ function note(row: Row) {
           <button @click="navigate('/pages/account-access?screen=3')">前往登录</button>
         </view>
         <view v-if="mode === 'list' || searching" class="search-field"><DesignIcon name="search" color="#8a9bb2" /><input v-model="query" :focus="searching" placeholder="搜索姓名、备注或 GlobalChat ID" placeholder-style="color:#8a9bb2" /></view>
-        <view class="group-section"><view><text class="title">{{ mode === 'list' ? '常用联系人' : mode === 'settings' ? '偏好与安全控制' : '最近' }}</text><text class="hint">{{ mode === 'list' ? '按最近互动排序' : mode === 'settings' ? '开关与参数均为设计预览' : '本地模拟列表' }}</text></view><button v-if="mode === 'requests' || mode === 'add' || mode === 'blocked'" @click="filtered = !filtered">{{ filtered ? '恢复排序' : '筛选' }}</button></view>
+        <view class="group-section"><view><text class="title">{{ mode === 'list' ? '常用联系人' : mode === 'settings' ? '偏好与安全控制' : '最近' }}</text><text class="hint">{{ mode === 'list' ? '按最近互动排序' : mode === 'settings' ? '开关与参数均为设计预览' : (socialConfigured ? (mode === 'blocked' ? '黑名单功能待服务器升级' : '真实账号数据') : '本地模拟列表') }}</text></view><button v-if="mode === 'requests' || mode === 'add' || mode === 'blocked'" @click="filtered = !filtered">{{ filtered ? '恢复排序' : '筛选' }}</button></view>
         <template v-if="mode === 'requests' && authenticated">
           <view v-for="request in incoming" :key="request.id" class="group-row">
             <ChatAvatar :label="request.username[0]" color="#589cdd" :size="42" />

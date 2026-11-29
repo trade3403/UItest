@@ -69,3 +69,7 @@
 ## 交付顺序
 
 先提供 P0 测试环境和注册、登录、会话、退出的实测结果。之后优先确定 P1 的账号安全需求和 P2 中会阻塞页面的接口。每个确认后的接口请给出实际方法、URL、鉴权、请求和响应 JSON、错误状态、幂等规则及可重复的测试用例。验证结果见 [联调进度](BACKEND-PROGRESS.md)，界面入口见 [逐页对照](BACKEND-PAGE-MAP.md)。
+
+## 当前公网部署延期项
+
+真实认证测试已确认 `GET /api/v1/account/devices`、`GET /api/v1/account/preferences`、`GET/POST /api/v1/favorites` 返回 404（[实测日志](https://github.com/trade3403/UItest/actions/runs/46211631240/job/141186434094)）。保留前端绑定及原设计，后端升级后重新验收；修改密码与撤销设备未实测，暂不列入已上线能力。其他未提供的接口继续按上方清单维护。当前发布验收只排除明确 404 的延期模块，不把延期项算作通过。

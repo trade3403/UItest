@@ -48,7 +48,7 @@
 | 40 | 朋友圈 | `/#/pages/moments` | [moments.vue](../original/apps/globalchat_uniapp/src/pages/moments.vue) | 朋友圈列表、发布、赞、评论、删除，T、M | [PNG](evidence/hd-gallery/screen-40.png) |
 | 41 | 扫一扫 | `/#/pages/app-sections?screen=41` | [app-sections.vue](../original/apps/globalchat_uniapp/src/pages/app-sections.vue) | 相机与相册入口；扫码语义按现有能力，暂无二维码账号解析接口 | [PNG](evidence/hd-gallery/screen-41.png) |
 | 42 | 我的二维码 | `/#/pages/app-sections?screen=42` | [app-sections.vue](../original/apps/globalchat_uniapp/src/pages/app-sections.vue) | 二维码示意，暂无签发与解析 API | [PNG](evidence/hd-gallery/screen-42.png) |
-| 43 | 收藏 | `/#/pages/app-sections?screen=43` | [app-sections.vue](../original/apps/globalchat_uniapp/src/pages/app-sections.vue) | 真实模式：收藏列表及取消收藏，旧版 favorites API；私聊可新增收藏，待 CI | [PNG](evidence/hd-gallery/screen-43.png) |
+| 43 | 收藏 | `/#/pages/app-sections?screen=43` | [app-sections.vue](../original/apps/globalchat_uniapp/src/pages/app-sections.vue) | 已绑定；当前部署 favorites 404，延期至后端升级 | [PNG](evidence/hd-gallery/screen-43.png) |
 | 44 | 文件中心 | `/#/pages/app-sections?screen=44` | [app-sections.vue](../original/apps/globalchat_uniapp/src/pages/app-sections.vue) | 文件列表演示；真实附件下载见 M | [PNG](evidence/hd-gallery/screen-44.png) |
 | 45 | 通话记录 | `/#/pages/app-sections?screen=45` | [app-sections.vue](../original/apps/globalchat_uniapp/src/pages/app-sections.vue) | 真实模式：近期通话历史 GET /calls?history=1、筛选、详情，待部署验收 | [PNG](evidence/hd-gallery/screen-45.png) |
 | 46 | 语音呼叫中 | `/#/pages/app-sections?screen=46` | [app-sections.vue](../original/apps/globalchat_uniapp/src/pages/app-sections.vue) | 基线演示；真实语音呼出走 `call-live?role=out&media=voice&peer={username}`，V | [PNG](evidence/hd-gallery/screen-46.png) |
@@ -61,11 +61,11 @@
 | 53 | 我的主页 | `/#/pages/app-sections?screen=53` | [app-sections.vue](../original/apps/globalchat_uniapp/src/pages/app-sections.vue) | 读取我的资料，P；退出登录 A | [PNG](evidence/hd-gallery/screen-53.png) |
 | 54 | 编辑个人资料 | `/#/pages/app-sections?screen=54` | [app-sections.vue](../original/apps/globalchat_uniapp/src/pages/app-sections.vue) | 真实资料读取／保存与头像上传，P、M | [PNG](evidence/hd-gallery/screen-54.png) |
 | 55 | 我的个人名片 | `/#/pages/app-sections?screen=55` | [app-sections.vue](../original/apps/globalchat_uniapp/src/pages/app-sections.vue) | 个人名片与二维码示意，暂无二维码签发 API | [PNG](evidence/hd-gallery/screen-55.png) |
-| 56 | 账号安全 | `/#/pages/app-sections?screen=56` | [app-sections.vue](../original/apps/globalchat_uniapp/src/pages/app-sections.vue) | 真实模式：修改密码、设备管理入口；MFA/注销未接入 | [PNG](evidence/hd-gallery/screen-56.png) |
-| 57 | 登录设备 | `/#/pages/app-sections?screen=57` | [app-sections.vue](../original/apps/globalchat_uniapp/src/pages/app-sections.vue) | 真实模式：设备列表、撤销单设备及其他设备；待验收 | [PNG](evidence/hd-gallery/screen-57.png) |
+| 56 | 账号安全 | `/#/pages/app-sections?screen=56` | [app-sections.vue](../original/apps/globalchat_uniapp/src/pages/app-sections.vue) | 已绑定修改密码，部署尚未验证，延期；MFA/注销未接入 | [PNG](evidence/hd-gallery/screen-56.png) |
+| 57 | 登录设备 | `/#/pages/app-sections?screen=57` | [app-sections.vue](../original/apps/globalchat_uniapp/src/pages/app-sections.vue) | 已绑定；当前部署设备列表 404，延期至后端升级 | [PNG](evidence/hd-gallery/screen-57.png) |
 | 58 | 设置主页 | `/#/pages/app-sections?screen=58` | [app-sections.vue](../original/apps/globalchat_uniapp/src/pages/app-sections.vue) | 设置入口导航，本地；如已登录，退出走 A | [PNG](evidence/hd-gallery/screen-58.png) |
-| 59 | 通知设置 | `/#/pages/app-sections?screen=59` | [app-sections.vue](../original/apps/globalchat_uniapp/src/pages/app-sections.vue) | 真实模式：好友申请/群邀请通知偏好，待验收；其他选项未接入 | [PNG](evidence/hd-gallery/screen-59.png) |
-| 60 | 隐私设置 | `/#/pages/app-sections?screen=60` | [app-sections.vue](../original/apps/globalchat_uniapp/src/pages/app-sections.vue) | 真实模式：允许好友申请偏好，待验收；其他选项未接入 | [PNG](evidence/hd-gallery/screen-60.png) |
+| 59 | 通知设置 | `/#/pages/app-sections?screen=59` | [app-sections.vue](../original/apps/globalchat_uniapp/src/pages/app-sections.vue) | 已绑定；当前部署偏好 404，延期至后端升级 | [PNG](evidence/hd-gallery/screen-59.png) |
+| 60 | 隐私设置 | `/#/pages/app-sections?screen=60` | [app-sections.vue](../original/apps/globalchat_uniapp/src/pages/app-sections.vue) | 已绑定；当前部署偏好 404，延期至后端升级 | [PNG](evidence/hd-gallery/screen-60.png) |
 | 61 | 外观与主题 | `/#/pages/app-sections?screen=61` | [app-sections.vue](../original/apps/globalchat_uniapp/src/pages/app-sections.vue) | 外观／主题，本地设置 | [PNG](evidence/hd-gallery/screen-61.png) |
 | 62 | 语言选择 | `/#/pages/app-sections?screen=62` | [app-sections.vue](../original/apps/globalchat_uniapp/src/pages/app-sections.vue) | 语言选择，本地；已翻译范围以客户端为准 | [PNG](evidence/hd-gallery/screen-62.png) |
 | 63 | 存储空间 | `/#/pages/app-sections?screen=63` | [app-sections.vue](../original/apps/globalchat_uniapp/src/pages/app-sections.vue) | 缓存容量与清理演示，不代表真实磁盘统计 | [PNG](evidence/hd-gallery/screen-63.png) |
