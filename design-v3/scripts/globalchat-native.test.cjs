@@ -11,18 +11,21 @@ async function api(method,path,body,token,expected=[200]){
   assert.ok(expected.includes(r.status),method+' '+path+' HTTP '+r.status)
   return r.status===204?{}:r.json()
 }
-async function wait(fn,ms=25000){
+async function wait(fn,ms=25000,label='actual App state'){
   const end=Date.now()+ms
-  while(Date.now()<end){try{const x=await fn();if(x)return x}catch{}await new Promise(r=>setTimeout(r,500))}
-  throw Error('Timed out waiting for actual App state')
+  let lastError
+  while(Date.now()<end){try{const x=await fn();if(x)return x}catch(e){lastError=e.name}await new Promise(r=>setTimeout(r,500))}
+  throw Error('Timed out waiting for '+label+(lastError?' ('+lastError+')':''))
 }
 async function authPage(u,register){
   const page=await program.reLaunch('/pages/account-access?screen='+(register?5:3))
-  const fields=await wait(async()=>{const x=await page.$$('input');return x.length===2&&x})
+  const fields=await wait(async()=>{const x=await page.$('input');return x.length===2&&x},25000,'real account form (exactly two fields, not demo registration)')
+  console.log('PASS: real '+(register?'registration':'login')+' form displayed')
   await fields[0].input(u.username)
   await fields[1].input(u.password)
   await (await page.$('.submit')).tap()
-  await wait(async()=> (await program.currentPage()).path.endsWith('chat-home'))
+  await wait(async()=> (await program.currentPage()).path.endsWith('chat-home'),25000,'chat-home after '+(register?'registration':'login'))
+  console.log('PASS: Android '+(register?'registration':'login')+' navigated to chat home')
 }
 let recorder
 beforeAll(()=>{
@@ -38,6 +41,7 @@ afterAll(async()=>{
 test('real Android registration, login and private chat against isolated Rust backend',async()=>{
   await authPage(a,true)
   a.token=(await api('POST','login',{username:a.username,password:a.password})).access_token
+  console.log('PASS: real Rust backend independently authenticated UI-registered account')
   await api('POST','register',{username:b.username,password:b.password},null,[201])
   b.token=(await api('POST','login',{username:b.username,password:b.password})).access_token
   await api('POST','friend-requests',{recipient_id:b.username,message:'Android QA'},a.token,[200,201])

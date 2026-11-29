@@ -64,6 +64,7 @@ jobs:
             echo "$version" > "$GITHUB_WORKSPACE/android-evidence/compiler-version.txt"
           )
           bash design-v3/prepare.sh
+          python3 design-v3/scripts/configure-native-test-origin.py
           npm --prefix design-v3/.app run build:app
           cp design-v3/scripts/android-native.jest.cjs design-v3/.app/jest.config.cjs
           cp design-v3/scripts/globalchat-native.test.cjs design-v3/.app/globalchat-native.test.js
