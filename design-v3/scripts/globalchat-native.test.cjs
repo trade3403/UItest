@@ -283,3 +283,37 @@ test('real Android welcome, registration, login, private and group chat against 
   fs.writeFileSync(process.env.GC_ANDROID_EVIDENCE+'/group-chat.png',execFileSync('adb',['exec-out','screencap','-p']))
   console.log('PASS: Android group list and bidirectional group messaging')
 },240000)
+
+ 
+// Route-driven screenshot collection, separate from real business acceptance.
+// The H5 map includes demo states; these captures are not proof of functionality
+// or visual parity. Keep the original PNGs untouched.
+test('capture Android screens for all 76 H5 reference states',async()=>{
+  const path=require('node:path')
+  const root=path.resolve(process.cwd(),'..')
+  const map=fs.readFileSync(path.join(root,'BACKEND-PAGE-MAP.md'),'utf8')
+  const rows=map.split(/\r?\n/).map(line=>line.match(/^\|\s*(\d+)\s*\|[^|]+\|\s*`\/#(\/pages\/[^ `]+)`/)).filter(Boolean)
+  assert.deepEqual(rows.map(r=>Number(r[1])),Array.from({length:76},(_,i)=>i+1),'reference map must contain all 76 ordered routes')
+  const evidence=process.env.GC_ANDROID_EVIDENCE
+  const report=[]
+  for(const [,number,route] of rows){
+    const n=number.padStart(2,'0')
+    try{
+      const reference=fs.readFileSync(path.join(root,'evidence','hd-gallery','screen-'+n+'.png'))
+      assert.equal(reference.subarray(0,8).toString('hex'),'89504e470d0a1a0a','reference PNG signature')
+      const page=await currentRoute(route)
+      const query=new URLSearchParams(route.split('?')[1]||'')
+      for(const [key,value] of query)assert.equal(String(page.query?.[key]),value,'route query '+key)
+      await delay(750)
+      const png=execFileSync('adb',['exec-out','screencap','-p'],{timeout:15000,maxBuffer:16*1024*1024})
+      assert.equal(png.subarray(0,8).toString('hex'),'89504e470d0a1a0a','Android PNG signature')
+      fs.writeFileSync(path.join(evidence,'screen-'+n+'-android.png'),png)
+      report.push({number:n,route,status:'captured; visual review pending',referenceSize:[reference.readUInt32BE(16),reference.readUInt32BE(20)],androidSize:[png.readUInt32BE(16),png.readUInt32BE(20)]})
+    }catch(e){
+      report.push({number:n,route,status:'capture failed',error:String(e.message)})
+    }
+    console.log('ANDROID_VISUAL_CAPTURE',JSON.stringify(report.at(-1)))
+    fs.writeFileSync(path.join(evidence,'visual-capture-report.txt'),JSON.stringify(report,null,2))
+  }
+  assert.equal(report.filter(x=>x.status==='captured; visual review pending').length,76,'all reference states must be captured; see report')
+},900000)
