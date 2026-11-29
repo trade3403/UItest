@@ -7,7 +7,7 @@ export async function checkLiveAv({pages,accounts,origin,call,check}){
   const [a,b]=accounts
   const failures=[]
   try {
-  const recording=sender.locator('.recording .finish-record')
+  const recording=sender.locator('.recording-panel .record-submit')
   // Diagnose the runner device independently before exercising the application.
   const probe=await sender.evaluate(async()=>{
     const result={secure:window.isSecureContext,mediaDevices:!!navigator.mediaDevices,recorder:typeof MediaRecorder!=='undefined',formats:[],audio:false,error:''}

@@ -499,7 +499,7 @@ function showActions() {
     <view v-if="recording" class="recording">
       <text>正在真实录音 · 点击发送 / 取消</text>
       <view class="record-meter"><text v-for="i in 12" :key="i" /></view>
-      <button class="finish-record" aria-label="完成录音并发送语音" :disabled="sending" @click="finishRecording"><DesignIcon name="mic" color="white" /></button>
+      <button aria-label="完成录音并发送语音" :disabled="sending" @click="finishRecording"><DesignIcon name="mic" color="white" /></button>
       <button class="cancel-record" aria-label="取消录音" @click="cancelRecording">取消</button>
     </view>
     <view v-else class="composer" :class="{ expanded: panel }">
@@ -771,15 +771,7 @@ button {
   .quote { min-width: 0; flex: 1; color: var(--accent); background: #eaf0e9; }
   button { width: var(--target); height: var(--target); font-size: 23px; }
 }
-.recording {
-  font-size: 13px;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  > text { flex: 1 1 100%; }
-  .record-meter { flex: 1; min-width: 0; }
-  .finish-record, .cancel-record { flex: 0 0 44px; min-width: 44px; min-height: 44px; }
-  .finish-record { background: var(--accent); color: white; }
-}
+.recording { font-size: 13px; justify-content: space-between; button:first-of-type { background: var(--accent); } }
 .record-meter {
   display: flex;
   align-items: center;
