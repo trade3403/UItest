@@ -10,7 +10,7 @@ export async function checkLiveAccountUi({pages,accounts,origin,call,check,run,d
   for(const endpoint of ['account/devices','account/preferences','favorites']){
     const response=await fetch(origin+'/api/v1/'+endpoint,{headers:{Authorization:'Bearer '+a.token},signal:AbortSignal.timeout(15000),redirect:'error'})
     console.log('Deployed account API '+endpoint+' HTTP '+response.status)
-    if(response.status===404){
+    if(response.status===404 && process.env.GC_ISOLATED_RUNNER !== '1'){
       deferred.add(endpoint)
       console.log('DEFERRED missing deployed endpoint '+endpoint+' (HTTP 404, backend upgrade required)')
     }else assert.equal(response.status,200,'unexpected account API status '+endpoint)

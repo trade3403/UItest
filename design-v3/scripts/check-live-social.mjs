@@ -1,4 +1,4 @@
-// Real HTTPS only. No intercepted requests, no mock data, no credential output.
+// Real API only: public HTTPS or explicitly selected isolated loopback runner. No mocked requests or credential output.
 import assert from 'node:assert/strict'
 import {checkLiveAv} from './check-live-av.mjs'
 import {checkLiveAccountUi} from './check-live-account-ui.mjs'
@@ -7,7 +7,8 @@ import { randomBytes } from 'node:crypto'
 import { createRequire } from 'node:module'
 const require = createRequire(new URL('../../original/apps/globalchat_uniapp/package.json', import.meta.url))
 const { chromium } = require('playwright')
-const origin = 'https://g.aikissgo.com'
+const isolated = process.env.GC_ISOLATED_RUNNER === '1'
+const origin = isolated ? 'http://127.0.0.1:8788' : 'https://g.aikissgo.com'
 const h5 = 'http://127.0.0.1:4173'
 const run = randomBytes(6).toString('hex')
 const accounts = ['a','b'].map(s => ({username:'uiqa_'+run+'_'+s,password:randomBytes(24).toString('base64url'),token:null}))
@@ -178,6 +179,7 @@ try {
   if(process.env.GC_UI_INTEGRATION==='1') {
     await checkLiveAccountUi({pages,accounts,origin,call,check,run,dm})
     await checkLiveGroupUi({pages,accounts,origin,call,check,run,group,dm})
+    if(isolated) await checkLiveAv({pages,accounts,origin,call,check})
   }
   else await checkLiveAv({pages,accounts,origin,call,check})
 

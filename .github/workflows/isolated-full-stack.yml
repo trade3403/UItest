@@ -1,0 +1,56 @@
+name: GlobalChat isolated frontend and Rust backend
+on:
+  push:
+    branches: [integration/isolated-rust-ui-runner]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  real-isolated-full-stack:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      VITE_GLOBALCHAT_API_ORIGIN: http://127.0.0.1:8788
+      VITE_GLOBALCHAT_ISOLATED_RUNNER: '1'
+      GC_ISOLATED_RUNNER: '1'
+      GC_UI_INTEGRATION: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Compile pinned real Rust backend
+        run: cargo build --locked --release --manifest-path runner-backend/globalchat-rust-server-test/Cargo.toml
+      - name: Build actual new UniApp frontend
+        run: |
+          npm --prefix original/apps/globalchat_uniapp ci
+          bash design-v3/prepare.sh
+          npm --prefix design-v3/.app run typecheck
+          npm --prefix design-v3/.app run build:h5
+      - name: Install browser
+        working-directory: original/apps/globalchat_uniapp
+        run: |
+          npm install --no-save --package-lock=false playwright@1.58.2
+          npx playwright install --with-deps chromium
+      - name: Launch isolated backend and frontend; real two-account E2E
+        shell: bash
+        run: |
+          set -euo pipefail
+          work="$(mktemp -d)"
+          backend_pid=""
+          frontend_pid=""
+          cleanup() {
+            if [[ -n "$frontend_pid" ]]; then kill "$frontend_pid" 2>/dev/null || true; fi
+            if [[ -n "$backend_pid" ]]; then kill "$backend_pid" 2>/dev/null || true; fi
+            wait || true
+            rm -rf "$work"
+          }
+          trap cleanup EXIT
+          runner-backend/globalchat-rust-server-test/target/release/globalchat-server-test --mode account --listen 127.0.0.1:8788 --db "$work/accounts.sqlite3" --media-dir "$work/media" >"$work/backend.log" 2>&1 &
+          backend_pid=$!
+          python3 -m http.server 4173 --bind 127.0.0.1 --directory design-v3/.app/dist/build/h5 >"$work/frontend.log" 2>&1 &
+          frontend_pid=$!
+          curl --retry 15 --retry-connrefused --fail --silent http://127.0.0.1:8788/healthz
+          curl --retry 15 --retry-connrefused --fail --silent http://127.0.0.1:4173/ >/dev/null
+          node design-v3/scripts/check-live-social.mjs

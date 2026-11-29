@@ -52,7 +52,10 @@ function validOrigin(value: string): string {
   if (!value) return ''
   try {
     const url = new URL(value)
-    if (url.protocol !== 'https:' || url.username || url.password
+    // Explicit CI-only loopback origin; production builds still require HTTPS.
+    const isolatedRunner = import.meta.env.VITE_GLOBALCHAT_ISOLATED_RUNNER === '1'
+      && url.origin === 'http://127.0.0.1:8788'
+    if ((!isolatedRunner && url.protocol !== 'https:') || url.username || url.password
       || url.pathname !== '/' || url.search || url.hash) return ''
     return url.origin
   } catch { return '' }
