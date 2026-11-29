@@ -567,11 +567,11 @@ function callAction(label: string, permission: number) {
           <view><text>头像</text><button role="button" class="edit-input avatar-change" @click="pickAvatar">从相册选择照片</button></view>
           <view v-if="profile.avatar || realProfile?.avatar"><text>移除头像</text>
             <button role="button" class="edit-input" @click="removeAvatar">使用默认头像</button></view>
-          <label><text>昵称</text><input aria-label="昵称" class="edit-input profile-name-field" v-model="profile.name" maxlength="32" /></label>
-          <label><text>个人签名</text><input aria-label="个人签名" class="edit-input" v-model="profile.bio" maxlength="80" /></label>
-          <label><text>地区</text><input aria-label="地区" class="edit-input" v-model="profile.region" maxlength="32" /></label>
+          <label><text>昵称</text><input aria-label="昵称" class="edit-input profile-name-field" v-model="profile.name" :disabled="profileLoading || !realProfile" maxlength="32" /></label>
+          <label><text>个人签名</text><input aria-label="个人签名" class="edit-input" v-model="profile.bio" :disabled="profileLoading || !realProfile" maxlength="80" /></label>
+          <label><text>地区</text><input aria-label="地区" class="edit-input" v-model="profile.region" :disabled="profileLoading || !realProfile" maxlength="32" /></label>
         </view>
-        <button role="button" class="primary profile-save" :disabled="profileSaving || profileLoading" @click="saveProfile">
+        <button role="button" class="primary profile-save" :disabled="profileSaving || profileLoading || !realProfile" @click="saveProfile">
           {{ profileSaving ? '保存中…' : '保存到服务器' }}
         </button>
         <text class="muted">昵称、签名、地区与头像保存在自研 Rust/SQLite 服务器</text>

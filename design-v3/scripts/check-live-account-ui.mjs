@@ -5,6 +5,12 @@ export async function checkLiveAccountUi({pages,accounts,origin,call,check,run,d
   const host='http://127.0.0.1:4173/#/pages/'
   const go=async(p,route)=>{await p.goto(host+route);await p.reload()}
   const waitPost=(p,path,action)=>Promise.all([p.waitForResponse(r=>r.url()===origin+'/api/v1/'+path&&r.request().method()==='POST',{timeout:20000}),action()])
+  const failures=[]
+  async function scenario(label,runCase){
+    try { await runCase() }
+    catch(error) { failures.push(label); console.error('FAIL '+label+': '+error.message) }
+  }
+  await scenario('call history',async()=>{
   // Test history using a cancelled call between the isolated QA accounts.
   const callRecord=await call(a,'POST','calls',{callee:b.username,media:'voice',request_id:'qa-history-'+run},[200,201])
   await call(a,'POST','calls/'+callRecord.id+'/actions',{action:'cancel'},[200,204])
@@ -17,21 +23,39 @@ export async function checkLiveAccountUi({pages,accounts,origin,call,check,run,d
   await page.locator('.call-history-detail').waitFor({state:'visible',timeout:15000})
   assert.ok((await page.locator('.call-history-detail').innerText()).includes('已取消'))
   check('H5 actual call history and detail')
+  })
+  await scenario('request queues',async()=>{
   await go(page,'app-sections?screen=67')
   await page.locator('.request-queue').first().waitFor({state:'visible',timeout:15000})
   assert.equal(await page.locator('.request-queue').count(),3)
   check('H5 live request queues')
+  })
+  await scenario('profile',async()=>{
   await go(page,'app-sections?screen=54')
   const name='QA '+run
   const nameField=page.locator('.profile-name-field input, input.profile-name-field').first()
   await nameField.waitFor({state:'visible',timeout:15000})
+  await page.waitForFunction(()=>{const field=document.querySelector('.profile-name-field input, input.profile-name-field');return field instanceof HTMLInputElement&&!field.disabled&&field.value.length>0},undefined,{timeout:15000})
   await nameField.fill(name)
-  const [saved]=await waitPost(page,'profile/me',()=>page.locator('.profile-save').click())
+  await nameField.press('Tab')
+  assert.equal(await nameField.inputValue(),name)
+  const traffic=[]
+  const observe=r=>{if(r.url()===origin+'/api/v1/profile/me')traffic.push(r.method())}
+  page.on('request',observe)
+  let saved
+  try{
+    [saved]=await waitPost(page,'profile/me',()=>page.locator('.profile-save').click())
+  }catch(error){
+    console.log('Profile save diagnostics',JSON.stringify({traffic,inputMatches:await nameField.inputValue().then(v=>v===name).catch(()=>false),toastCount:await page.locator('uni-toast').count()}))
+    throw error
+  }finally{page.off('request',observe)}
   assert.equal(saved.status(),200)
   assert.equal((await call(a,'GET','profile/me')).display_name,name)
   await go(page,'app-sections?screen=53')
   await page.getByText(name,{exact:true}).first().waitFor({state:'visible',timeout:15000})
   check('H5 profile save and persisted display name')
+  })
+  await scenario('moments',async()=>{
   await go(page,'moments')
   await page.locator('.cover-action').click()
   const body='QA moment '+run
@@ -47,11 +71,15 @@ export async function checkLiveAccountUi({pages,accounts,origin,call,check,run,d
   const feed=await call(b,'GET','moments')
   assert.ok(feed.moments.some(m=>m.id===post.id&&m.liked_by_me))
   check('H5 moments publishing, friend visibility and like')
+  })
+  await scenario('devices',async()=>{
   await go(page,'app-sections?screen=57')
   await page.locator('.account-device').first().waitFor({state:'visible',timeout:15000})
   assert.ok(await page.locator('.account-device').filter({hasText:'当前设备'}).count()===1)
   check('H5 real account device list')
+  })
   for(const [screen,key] of [[59,'notify_friend_requests'],[59,'notify_group_invites'],[60,'allow_friend_requests']]){
+    await scenario('preference '+key,async()=>{
     await go(page,'app-sections?screen='+screen)
     const button=page.locator('[data-pref="'+key+'"]')
     await button.waitFor({state:'visible',timeout:15000})
@@ -62,7 +90,9 @@ export async function checkLiveAccountUi({pages,accounts,origin,call,check,run,d
     await page.reload()
     await page.locator('[data-pref="'+key+'"] .account-pref-value').filter({hasText:before[key]?'关闭':'开启'}).waitFor({state:'visible',timeout:15000})
     check('H5 persisted account preference '+key)
+    })
   }
+  await scenario('favorites',async()=>{
   await go(page,'chat-single?contact='+b.username)
   const message=page.locator('.message-row').filter({hasText:dm}).first()
   await message.waitFor({state:'visible',timeout:15000})
@@ -80,4 +110,6 @@ export async function checkLiveAccountUi({pages,accounts,origin,call,check,run,d
   assert.ok([200,204].includes(removed.status()))
   assert.ok(!(await call(a,'GET','favorites')).favorites.some(f=>f.id===savedFavorite.id))
   check('H5 private message favorite, list and removal')
+  })
+  assert.deepEqual(failures,[],'UI scenarios failed')
 }
