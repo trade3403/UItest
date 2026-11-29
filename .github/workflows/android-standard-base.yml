@@ -31,14 +31,18 @@ jobs:
       - name: Prepare real App source and pinned automator
         run: |
           npm --prefix original/apps/globalchat_uniapp ci
+          (
+            cd original/apps/globalchat_uniapp
+            version="$(node -p "require('./package.json').dependencies['@dcloudio/uni-app']")"
+            npm install --no-save --package-lock=false "@dcloudio/uni-automator@$version" jest@27.0.4 adbkit@2.11.1
+          )
           bash design-v3/prepare.sh
           npm --prefix design-v3/.app run build:app
           cp design-v3/scripts/android-native.jest.cjs design-v3/.app/jest.config.cjs
           cp design-v3/scripts/globalchat-native.test.cjs design-v3/.app/
           cd design-v3/.app
           npm pkg set 'scripts.dev:app=uni -p app' 'scripts.dev:app-plus=uni -p app'
-          version="$(node -p "require('./package.json').dependencies['@dcloudio/uni-app']")"
-          npm install --no-save --package-lock=false "@dcloudio/uni-automator@$version" jest@29.7.0 adbkit@2.11.1
+          node -p "require('jest/package.json').version"
       - name: Build isolated Rust server
         run: cargo build --locked --release --manifest-path runner-backend/globalchat-rust-server-test/Cargo.toml
       - name: Enable emulator acceleration
@@ -49,8 +53,8 @@ jobs:
       - name: Android emulator actual App test
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
-          arch: x86_64
+          api-level: 30
+          arch: x86
           target: google_apis
           disable-animations: true
           script: bash design-v3/scripts/run-android-native.sh

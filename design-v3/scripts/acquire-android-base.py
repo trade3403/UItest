@@ -17,6 +17,8 @@ def get(url):
 sources=[]
 override=os.environ.get("DCLOUD_STANDARD_BASE_URL","").strip()
 if override: sources.append(("explicit official source",override))
+# Successfully extracted and verified in run 46222347028; prefer this exact source.
+sources.append(("5.38.2026112503-alpha", "https://download1.dcloud.net.cn/download/HBuilderX.5.38.2026112503-alpha.linux_x64.full.tar.gz"))
 linux=[]
 for channel in ("alpha","release"):
     try:

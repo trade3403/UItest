@@ -23,3 +23,6 @@
 
 ## 基座下载复测
 首轮 46221786180 因猜测的 HBuilderX 5.37 地址返回 HTTP 404，在 APK 下载阶段停止。改为实时读取 DCloud 官方 release.json / alpha.json 的 files 列表，支持 Windows ZIP 和 Linux TAR.GZ，只提取标准基座、记录来源与 ABI，不承诺跨版本兼容。官方索引确认存在，不代表其中一定包含基座。仍待 CI 验证。
+
+## 基座取得后的依赖修复
+Runner 46222347028 已下载 DCloud 5.38 alpha Linux 官方发行档案并提取标准 APK，包名 io.dcloud.HBuilder，签名验证成功，ABI arm64-v8a/armeabi-v7a/x86，编译器为 5.37。失败原因是 uni-automator 精确 peer Jest 27.0.4，原配置 Jest 29.7.0 触发 ERESOLVE。按 peer 版本安装在原始依赖目录，再准备 .app，避免 npm 替换 node_modules 符号链接。优先使用已成功的发行包；改用 Android 11 x86 模拟器匹配已知 ABI，不宣称 Android 14 已测试。编译器与基座版本不同仍可能不兼容；原生启动、业务及录屏待复测。
