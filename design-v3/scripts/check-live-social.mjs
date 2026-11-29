@@ -1,5 +1,6 @@
 // Real HTTPS only. No intercepted requests, no mock data, no credential output.
 import assert from 'node:assert/strict'
+import {checkLiveAv} from './check-live-av.mjs'
 import { randomBytes } from 'node:crypto'
 import { createRequire } from 'node:module'
 const require = createRequire(new URL('../../original/apps/globalchat_uniapp/package.json', import.meta.url))
@@ -69,10 +70,11 @@ try {
     for(const s of ['a','b']) assert.ok(history.messages.some(x=>x.body==='qa-group-'+run+s))
   }
   check('group creation, join approval, membership and two-way group history')
-  browser=await chromium.launch()
+  browser=await chromium.launch({args:['--use-fake-device-for-media-stream']})
   const pages=[]
   for(const u of accounts){
     const context=await browser.newContext({viewport:{width:390,height:844}})
+    await context.grantPermissions(['microphone','camera'],{origin:h5})
     const page=await context.newPage()
     await page.goto(h5+'/#/pages/account-access?screen=3')
     const field=label=>page.locator('.field').filter({hasText:label}).locator('input')
@@ -171,6 +173,7 @@ try {
     }
   }
   check('H5 image, file and voice attachment rendering after reload')
+  await checkLiveAv({pages,accounts,origin,call,check})
 
 }finally{
   if(browser) await browser.close()
