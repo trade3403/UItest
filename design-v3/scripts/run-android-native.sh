@@ -1,0 +1,18 @@
+#!/usr/bin/env bash
+set -euo pipefail
+work="$(mktemp -d)"
+pid=""
+cleanup(){ if [[ -n "$pid" ]]; then kill "$pid" 2>/dev/null || true; wait "$pid" || true; fi; adb reverse --remove tcp:8788 || true; rm -rf "$work"; }
+trap cleanup EXIT
+echo 'Android device test started; not yet passed' > android-evidence/status.txt
+adb install -r -t android-evidence/android_base.apk
+adb shell pm path io.dcloud.HBuilder
+runner-backend/globalchat-rust-server-test/target/release/globalchat-server-test --mode account --listen 127.0.0.1:8788 --db "$work/db.sqlite3" --media-dir "$work/media" >"$work/server.log" 2>&1 &
+pid=$!
+curl --retry 15 --retry-connrefused --fail --silent http://127.0.0.1:8788/healthz
+adb reverse tcp:8788 tcp:8788
+export GC_ANDROID_BASE="$PWD/android-evidence/android_base.apk"
+export GC_ANDROID_EVIDENCE="$PWD/android-evidence"
+export UNI_PLATFORM=app-plus UNI_OS_NAME=android
+(cd design-v3/.app && npx --no-install jest --config jest.config.cjs --runInBand --forceExit)
+echo 'PASS: Android standard debug base actual App business smoke test' > android-evidence/status.txt

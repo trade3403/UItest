@@ -16,3 +16,7 @@
 4. 录制实际 Android 屏幕，保留 APK、测试报告及录屏，短期 Artifact。不得将资源编译通过或 APK 安装通过等同全业务通过。
 
 本次仅提交 App 资源构建任务，尚无 APK。
+
+## 标准调试基座实验
+采用 DCloud 官方标准基座 io.dcloud.HBuilder，不申请 GlobalChat 自有 AppKey，不重新签名。独立工作流先尝试官方 5.37 Windows 发行档案（该 URL 是基于官方版本号与命名规则的探测候选，尚未确认有效或包含 launcher），也支持仓库变量 DCLOUD_STANDARD_BASE_URL 指向官方 APK/launcher 档案。严格校验 APK 包名和签名，随后使用原生 uni-automator、Android 34 模拟器、adb reverse 连接临时 Rust 服务，尝试 UI 注册、登录与双账号消息收发，并录制 Android 屏幕。测试依赖和基座架构/版本兼容性仍需 Runner 实测，不能把标准基座等同独立发布 APK。未通过任何一步都会报告失败，不使用 H5 替代。
+官方参考：https://uniapp.dcloud.net.cn/tutorial/run/run-app.html 与 https://uniapp.dcloud.net.cn/worktile/auto/uniapp-cli-project.html

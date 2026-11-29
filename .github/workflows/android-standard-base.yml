@@ -1,0 +1,67 @@
+name: GlobalChat Android standard debug base acceptance
+on:
+  push:
+    branches: [integration/android-native-runner]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  android-standard-base:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    env:
+      VITE_GLOBALCHAT_API_ORIGIN: http://127.0.0.1:8788
+      VITE_GLOBALCHAT_ISOLATED_RUNNER: '1'
+      DCLOUD_STANDARD_BASE_URL: ${{ vars.DCLOUD_STANDARD_BASE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Acquire official standard debugging APK (no own AppKey)
+        run: python3 design-v3/scripts/acquire-android-base.py
+      - name: Verify standard package and original signature
+        run: |
+          set -euo pipefail
+          build_tools="$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)"
+          "$build_tools/apksigner" verify --print-certs android-evidence/android_base.apk
+          "$build_tools/aapt" dump badging android-evidence/android_base.apk | tee android-evidence/base-badging.txt
+          grep -q "package: name='io.dcloud.HBuilder'" android-evidence/base-badging.txt
+      - name: Prepare real App source and pinned automator
+        run: |
+          npm --prefix original/apps/globalchat_uniapp ci
+          bash design-v3/prepare.sh
+          npm --prefix design-v3/.app run build:app
+          cp design-v3/scripts/android-native.jest.cjs design-v3/.app/jest.config.cjs
+          cp design-v3/scripts/globalchat-native.test.cjs design-v3/.app/
+          cd design-v3/.app
+          npm pkg set 'scripts.dev:app=uni -p app' 'scripts.dev:app-plus=uni -p app'
+          version="$(node -p "require('./package.json').dependencies['@dcloudio/uni-app']")"
+          npm install --no-save --package-lock=false "@dcloudio/uni-automator@$version" jest@29.7.0 adbkit@2.11.1
+      - name: Build isolated Rust server
+        run: cargo build --locked --release --manifest-path runner-backend/globalchat-rust-server-test/Cargo.toml
+      - name: Enable emulator acceleration
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Android emulator actual App test
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          arch: x86_64
+          target: google_apis
+          disable-animations: true
+          script: bash design-v3/scripts/run-android-native.sh
+      - name: Upload Android test evidence only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: globalchat-android-native-test
+          path: |
+            android-evidence/*.mp4
+            android-evidence/base-badging.txt
+            android-evidence/status.txt
+          if-no-files-found: ignore
+          retention-days: 7
