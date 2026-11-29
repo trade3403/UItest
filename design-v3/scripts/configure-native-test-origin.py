@@ -44,3 +44,12 @@ replace_in_page("chat-single.vue", [
     ('<view class="input-shell">', """<view class="input-shell"><text id="gc-qa-composer-length" style="position:absolute;opacity:0;pointer-events:none;">{{ draft.length }}</text>"""),
 ])
 print("PASS: read-only Android input model length diagnostics")
+
+# Read-only native artwork status and stable welcome navigation selectors.
+replace_in_page("account-access.vue", [
+    ('<view class="screen auth light" :class="[\'auth-\' + screen, { intro: screen < 3, \'credential-screen\': credentialScreen || screen !== 7 }]">', '''<view class="screen auth light" :class="['auth-' + screen, { intro: screen < 3, 'credential-screen': credentialScreen || screen !== 7 }]">
+    <text id="gc-qa-globe-loaded" style="position:absolute;opacity:0;pointer-events:none;">{{ globeLoaded ? '1' : '0' }}</text>'''),
+    ('class="primary" @click="open(3)">登录 GlobalChat', 'id="gc-qa-welcome-login" class="primary" @click="open(3)">登录 GlobalChat'),
+    ('class="link" @click="open(5)">创建新账号', 'id="gc-qa-welcome-create" class="link" @click="open(5)">创建新账号'),
+])
+print("PASS: Android globe and welcome flow diagnostics configured")

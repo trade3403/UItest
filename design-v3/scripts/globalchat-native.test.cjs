@@ -95,8 +95,41 @@ async function nativeType(id,value){
   }
   console.log('PASS: Android keyboard input verified for '+id)
 }
+async function authScreen(number){
+  return wait(async()=>{
+    const page=await program.currentPage()
+    return page.path.replace(/^\//,'')==='pages/account-access'&&Number(page.query?.screen)===number&&page
+  },18000,'account screen '+number)
+}
+async function captureGlobe(label){
+  const image=await findControl('auth-globe','visible globe image on '+label)
+  const size=await image.size()
+  assert.ok(size.width>=100&&size.height>=100,'Globe has nonzero visual area on '+label)
+  await wait(async()=>{
+    const marker=await (await program.currentPage()).$('#gc-qa-globe-loaded')
+    return marker&&(await marker.text())==='1'
+  },12000,'native globe image load on '+label)
+  await delay(500)
+  fs.writeFileSync(process.env.GC_ANDROID_EVIDENCE+'/auth-'+label+'.png',execFileSync('adb',['exec-out','screencap','-p']))
+  console.log('PASS: Android globe loaded and screenshot saved for '+label)
+}
 async function authPage(u,register){
-  const page=await currentRoute('/pages/account-access?screen='+(register?5:3))
+  if(register){
+    // Record the actual startup artwork; preview holds the splash for capture.
+    await currentRoute('/pages/account-access?screen=1&preview=1')
+    await authScreen(1)
+    await captureGlobe('splash')
+    // Enter through the regular signed-out App entry, not directly to the form.
+    await program.reLaunch('/pages/chat-home')
+    await authScreen(2)
+    await captureGlobe('welcome')
+  } else {
+    await currentRoute('/pages/account-access?screen=2')
+    await authScreen(2)
+  }
+  await (await findControl(register?'gc-qa-welcome-create':'gc-qa-welcome-login','welcome auth entry')).tap()
+  const page=await authScreen(register?5:3)
+  await captureGlobe(register?'register':'login')
   console.log('Android account page route:',page.path,'screen:',page.query?.screen)
   console.log('Android selector diagnostic:',JSON.stringify({
     inputCount:(await page.$$('input')).length,
@@ -146,7 +179,7 @@ afterAll(async()=>{
   if(recorder&&recorder.exitCode===null)await new Promise(resolve=>{recorder.once('exit',resolve);setTimeout(resolve,3000)})
   try{execFileSync('adb',['pull','/sdcard/globalchat-native.mp4',process.env.GC_ANDROID_EVIDENCE+'/globalchat-native.mp4'],{stdio:'ignore'})}catch{}
 })
-test('real Android registration, login and private chat against isolated Rust backend',async()=>{
+test('real Android welcome, registration, login, private and group chat against isolated Rust backend',async()=>{
   await authPage(a,true)
   a.token=(await api('POST','login',{username:a.username,password:a.password})).access_token
   console.log('PASS: real Rust backend independently authenticated UI-registered account')
@@ -176,4 +209,43 @@ test('real Android registration, login and private chat against isolated Rust ba
   console.log('PASS: Android recipient displays persisted message')
   await send(b,a,'android-qa-'+nonce+'-b')
   console.log('PASS actual Android registration, login, bidirectional message send and server history')
-})
+  // Seed group and approved membership using real isolated Rust endpoints.
+  // This suite verifies native group list/chat/receive, not native create/approval UI.
+  const group=await api('POST','groups',{name:'Android-QA-'+nonce},a.token,[201])
+  assert.match(group.id,/^[a-f0-9]{32}$/)
+  await api('POST','group-join-requests',{group_id:group.id},b.token,[200,201])
+  const pending=(await api('GET','group-join-requests',null,a.token)).incoming.find(r=>r.group_id===group.id&&r.username===b.username)
+  assert.ok(pending,'real group join request')
+  await api('POST','group-join-requests/'+pending.id+'/response',{decision:'accept'},a.token)
+  assert.ok((await api('GET','groups',null,b.token)).groups.some(x=>x.id===group.id))
+  async function openGroup(){
+    await currentRoute('/pages/chat-groups?mode=list')
+    const row=await wait(async()=>{
+      const rows=await (await program.currentPage()).$('.group-row')
+      for(const el of rows){if((await el.text()).includes(group.name))return el}
+    },20000,'real group listed on Android')
+    await row.tap()
+    await wait(async()=> (await program.currentPage()).path.endsWith('chat-single'),15000,'group chat navigation')
+    await findControl('gc-qa-composer','group composer')
+  }
+  async function groupSend(sender,receiver,body){
+    await nativeType('gc-qa-composer',body)
+    await (await findControl('gc-qa-send','group send')).tap()
+    const m=await wait(async()=> (await api('GET','groups/'+group.id+'/messages?limit=100',null,receiver.token)).messages.find(x=>x.body===body&&x.sender_id===sender.username),25000,'real group history')
+    console.log('PASS: native group message verified in recipient server history')
+    return m.server_msg_id
+  }
+  await openGroup()
+  const groupBody='android-group-'+nonce+'-b'
+  const groupMsgId=await groupSend(b,a,groupBody)
+  await authPage(a,false)
+  await openGroup()
+  await wait(async()=>{
+    const el=await (await program.currentPage()).$('#gc-qa-message-'+groupMsgId)
+    return el&&(await el.text()).includes(groupBody)
+  },25000,'group recipient rendered real persisted message')
+  console.log('PASS: native group recipient displays message')
+  await groupSend(a,b,'android-group-'+nonce+'-a')
+  fs.writeFileSync(process.env.GC_ANDROID_EVIDENCE+'/group-chat.png',execFileSync('adb',['exec-out','screencap','-p']))
+  console.log('PASS: Android group list and bidirectional group messaging')
+},240000)

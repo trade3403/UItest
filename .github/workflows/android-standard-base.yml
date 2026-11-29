@@ -95,8 +95,7 @@ jobs:
           name: globalchat-android-native-test
           path: |
             android-evidence/*.mp4
-            android-evidence/native-failure.png
-            android-evidence/post-submit.png
+            android-evidence/*.png
             android-evidence/base-badging.txt
             android-evidence/status.txt
             android-evidence/test-discovery.txt

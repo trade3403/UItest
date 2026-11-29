@@ -104,6 +104,12 @@ const screenStyles = computed(() => ({
 
 const tab = ref<(typeof tabs)[number]['label']>('chats')
 onLoad(options => {
+  // #ifdef APP-PLUS
+  if (socialConfigured && !currentAccount()) {
+    uni.redirectTo({ url: '/pages/account-access?screen=1' })
+    return
+  }
+  // #endif
   const target = tabs[Number(options?.tab)]
   if (target?.label === 'addressBook') uni.redirectTo({ url: '/pages/chat-contacts?mode=list' })
   else if (target?.label === 'discover') uni.redirectTo({ url: '/pages/moments' })

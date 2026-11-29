@@ -16,6 +16,7 @@ const descriptions: Record<number, { title: string; heading: string; fields: Fie
   7: { title: '服务条款与隐私', heading: '开启你的安全沟通', fields: [], action: '同意并继续' },
 }
 const screen = ref(2)
+const globeLoaded = ref(false)
 const config = computed(() => {
   if (socialConfigured && screen.value === 3) return {
     title: '账号密码登录', heading: '欢迎使用 GlobalChat',
@@ -145,12 +146,22 @@ function showInfo(title: string) {
       <button role="button" class="icon-button" aria-label="账号入口" @click="open(2)"><DesignIcon name="more" :color="screen !== 7 ? '#e3f5ed' : '#15253e'" /></button>
     </view>
     <view v-if="screen === 1" class="body splash">
+      <!-- #ifdef APP-PLUS -->
+      <image id="auth-globe" class="intro-globe native-globe" style="display:block;width:100%;height:180px;flex-shrink:0;" src="/static/single/account-globe-wide.webp" mode="aspectFit" aria-hidden="true" @load="globeLoaded = true" @error="globeLoaded = false" />
+      <!-- #endif -->
+      <!-- #ifndef APP-PLUS -->
       <image class="intro-globe" src="/static/single/account-globe-wide.webp" mode="aspectFit" aria-hidden="true" />
+      <!-- #endif -->
       <view class="account-logo intro-logo" aria-hidden="true"><text>G</text></view><text class="brand-title">GlobalChat</text>
       <view class="splash-foot"><view class="loading"><view /></view><text class="muted">正在准备安全聊天体验</text></view>
     </view>
     <view v-else-if="screen === 2" class="body welcome">
+      <!-- #ifdef APP-PLUS -->
+      <image id="auth-globe" class="intro-globe native-globe" style="display:block;width:100%;height:180px;flex-shrink:0;" src="/static/single/account-globe-wide.webp" mode="aspectFit" aria-hidden="true" @load="globeLoaded = true" @error="globeLoaded = false" />
+      <!-- #endif -->
+      <!-- #ifndef APP-PLUS -->
       <image class="intro-globe" src="/static/single/account-globe-wide.webp" mode="aspectFit" aria-hidden="true" />
+      <!-- #endif -->
       <view class="account-logo intro-logo" aria-hidden="true"><text>G</text></view><text class="brand-title">GlobalChat</text>
       <text class="tagline">欢迎使用 GlobalChat</text>
       <view class="welcome-actions">
@@ -160,10 +171,17 @@ function showInfo(title: string) {
       </view>
     </view>
     <view v-else class="body auth-content">
+      <!-- #ifdef APP-PLUS -->
+      <view v-if="screen !== 7" class="credential-banner native-credential-banner" aria-hidden="true" style="display:block;height:132px;min-height:132px;flex-shrink:0;margin:0 0 12px;overflow:hidden;">
+        <image id="auth-globe" class="native-globe" style="display:block;width:100%;height:132px;" src="/static/single/account-globe-wide.webp" mode="aspectFit" @load="globeLoaded = true" @error="globeLoaded = false" />
+      </view>
+      <!-- #endif -->
+      <!-- #ifndef APP-PLUS -->
       <view v-if="screen !== 7" class="credential-banner" aria-hidden="true">
         <image class="globe-routes" src="/static/single/account-globe-routes.webp" mode="aspectFit" />
         <image class="globe-static" src="/static/single/account-globe-wide.webp" mode="aspectFit" />
       </view>
+      <!-- #endif -->
       <text class="form-title">{{ credentialScreen ? (screen === 3 ? '登录' : '创建账号') : config.title }}</text>
       <text class="muted">{{ credentialScreen ? (socialConfigured ? (screen === 3 ? '使用你的 GlobalChat ID 登录' : '选择你的 GlobalChat ID 和密码') : '演示模式 · 请使用示例信息') : screen === 7 ? '请阅读以下协议' : '演示功能 · 尚未接入真实服务' }}</text>
       <view v-if="screen === 7" class="agreements">
@@ -405,4 +423,12 @@ function showInfo(title: string) {
   .agreements button { background:#fff; border-bottom:1px solid #dce2da; min-height:48px; }
   .submit { background:#275b4d; color:#fff; min-height:48px; }
 }
+</style>
+
+<style scoped>
+/* APP-PLUS uses the existing H5 reduced-motion artwork and explicit pixel
+   sizes so the native WebView does not depend on clamp/dvh or animated WebP. */
+.native-credential-banner { box-sizing:border-box; width:100%; height:132px; min-height:132px; flex-shrink:0; }
+.native-credential-banner .native-globe { display:block; width:100%; height:132px; }
+.intro-globe.native-globe { display:block; width:100%; height:180px; }
 </style>

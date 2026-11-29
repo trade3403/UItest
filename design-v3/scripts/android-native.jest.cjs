@@ -5,6 +5,6 @@ module.exports = {
     compile: true,
     'app-plus': { android: { executablePath: process.env.GC_ANDROID_BASE } }
   },
-  testTimeout: 180000,
+  testTimeout: 240000,
   testMatch: ['<rootDir>/globalchat-native.test.js']
 }
