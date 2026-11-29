@@ -286,7 +286,7 @@ jobs:
           PY
 
   live-social-h5:
-    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'integration/globalchat-backend-ready' && github.event.action == 'synchronize' && github.event.before == '950c7717d6b12cce372e10b4a41edf077694eb7e'
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'integration/globalchat-backend-ready' && github.event.action == 'synchronize' && github.event.before == '100d39ab052a9c0022e351f440cb37afef8848a7'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:

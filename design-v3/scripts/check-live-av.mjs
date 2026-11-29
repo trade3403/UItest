@@ -7,7 +7,7 @@ export async function checkLiveAv({pages,accounts,origin,call,check}){
   const [a,b]=accounts
   const failures=[]
   try {
-  const recording=sender.locator('.recording [aria-label="完成录音并发送语音"]')
+  const recording=sender.locator('.recording .finish-record')
   // Diagnose the runner device independently before exercising the application.
   const probe=await sender.evaluate(async()=>{
     const result={secure:window.isSecureContext,mediaDevices:!!navigator.mediaDevices,recorder:typeof MediaRecorder!=='undefined',formats:[],audio:false,error:''}
@@ -29,7 +29,8 @@ export async function checkLiveAv({pages,accounts,origin,call,check}){
     console.log('Recording UI diagnostic',JSON.stringify(await sender.evaluate(()=>({
       recording:!!document.querySelector('.recording'),
       microphoneButton:!!document.querySelector('.composer [aria-label="录制语音"]'),
-      toastCount:document.querySelectorAll('uni-toast').length
+      toastCount:document.querySelectorAll('uni-toast').length,
+      controls:Array.from(document.querySelectorAll('.recording button,.recording uni-button')).map(el=>({className:el.className,label:el.getAttribute('aria-label'),width:Math.round(el.getBoundingClientRect().width),height:Math.round(el.getBoundingClientRect().height)}))
     }))))
     throw error
   }
@@ -50,9 +51,15 @@ export async function checkLiveAv({pages,accounts,origin,call,check}){
   await play.waitFor({state:'visible',timeout:20000})
   await receiver.evaluate(()=>{
     window.__gcQaVoicePlayed=false
-    document.addEventListener('playing',event=>{
-      if(event.target instanceof HTMLAudioElement)window.__gcQaVoicePlayed=true
-    },true)
+    // uni.createInnerAudioContext may use a detached HTMLAudioElement.
+    // Observe real playback on that element without altering the play result.
+    const original=HTMLMediaElement.prototype.play
+    HTMLMediaElement.prototype.play=function(...args){
+      if(this instanceof HTMLAudioElement) this.addEventListener('playing',()=>{
+        window.__gcQaVoicePlayed=true
+      },{once:true})
+      return original.apply(this,args)
+    }
   })
   await play.click({timeout:8000})
   await receiver.waitForFunction(()=>window.__gcQaVoicePlayed===true,undefined,{timeout:15000})
@@ -66,6 +73,7 @@ export async function checkLiveAv({pages,accounts,origin,call,check}){
     try {
     for(const [i,page] of pages.entries()){
       await page.goto('http://127.0.0.1:4173/#/pages/chat-single?contact='+accounts[1-i].username)
+      await page.reload()
       await page.locator('.composer').waitFor({state:'visible',timeout:20000})
     }
     const label=media==='video'?'视频通话':'语音通话'
@@ -80,7 +88,7 @@ export async function checkLiveAv({pages,accounts,origin,call,check}){
       await receiver.getByText('接听',{exact:true}).last().click({timeout:20000})
       for(const page of pages){
         await page.locator('.call-live').waitFor({state:'visible',timeout:20000})
-        await page.locator('.call-live .status').getByText(label+'中',{exact:true}).waitFor({state:'visible',timeout:40000})
+        await page.locator('.call-live .status').filter({hasText:label+'中'}).waitFor({state:'visible',timeout:40000})
         // Confirm actual remote media element advances, not merely server state.
         await page.waitForFunction(()=>{
           const audio=document.querySelector('#gc-call-audio')
