@@ -17,13 +17,36 @@ async function wait(fn,ms=25000,label='actual App state'){
   while(Date.now()<end){try{const x=await fn();if(x)return x}catch(e){lastError=e.name}await new Promise(r=>setTimeout(r,500))}
   throw Error('Timed out waiting for '+label+(lastError?' ('+lastError+')':''))
 }
+async function currentRoute(route){
+  const page=await program.reLaunch(route)
+  await page.waitFor(1500)
+  const expected=route.split('?')[0].replace(/^\//,'')
+  return wait(async()=>{
+    const p=await program.currentPage()
+    return p.path.replace(/^\//,'')===expected&&p
+  },15000,'current page '+expected)
+}
+async function findControl(id,description){
+  return wait(async()=>{
+    const page=await program.currentPage()
+    return await page.$('#'+id)
+  },20000,description)
+}
 async function authPage(u,register){
-  const page=await program.reLaunch('/pages/account-access?screen='+(register?5:3))
-  const fields=await wait(async()=>{const x=await page.$('input');return x.length===2&&x},25000,'real account form (exactly two fields, not demo registration)')
-  console.log('PASS: real '+(register?'registration':'login')+' form displayed')
-  await fields[0].input(u.username)
-  await fields[1].input(u.password)
-  await (await page.$('.submit')).tap()
+  const page=await currentRoute('/pages/account-access?screen='+(register?5:3))
+  console.log('Android account page route:',page.path,'screen:',page.query?.screen)
+  console.log('Android selector diagnostic:',JSON.stringify({
+    inputCount:(await page.$$('input')).length,
+    formRows:(await page.$$('.field')).length,
+    accountId:!!(await page.$('#gc-qa-account')),
+    passwordId:!!(await page.$('#gc-qa-password'))
+  }))
+  const username=await findControl('gc-qa-account','actual GlobalChat ID field')
+  const password=await findControl('gc-qa-password','actual password field')
+  console.log('PASS: real '+(register?'registration':'login')+' controls located')
+  await username.input(u.username)
+  await password.input(u.password)
+  await (await findControl('gc-qa-auth-submit','actual submit button')).tap()
   await wait(async()=> (await program.currentPage()).path.endsWith('chat-home'),25000,'chat-home after '+(register?'registration':'login'))
   console.log('PASS: Android '+(register?'registration':'login')+' navigated to chat home')
 }
@@ -49,18 +72,24 @@ test('real Android registration, login and private chat against isolated Rust ba
   assert.ok(request)
   await api('POST','friend-requests/'+request.id+'/response',{decision:'accept'},b.token)
   async function send(u,v,body){
-    const page=await program.reLaunch('/pages/chat-single?contact='+v.username)
-    const composer=await wait(()=>page.$('.composer input'))
+    await currentRoute('/pages/chat-single?contact='+v.username)
+    const composer=await findControl('gc-qa-composer','actual chat composer')
     await composer.input(body)
-    const button=await wait(()=>page.$('.composer .primary'))
+    const button=await findControl('gc-qa-send','actual chat send button')
     await button.tap()
-    await wait(async()=> (await api('GET','conversations/'+u.username+'/messages?limit=100',null,v.token)).messages.some(m=>m.body===body))
+    const delivered=await wait(async()=> (await api('GET','conversations/'+u.username+'/messages?limit=100',null,v.token)).messages.find(m=>m.body===body),25000,'receiver server history')
+    console.log('PASS: Android UI message persisted in recipient history')
+    return delivered.server_msg_id
   }
   const msg='android-qa-'+nonce+'-a'
-  await send(a,b,msg)
+  const id=await send(a,b,msg)
   await authPage(b,false)
-  const incoming=await program.reLaunch('/pages/chat-single?contact='+a.username)
-  await wait(async()=>JSON.stringify(await incoming.data()).includes(msg))
+  await currentRoute('/pages/chat-single?contact='+a.username)
+  await wait(async()=>{
+    const element=await (await program.currentPage()).$('#gc-qa-message-'+id)
+    return element&&(await element.text()).includes(msg)
+  },25000,'actual received message rendered on Android')
+  console.log('PASS: Android recipient displays persisted message')
   await send(b,a,'android-qa-'+nonce+'-b')
   console.log('PASS actual Android registration, login, bidirectional message send and server history')
 })
