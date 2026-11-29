@@ -29,3 +29,6 @@ Runner 46222347028 已下载 DCloud 5.38 alpha Linux 官方发行档案并提取
 
 ## 模拟器安装通过，修复测试发现
 Runner 46223335278：Android 11 x86 启动成功，adb install 返回 Success，pm path 确认 io.dcloud.HBuilder 已安装；Rust 服务 healthz 返回 ok，adb reverse 8788 成功。Jest 27 默认未发现 .test.cjs，未实际执行任何 UI 业务测试。将测试文件复制为 .test.js，配置同步更新，执行前强制检查 listTests，不允许空测试通过。对已验证的官方基座增加 GitHub Actions cache（仍每次验证签名，缓存失败不阻塞），减少后续重复下载大型发行包。业务测试和录屏仍待确认。
+
+## Android 原生资源同步权限
+Runner 46225026308：APK 安装、后端启动、Jest 发现测试、uni-automator 初始化和 5.37 开发资源编译均成功。adbkit 向设备同步资源时 secure_mkdirs Permission denied，导致 runtime 无法连接，业务测试 0 项。下一轮仅在隔离测试分支使用 Android 10 API29 x86（标准基座 targetSdk 28，适用旧式共享存储），安装时授予测试运行时权限，预检基座应用资源目录能否写入，并保存失败截图。此方案是待验证的权限兼容性修复，不修改生产 APP 安全策略，不宣称 Android 11 或更新系统已通过。缓存已保存成功。

@@ -72,7 +72,8 @@ jobs:
       - name: Android emulator actual App test
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 30
+          # Standard base targets SDK 28; use legacy shared storage for the debug launcher.
+          api-level: 29
           arch: x86
           target: google_apis
           disable-animations: true
@@ -84,6 +85,7 @@ jobs:
           name: globalchat-android-native-test
           path: |
             android-evidence/*.mp4
+            android-evidence/native-failure.png
             android-evidence/base-badging.txt
             android-evidence/status.txt
             android-evidence/test-discovery.txt
