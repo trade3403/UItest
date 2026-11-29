@@ -7,6 +7,13 @@ export async function checkLiveAv({pages,accounts,origin,call,check}){
   const [a,b]=accounts
   const failures=[]
   try {
+  // Earlier business scenarios may leave the pages on group approvals or settings.
+  // Reset both endpoints to their private chat before testing actual recording.
+  for(const [i,page] of pages.entries()){
+    await page.goto('http://127.0.0.1:4173/#/pages/chat-single?contact='+accounts[1-i].username)
+    await page.reload()
+    await page.locator('.composer').waitFor({state:'visible',timeout:20000})
+  }
   const recording=sender.locator('.recording-panel .record-submit')
   // Diagnose the runner device independently before exercising the application.
   const probe=await sender.evaluate(async()=>{
