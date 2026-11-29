@@ -95,6 +95,38 @@ async function nativeType(id,value){
   }
   console.log('PASS: Android keyboard input verified for '+id)
 }
+async function tapChatSend(body){
+  // A native keyboard event can trigger a new render of the conditional
+  // send/mic button. Verify the actual draft after dismissing the IME.
+  await wait(async()=>{
+    const p=await program.currentPage()
+    const marker=await p.$('#gc-qa-composer-length')
+    return marker&&Number(await marker.text())===body.length
+  },10000,'draft still present before tapping send')
+  const p=await program.currentPage()
+  fs.writeFileSync(process.env.GC_ANDROID_EVIDENCE+'/chat-before-send.png',execFileSync('adb',['exec-out','screencap','-p']))
+  const button=await wait(async()=>{
+    try {
+      const el=await (await program.currentPage()).$('#gc-qa-send')
+      if(el)return el
+    } catch {}
+    // The screenshot from run 46272153500 shows the real right-hand
+    // composer button despite the conditional ID lookup failing.
+    return await (await program.currentPage()).$('.composer .primary')
+  },8000,'actual composer action button')
+  const offset=await button.offset(),size=await button.size()
+  const info=await program.callUniMethod('getSystemInfoSync')
+  const dims=adb('shell','wm','size').trim().match(/(\d+)x(\d+)/g)
+  assert.ok(dims&&dims.length&&info.screenWidth>0)
+  const [w,h]=dims.at(-1).split('x').map(Number)
+  const scale=w/info.screenWidth
+  const x=Math.round((offset.left+size.width/2)*scale)
+  const y=Math.round((offset.top+size.height/2)*scale)
+  assert.ok(x>w/2&&x<w&&y>=0&&y<h,'actual composer action bounds')
+  assert.ok(size.width>0&&size.height>0,'composer button has visible bounds')
+  console.log('Android actual send button touch:',x,y)
+  adb('shell','input','tap',String(x),String(y))
+}
 async function authScreen(number){
   return wait(async()=>{
     const page=await program.currentPage()
@@ -198,8 +230,7 @@ test('real Android welcome, registration, login, private and group chat against 
   async function send(u,v,body){
     await currentRoute('/pages/chat-single?contact='+v.username)
     await nativeType('gc-qa-composer',body)
-    const button=await findControl('gc-qa-send','actual chat send button')
-    await button.tap()
+    await tapChatSend(body)
     const delivered=await wait(async()=> (await api('GET','conversations/'+u.username+'/messages?limit=100',null,v.token)).messages.find(m=>m.body===body),25000,'receiver server history')
     console.log('PASS: Android UI message persisted in recipient history')
     return delivered.server_msg_id
@@ -226,17 +257,14 @@ test('real Android welcome, registration, login, private and group chat against 
   assert.ok((await api('GET','groups',null,b.token)).groups.some(x=>x.id===group.id))
   async function openGroup(){
     await currentRoute('/pages/chat-groups?mode=list')
-    const row=await wait(async()=>{
-      const rows=await (await program.currentPage()).$('.group-row')
-      for(const el of rows){if((await el.text()).includes(group.name))return el}
-    },20000,'real group listed on Android')
+    const row=await findControl('gc-qa-group-'+group.id,'real group listed on Android')
     await row.tap()
     await wait(async()=> (await program.currentPage()).path.endsWith('chat-single'),15000,'group chat navigation')
     await findControl('gc-qa-composer','group composer')
   }
   async function groupSend(sender,receiver,body){
     await nativeType('gc-qa-composer',body)
-    await (await findControl('gc-qa-send','group send')).tap()
+    await tapChatSend(body)
     const m=await wait(async()=> (await api('GET','groups/'+group.id+'/messages?limit=100',null,receiver.token)).messages.find(x=>x.body===body&&x.sender_id===sender.username),25000,'real group history')
     console.log('PASS: native group message verified in recipient server history')
     return m.server_msg_id

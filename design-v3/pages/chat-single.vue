@@ -514,7 +514,12 @@ function showActions() {
     </view>
     <view v-else class="composer" :class="{ expanded: panel }">
       <button class="add-button" aria-label="附件" :aria-expanded="panel === 'attachments'" @click="togglePanel('attachments')">
+        <!-- #ifdef APP-PLUS -->
+        <text aria-hidden="true" style="font-size:24px;line-height:28px;">+</text>
+        <!-- #endif -->
+        <!-- #ifndef APP-PLUS -->
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
+        <!-- #endif -->
       </button>
       <view class="input-shell">
         <input v-model="draft" aria-label="输入消息" placeholder="输入消息" placeholder-style="color: #606f66"
@@ -522,7 +527,12 @@ function showActions() {
         <button aria-label="表情" :aria-expanded="!!panel && panel !== 'attachments'" @click="togglePanel('recent')"><DesignIcon name="smile" :color="blue" /></button>
       </view>
       <button v-if="draft.trim()" class="primary" aria-label="发送" :disabled="sending" @click="send">
+        <!-- #ifdef APP-PLUS -->
+        <text aria-hidden="true" style="font-size:26px;line-height:30px;color:white;">↑</text>
+        <!-- #endif -->
+        <!-- #ifndef APP-PLUS -->
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5m-6 6 6-6 6 6" /></svg>
+        <!-- #endif -->
       </button>
       <button v-else class="primary" aria-label="录制语音" :disabled="sending" @click="startRecording"><DesignIcon name="mic" color="white" /></button>
     </view>

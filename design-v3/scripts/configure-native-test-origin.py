@@ -53,3 +53,8 @@ replace_in_page("account-access.vue", [
     ('class="link" @click="open(5)">创建新账号', 'id="gc-qa-welcome-create" class="link" @click="open(5)">创建新账号'),
 ])
 print("PASS: Android globe and welcome flow diagnostics configured")
+
+# Stable group row locator for actual server-loaded groups.
+replace_in_page("chat-groups.vue", [
+    ('v-for="item in groupRows" :key="item.id" class="group-row"', """v-for="item in groupRows" :key="item.id" :id="'gc-qa-group-'+item.id" class="group-row" """.rstrip()),
+])
