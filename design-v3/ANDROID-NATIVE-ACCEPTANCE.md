@@ -1,0 +1,18 @@
+# Android 原生 APK 验收准备
+
+基线 UItest 487cd063da94dec351042cc1fd723ab9f0bbb38c；独立 Rust 后端仍在 runner-backend/，不使用公网服务器。
+本分支运行真实 UniApp App 平台编译（npm run build:app），生成 WGT 而非 APK，不用 H5 WebView 壳冒充原生验收。
+
+## 当前阻塞
+- 仓库没有 DCloud Android 离线 SDK / 原生 Gradle 宿主工程。编译器锁定 @dcloudio/uni-app 3.0.0-alpha-5030720261117001，须确认匹配的 runtime，不能盲目混用其他版本。
+- Android 离线打包需匹配 __UNI__47C91A2 的 DCloud AppKey、Android package name、签名证书 SHA1。凭据只能由仓库密钥或授权打包环境提供，不提交明文。
+- 官方参考：https://uniapp.dcloud.net.cn/worktile/CLI.html 、https://nativesupport.dcloud.net.cn/AppDocs/download/android.html 、https://nativesupport.dcloud.net.cn/AppDocs/usesdk/appkey 。
+- 当前 WebRTC 媒体实现明确是 H5 1:1 实现，不能推断 App 视频/语音通话可用；需原生媒体方案和真实测试。录音有 uni.getRecorderManager 分支，尚未设备验收。
+
+## 拿到匹配 SDK 和签名后的验收
+1. 将 WGT 资源解包到原生宿主对应 appid 的 www，配置 AppKey、测试专用包名及签名，构建 Android APK；确认 APK 签名及应用 ID。
+2. GitHub Ubuntu Runner 启动 Android 模拟器和独立 Rust 服务，adb reverse tcp:8788 tcp:8788；仅测试包允许 localhost HTTP，生产包继续要求 HTTPS。
+3. adb install / 启动 / UIAutomator 或 Appium 实际操作；两个独立测试账号注册、登录、好友、私聊、群聊、媒体、设备管理和收藏；服务端核对真实数据；验证重启后的历史、权限、原生录音及通话。
+4. 录制实际 Android 屏幕，保留 APK、测试报告及录屏，短期 Artifact。不得将资源编译通过或 APK 安装通过等同全业务通过。
+
+本次仅提交 App 资源构建任务，尚无 APK。

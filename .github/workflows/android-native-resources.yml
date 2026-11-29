@@ -1,0 +1,58 @@
+name: GlobalChat Android App resource build
+on:
+  push:
+    branches: [integration/android-native-runner]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build-app-resources:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      VITE_GLOBALCHAT_API_ORIGIN: http://127.0.0.1:8788
+      VITE_GLOBALCHAT_ISOLATED_RUNNER: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned dependencies
+        run: npm --prefix original/apps/globalchat_uniapp ci
+      - name: Prepare actual redesigned UniApp source
+        run: bash design-v3/prepare.sh
+      - name: Typecheck and compile App platform (not H5)
+        run: |
+          npm --prefix design-v3/.app run typecheck
+          npm --prefix design-v3/.app run build:app
+      - name: Verify native platform resource output and package WGT
+        shell: bash
+        run: |
+          set -euo pipefail
+          root=design-v3/.app/dist/build/app
+          test -s "$root/manifest.json"
+          test -s "$root/app-service.js"
+          mkdir -p android-evidence
+          python3 - "$root" <<'PY'
+          import json, pathlib, sys, zipfile
+          root = pathlib.Path(sys.argv[1])
+          manifest = json.loads((root / 'manifest.json').read_text())
+          appid = manifest.get('id') or manifest.get('appid')
+          assert appid == '__UNI__47C91A2', ('unexpected App ID', appid)
+          with zipfile.ZipFile('android-evidence/__UNI__47C91A2.wgt', 'w', zipfile.ZIP_DEFLATED) as z:
+              for f in sorted(root.rglob('*')):
+                  if f.is_file():
+                      z.write(f, f.relative_to(root))
+          print('PASS: App platform resource archive, NOT an Android APK')
+          PY
+          git rev-parse HEAD > android-evidence/source-commit.txt
+          echo 'App resources compiled; native APK packaging and emulator verification NOT performed.' > android-evidence/status.txt
+          echo '### App resource build only' >> "$GITHUB_STEP_SUMMARY"
+          echo 'Native SDK, matching AppKey/signing certificate and native host still required. No APK or device acceptance claimed.' >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload native App resources (not APK)
+        uses: actions/upload-artifact@v4
+        with:
+          name: globalchat-app-resources-not-apk
+          path: android-evidence/
+          retention-days: 7
+          if-no-files-found: error
