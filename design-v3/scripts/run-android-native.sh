@@ -7,6 +7,7 @@ trap cleanup EXIT
 echo 'Android device test started; not yet passed' > android-evidence/status.txt
 adb install -r -t android-evidence/android_base.apk
 adb shell pm path io.dcloud.HBuilder
+echo "PASS: official debug APK installed on Android emulator"
 runner-backend/globalchat-rust-server-test/target/release/globalchat-server-test --mode account --listen 127.0.0.1:8788 --db "$work/db.sqlite3" --media-dir "$work/media" >"$work/server.log" 2>&1 &
 pid=$!
 curl --retry 15 --retry-connrefused --fail --silent http://127.0.0.1:8788/healthz
@@ -14,5 +15,7 @@ adb reverse tcp:8788 tcp:8788
 export GC_ANDROID_BASE="$PWD/android-evidence/android_base.apk"
 export GC_ANDROID_EVIDENCE="$PWD/android-evidence"
 export UNI_PLATFORM=app-plus UNI_OS_NAME=android
+(cd design-v3/.app && npx --no-install jest --config jest.config.cjs --listTests --runInBand | tee "$GC_ANDROID_EVIDENCE/test-discovery.txt")
+grep -q "globalchat-native.test.js" "$GC_ANDROID_EVIDENCE/test-discovery.txt"
 (cd design-v3/.app && npx --no-install jest --config jest.config.cjs --runInBand --forceExit)
 echo 'PASS: Android standard debug base actual App business smoke test' > android-evidence/status.txt

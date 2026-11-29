@@ -19,7 +19,17 @@ jobs:
         with:
           node-version: '22'
       - uses: dtolnay/rust-toolchain@stable
+      - name: Restore previously downloaded official base
+        if: vars.DCLOUD_STANDARD_BASE_URL == ''
+        id: base-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            android-evidence/android_base.apk
+            android-evidence/base-source.txt
+          key: dcloud-standard-base-5.38.2026112503-alpha-v1
       - name: Acquire official standard debugging APK (no own AppKey)
+        if: steps.base-cache.outputs.cache-hit != 'true'
         run: python3 design-v3/scripts/acquire-android-base.py
       - name: Verify standard package and original signature
         run: |
@@ -28,6 +38,15 @@ jobs:
           "$build_tools/apksigner" verify --print-certs android-evidence/android_base.apk
           "$build_tools/aapt" dump badging android-evidence/android_base.apk | tee android-evidence/base-badging.txt
           grep -q "package: name='io.dcloud.HBuilder'" android-evidence/base-badging.txt
+      - name: Cache verified official base
+        if: vars.DCLOUD_STANDARD_BASE_URL == '' && steps.base-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        continue-on-error: true
+        with:
+          path: |
+            android-evidence/android_base.apk
+            android-evidence/base-source.txt
+          key: dcloud-standard-base-5.38.2026112503-alpha-v1
       - name: Prepare real App source and pinned automator
         run: |
           npm --prefix original/apps/globalchat_uniapp ci
@@ -39,7 +58,7 @@ jobs:
           bash design-v3/prepare.sh
           npm --prefix design-v3/.app run build:app
           cp design-v3/scripts/android-native.jest.cjs design-v3/.app/jest.config.cjs
-          cp design-v3/scripts/globalchat-native.test.cjs design-v3/.app/
+          cp design-v3/scripts/globalchat-native.test.cjs design-v3/.app/globalchat-native.test.js
           cd design-v3/.app
           npm pkg set 'scripts.dev:app=uni -p app' 'scripts.dev:app-plus=uni -p app'
           node -p "require('jest/package.json').version"
@@ -67,5 +86,6 @@ jobs:
             android-evidence/*.mp4
             android-evidence/base-badging.txt
             android-evidence/status.txt
+            android-evidence/test-discovery.txt
           if-no-files-found: ignore
           retention-days: 7

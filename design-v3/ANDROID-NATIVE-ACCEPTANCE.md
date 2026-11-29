@@ -26,3 +26,6 @@
 
 ## 基座取得后的依赖修复
 Runner 46222347028 已下载 DCloud 5.38 alpha Linux 官方发行档案并提取标准 APK，包名 io.dcloud.HBuilder，签名验证成功，ABI arm64-v8a/armeabi-v7a/x86，编译器为 5.37。失败原因是 uni-automator 精确 peer Jest 27.0.4，原配置 Jest 29.7.0 触发 ERESOLVE。按 peer 版本安装在原始依赖目录，再准备 .app，避免 npm 替换 node_modules 符号链接。优先使用已成功的发行包；改用 Android 11 x86 模拟器匹配已知 ABI，不宣称 Android 14 已测试。编译器与基座版本不同仍可能不兼容；原生启动、业务及录屏待复测。
+
+## 模拟器安装通过，修复测试发现
+Runner 46223335278：Android 11 x86 启动成功，adb install 返回 Success，pm path 确认 io.dcloud.HBuilder 已安装；Rust 服务 healthz 返回 ok，adb reverse 8788 成功。Jest 27 默认未发现 .test.cjs，未实际执行任何 UI 业务测试。将测试文件复制为 .test.js，配置同步更新，执行前强制检查 listTests，不允许空测试通过。对已验证的官方基座增加 GitHub Actions cache（仍每次验证签名，缓存失败不阻塞），减少后续重复下载大型发行包。业务测试和录屏仍待确认。
