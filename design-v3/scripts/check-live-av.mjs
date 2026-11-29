@@ -5,9 +5,34 @@ import assert from 'node:assert/strict'
 export async function checkLiveAv({pages,accounts,origin,call,check}){
   const [sender,receiver]=pages
   const [a,b]=accounts
+  const failures=[]
+  try {
   const recording=sender.locator('.recording [aria-label="完成录音并发送语音"]')
+  // Diagnose the runner device independently before exercising the application.
+  const probe=await sender.evaluate(async()=>{
+    const result={secure:window.isSecureContext,mediaDevices:!!navigator.mediaDevices,recorder:typeof MediaRecorder!=='undefined',formats:[],audio:false,error:''}
+    let stream
+    try{
+      if(result.recorder)result.formats=['audio/webm','audio/mp4'].filter(x=>MediaRecorder.isTypeSupported(x))
+      stream=await navigator.mediaDevices.getUserMedia({audio:true})
+      result.audio=stream.getAudioTracks().some(t=>t.readyState==='live')
+    }catch(e){result.error=e.name||'unknown'}
+    finally{stream?.getTracks().forEach(t=>t.stop())}
+    return result
+  })
+  console.log('Runner microphone probe',JSON.stringify(probe))
+  assert.ok(probe.audio&&probe.recorder&&probe.formats.length,'Runner capture unavailable')
   await sender.locator('.composer [aria-label="录制语音"]').click({timeout:8000})
-  await recording.waitFor({state:'visible',timeout:15000})
+  try {
+    await recording.waitFor({state:'visible',timeout:15000})
+  } catch(error) {
+    console.log('Recording UI diagnostic',JSON.stringify(await sender.evaluate(()=>({
+      recording:!!document.querySelector('.recording'),
+      microphoneButton:!!document.querySelector('.composer [aria-label="录制语音"]'),
+      toastCount:document.querySelectorAll('uni-toast').length
+    }))))
+    throw error
+  }
   await sender.waitForTimeout(1800)
   const [upload,sent]=await Promise.all([
     sender.waitForResponse(r=>r.url().startsWith(origin+'/api/v1/attachments?')&&r.request().method()==='POST',{timeout:40000}),
@@ -33,7 +58,16 @@ export async function checkLiveAv({pages,accounts,origin,call,check}){
   await receiver.waitForFunction(()=>window.__gcQaVoicePlayed===true,undefined,{timeout:15000})
   check('H5 received voice message playback event')
 
+  } catch(error) {
+    failures.push('voice recording/playback: '+error.name)
+    console.error('Voice recording/playback failed:',error.message)
+  }
   for(const media of ['voice','video']){
+    try {
+    for(const [i,page] of pages.entries()){
+      await page.goto('http://127.0.0.1:4173/#/pages/chat-single?contact='+accounts[1-i].username)
+      await page.locator('.composer').waitFor({state:'visible',timeout:20000})
+    }
     const label=media==='video'?'视频通话':'语音通话'
     const [created]=await Promise.all([
       sender.waitForResponse(r=>r.url()===origin+'/api/v1/calls'&&r.request().method()==='POST',{timeout:25000}),
@@ -74,9 +108,10 @@ export async function checkLiveAv({pages,accounts,origin,call,check}){
         await call(a,'POST','calls/'+record.id+'/actions',{action:state.state==='ringing'?'cancel':'hangup'},[200,204]).catch(()=>{})
       }
     }
-    for(const [i,page] of pages.entries()){
-      await page.goto('http://127.0.0.1:4173/#/pages/chat-single?contact='+accounts[1-i].username)
-      await page.locator('.composer').waitFor({state:'visible',timeout:20000})
+    } catch(error) {
+      failures.push(media+' call: '+error.name)
+      console.error(media+' call failed:',error.message)
     }
   }
+  assert.deepEqual(failures,[],'One or more independent AV cases failed')
 }

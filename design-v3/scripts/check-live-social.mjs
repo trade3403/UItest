@@ -70,7 +70,7 @@ try {
     for(const s of ['a','b']) assert.ok(history.messages.some(x=>x.body==='qa-group-'+run+s))
   }
   check('group creation, join approval, membership and two-way group history')
-  browser=await chromium.launch({args:['--use-fake-device-for-media-stream']})
+  browser=await chromium.launch({channel:'chromium',args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']})
   const pages=[]
   for(const u of accounts){
     const context=await browser.newContext({viewport:{width:390,height:844}})
