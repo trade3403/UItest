@@ -2,14 +2,31 @@ const assert = require('node:assert/strict')
 const {randomBytes}=require('node:crypto')
 const {execFileSync,spawn}=require('node:child_process')
 const fs=require('node:fs')
+const http=require('node:http')
 const origin='http://127.0.0.1:8788/api/v1/'
 const nonce=randomBytes(5).toString('hex')
 const a={username:'android_'+nonce+'_a',password:randomBytes(18).toString('hex')}
 const b={username:'android_'+nonce+'_b',password:randomBytes(18).toString('hex')}
+// Jest's custom automator environment need not expose global fetch.
+function httpRequest(method,path,body,token){
+  return new Promise((resolve,reject)=>{
+    const data=body===undefined||body===null?null:JSON.stringify(body)
+    const req=http.request(origin+path,{method,headers:{...(data?{'Content-Type':'application/json','Content-Length':Buffer.byteLength(data)}:{}),...(token?{Authorization:'Bearer '+token}:{})}},res=>{
+      let raw=''
+      res.setEncoding('utf8')
+      res.on('data',chunk=>raw+=chunk)
+      res.on('end',()=>resolve({status:res.statusCode,raw}))
+      res.on('error',reject)
+    })
+    req.on('error',reject)
+    req.setTimeout(12000,()=>req.destroy(Error('HTTP timeout')))
+    req.end(data||undefined)
+  })
+}
 async function api(method,path,body,token,expected=[200]){
-  const r=await fetch(origin+path,{method,headers:{...(body?{'Content-Type':'application/json'}:{}),...(token?{Authorization:'Bearer '+token}:{})},...(body?{body:JSON.stringify(body)}:{})})
+  const r=await httpRequest(method,path,body,token)
   assert.ok(expected.includes(r.status),method+' '+path+' HTTP '+r.status)
-  return r.status===204?{}:r.json()
+  return r.raw?JSON.parse(r.raw):{}
 }
 async function wait(fn,ms=25000,label='actual App state'){
   const end=Date.now()+ms
@@ -32,6 +49,44 @@ async function findControl(id,description){
     return await page.$('#'+id)
   },20000,description)
 }
+function adb(...args){
+  return execFileSync('adb',args,{encoding:'utf8',timeout:15000,stdio:['ignore','pipe','pipe']})
+}
+function delay(ms){return new Promise(resolve=>setTimeout(resolve,ms))}
+async function nativeType(id,value){
+  assert.match(value,/^[a-zA-Z0-9_-]+$/,'QA keyboard input must be shell-safe ASCII')
+  let e=await findControl(id,'Android input '+id)
+  // A physical touch, not a synthetic component input event. Convert CSS
+  // coordinates using the runtime window geometry and emulator screen size.
+  const offset=await e.offset(), size=await e.size()
+  const info=await program.callUniMethod('getSystemInfoSync')
+  const dimensions=adb('shell','wm','size').trim().match(/(\d+)x(\d+)/g)
+  assert.ok(dimensions&&dimensions.length,'Android screen dimensions')
+  const [width,height]=dimensions.at(-1).split('x').map(Number)
+  assert.ok(info.screenWidth>0&&info.screenHeight>0,'runtime screen geometry')
+  const scale=width/info.screenWidth
+  const x=Math.round((offset.left+size.width/2)*scale)
+  // App pages are custom-navigation views. Their origin is windowTop when
+  // provided; otherwise use the native status-bar inset.
+  const top=Number.isFinite(info.windowTop)&&info.windowTop>0?info.windowTop:(info.statusBarHeight||0)
+  const y=Math.round((offset.top+size.height/2+top)*scale)
+  assert.ok(x>=0&&x<width&&y>=0&&y<height,'control lies inside emulator display')
+  console.log('Android touch target:',id,x,y)
+  adb('shell','input','tap',String(x),String(y))
+  await delay(800)
+  adb('shell','input','text',value)
+  await delay(700)
+  e=await findControl(id,'typed control '+id)
+  const observed=await e.value()
+  assert.equal(String(observed||'').length,value.length,'Android input length matches typed value')
+  // Dismiss only a visible keyboard; a blind BACK may leave the page.
+  const ime=adb('shell','dumpsys','input_method')
+  if(/mInputShown=true|mIsInputViewShown=true/.test(ime)){
+    adb('shell','input','keyevent','4')
+    await delay(500)
+  }
+  console.log('PASS: Android keyboard input verified for '+id)
+}
 async function authPage(u,register){
   const page=await currentRoute('/pages/account-access?screen='+(register?5:3))
   console.log('Android account page route:',page.path,'screen:',page.query?.screen)
@@ -44,8 +99,8 @@ async function authPage(u,register){
   const username=await findControl('gc-qa-account','actual GlobalChat ID field')
   const password=await findControl('gc-qa-password','actual password field')
   console.log('PASS: real '+(register?'registration':'login')+' controls located')
-  await username.input(u.username)
-  await password.input(u.password)
+  await nativeType('gc-qa-account',u.username)
+  await nativeType('gc-qa-password',u.password)
   // Capture form state without ever logging the actual username/password.
   console.log('Android form input completed')
   await (await findControl('gc-qa-auth-submit','actual submit button')).tap()
@@ -64,7 +119,7 @@ async function authPage(u,register){
       }
     } catch { console.log('Android runtime unavailable after submission') }
     try {
-      const r=await fetch(origin+'login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:u.username,password:u.password})})
+      const r=await httpRequest('POST','login',{username:u.username,password:u.password})
       console.log('Independent Rust login probe HTTP:',r.status)
     } catch { console.log('Independent Rust login probe unavailable') }
     try {fs.writeFileSync(process.env.GC_ANDROID_EVIDENCE+'/post-submit.png',execFileSync('adb',['exec-out','screencap','-p']))}catch{}
@@ -95,8 +150,7 @@ test('real Android registration, login and private chat against isolated Rust ba
   await api('POST','friend-requests/'+request.id+'/response',{decision:'accept'},b.token)
   async function send(u,v,body){
     await currentRoute('/pages/chat-single?contact='+v.username)
-    const composer=await findControl('gc-qa-composer','actual chat composer')
-    await composer.input(body)
+    await nativeType('gc-qa-composer',body)
     const button=await findControl('gc-qa-send','actual chat send button')
     await button.tap()
     const delivered=await wait(async()=> (await api('GET','conversations/'+u.username+'/messages?limit=100',null,v.token)).messages.find(m=>m.body===body),25000,'receiver server history')
