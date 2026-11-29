@@ -8,7 +8,7 @@ import DesignIcon from '../components/DesignIcon.vue'
 import { findGroup } from '../group-data'
 import PhoneStatus from '../components/PhoneStatus.vue'
 import {
-  socialConfigured, currentAccount, socialErrorText, loadPrivateHistory,
+  socialConfigured, currentAccount, socialErrorText, loadPrivateHistory, saveFavorite,
   loadGroupHistory, sendPrivateMessage, sendGroupMessage, loadGroups,
   uploadChatAttachment, downloadChatAttachment, type ChatAttachment,
   type ChatMessage,
@@ -31,10 +31,12 @@ const demoAvatar = '/static/single/avatar.jpg'
 const showcase = ref(false)
 const quote = ref('')
 const selectedText = ref('')
+const selectedMessageId = ref<number | null>(null)
 const wave = [4, 23, 30, 23, 4, 25, 16, 20, 21, 25, 21, 23, 16, 19, 28, 15, 23, 23, 26, 21, 18, 19, 24, 22, 19, 19, 25, 19, 19, 19, 22, 15, 19, 20, 22, 21, 15, 21, 21]
 const liveWave = [6, 14, 9, 20, 15, 26, 12, 18, 8, 23, 13, 7, 19, 10, 16, 6]
 const demoSent = ref<{ body: string; quote: string; time: string }[]>([])
-function selectMessage(body: string) {
+function selectMessage(body: string, id?: number) {
+  selectedMessageId.value = id ?? null
   selectedText.value = body
   messageMenu.value = true
 }
@@ -363,8 +365,16 @@ function cancelRecording() {
   recording.value = false
 }
 
-function handleAction(action: string) {
+async function handleAction(action: string) {
   messageMenu.value = false
+  if (action === '收藏' && socialConfigured) {
+    if (!selectedMessageId.value) return uni.showToast({title:'请先选择真实消息',icon:'none'})
+    try {
+      await saveFavorite({kind:group.value?'group':'dm',reference_id:String(selectedMessageId.value),...(group.value?{group_id:group.value.id}:{})})
+      uni.showToast({title:'已收藏到服务器',icon:'success'})
+    } catch(error) { toastError(error) }
+    return
+  }
   if (action === '转发') openTool('forward')
   else if (action === '表情回应') panel.value = 'recent'
   else if (action === '复制' && selectedText.value) uni.setClipboardData({ data: selectedText.value })
@@ -408,7 +418,7 @@ function showActions() {
           <button @click="openAuthLogin()">请先登录真实账号</button>
         </view>
         <view v-for="item in liveMessages" :id="'live-'+item.server_msg_id" :key="item.server_msg_id"
-          class="message-row" @longpress="selectMessage(item.body)" @contextmenu.prevent="selectMessage(item.body)" :class="item.sender_id === currentAccount() ? 'outgoing sent' : 'incoming sent'">
+          class="message-row" @longpress="selectMessage(item.body, item.server_msg_id)" @contextmenu.prevent="selectMessage(item.body, item.server_msg_id)" :class="item.sender_id === currentAccount() ? 'outgoing sent' : 'incoming sent'">
           <ChatAvatar v-if="item.sender_id !== currentAccount()" :label="item.sender_id[0]" color="#589cdd" :size="32" />
           <view class="bubble" :class="item.sender_id === currentAccount() ? 'reply' : 'first'">
             <text v-if="group && item.sender_id !== currentAccount()" class="presence">{{ item.sender_id }}</text>

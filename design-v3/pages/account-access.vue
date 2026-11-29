@@ -4,7 +4,7 @@ import { onLoad, onUnload } from '@dcloudio/uni-app'
 import DesignIcon from '../components/DesignIcon.vue'
 import PhoneStatus from '../components/PhoneStatus.vue'
 import { screenUrl } from '../screen-data'
-import { socialConfigured, registerAccount, loginAccount, socialErrorText } from '../services/social-client'
+import { socialConfigured, registerAccount, loginAccount, socialErrorText, SocialApiError } from '../services/social-client'
 
 type Field = [string, string, ('password' | 'code')?]
 const descriptions: Record<number, { title: string; heading: string; fields: Field[]; action: string }> = {
@@ -31,6 +31,7 @@ const config = computed(() => {
 const values = reactive<Record<string, string>>({})
 const submitting = ref(false)
 const formError = ref('')
+const registeredAccounts = new Set<string>()
 const credentialScreen = computed(() => screen.value === 3 || screen.value === 5)
 const consent = ref(true)
 const revealPassword = ref(false)
@@ -68,13 +69,35 @@ async function submit() {
     const username = (values['GlobalChat ID'] || '').trim()
     const password = values[screen.value === 3 ? '登录密码' : '设置密码'] || ''
     if (!username || !password) { formError.value = '请填写账号和密码'; return }
+    if (!/^[a-z0-9_]{3,32}$/.test(username)) {
+      formError.value = 'GlobalChat ID 须为 3–32 位小写字母、数字或下划线'
+      return
+    }
+    const creating = screen.value === 5
+    const passwordBytes = new TextEncoder().encode(password).length
+    if (creating && (passwordBytes < 12 || passwordBytes > 256)) {
+      formError.value = '密码长度须为 12–256 字节'
+      return
+    }
     submitting.value = true
     try {
-      if (screen.value === 5) await registerAccount(username, password)
+      if (creating && !registeredAccounts.has(username)) {
+        await registerAccount(username, password)
+        registeredAccounts.add(username)
+      }
       await loginAccount(username, password)
       uni.reLaunch({ url: '/pages/chat-home' })
-    } catch (error) { formError.value = socialErrorText(error) }
-    finally { submitting.value = false }
+    } catch (error) {
+      if (creating && registeredAccounts.has(username)) {
+        formError.value = '账号已创建，自动登录未成功。可重试登录或返回登录页。'
+      } else if (creating && error instanceof SocialApiError && error.status === 409) {
+        formError.value = '该 GlobalChat ID 已被使用，请登录或更换账号 ID'
+      } else if (!creating && error instanceof SocialApiError && error.status === 401) {
+        formError.value = '账号或密码不正确'
+      } else {
+        formError.value = socialErrorText(error)
+      }
+    } finally { submitting.value = false }
     return
   }
   if (socialConfigured && (screen.value === 4 || screen.value === 6)) {
@@ -110,43 +133,38 @@ function showInfo(title: string) {
 </script>
 
 <template>
-  <view class="screen auth light" :class="['auth-' + screen, { intro: screen < 3, 'credential-screen': credentialScreen }]">
-    <PhoneStatus />
+  <view class="screen auth light" :class="['auth-' + screen, { intro: screen < 3, 'credential-screen': credentialScreen || screen !== 7 }]">
     <view v-if="screen > 2" class="top">
-      <button role="button" class="icon-button back" aria-label="返回" @click="back"><DesignIcon name="chevron" :color="credentialScreen ? '#e3f5ed' : '#15253e'" /></button>
-      <view v-if="credentialScreen" class="account-wordmark">
+      <button role="button" class="icon-button back" aria-label="返回" @click="back"><DesignIcon name="chevron" :color="screen !== 7 ? '#e3f5ed' : '#15253e'" /></button>
+      <view v-if="screen !== 7" class="account-wordmark">
         <view class="account-logo" aria-hidden="true"><text>G</text></view>
         <text>GlobalChat</text>
       </view>
       <text v-else>{{ config.title }}</text><view class="spacer" />
-      <button role="button" class="icon-button" aria-label="账号入口" @click="open(2)"><DesignIcon name="more" :color="credentialScreen ? '#e3f5ed' : '#15253e'" /></button>
+      <button role="button" class="icon-button" aria-label="账号入口" @click="open(2)"><DesignIcon name="more" :color="screen !== 7 ? '#e3f5ed' : '#15253e'" /></button>
     </view>
     <view v-if="screen === 1" class="body splash">
-      <view class="brand" aria-hidden="true"><view v-for="dot in 3" :key="dot" /></view><text class="brand-title">GlobalChat</text><text class="muted">连接每一次重要沟通</text>
+      <image class="intro-globe" src="/static/single/account-globe-wide.webp" mode="aspectFit" aria-hidden="true" />
+      <view class="account-logo intro-logo" aria-hidden="true"><text>G</text></view><text class="brand-title">GlobalChat</text>
       <view class="splash-foot"><view class="loading"><view /></view><text class="muted">正在准备安全聊天体验</text></view>
     </view>
     <view v-else-if="screen === 2" class="body welcome">
-      <view class="brand" aria-hidden="true"><view v-for="dot in 3" :key="dot" /></view><text class="brand-title">GlobalChat</text><text class="tagline">与世界保持连接</text><text class="muted">安全、即时、自由沟通</text>
-      <text v-if="socialConfigured" class="muted">已启用 Rust 真实账号服务；登录凭证仅保留在运行时内存</text>
-      <text v-else class="muted">当前未配置真实 Rust API 地址，以下仅为 UI 预览</text>
-      <view class="perks">
-        <view v-for="(icon, i) in (['shield', 'video', 'globe'] as const)" :key="icon">
-          <DesignIcon :name="icon" color="#1975fa" /><text>{{ ['隐私保护', '音视频', '全球沟通'][i] }}</text>
-        </view>
-      </view>
+      <image class="intro-globe" src="/static/single/account-globe-wide.webp" mode="aspectFit" aria-hidden="true" />
+      <view class="account-logo intro-logo" aria-hidden="true"><text>G</text></view><text class="brand-title">GlobalChat</text>
+      <text class="tagline">欢迎使用 GlobalChat</text>
       <view class="welcome-actions">
         <button role="button" class="primary" @click="open(3)">登录 GlobalChat</button>
         <button role="button" class="link" @click="open(5)">创建新账号</button>
-        <button role="button" class="muted" @click="open(7)">继续即表示同意服务条款及隐私政策</button>
+        <button role="button" class="muted" @click="open(7)">服务条款与隐私</button>
       </view>
     </view>
     <view v-else class="body auth-content">
-      <view v-if="credentialScreen" class="credential-banner" aria-hidden="true">
+      <view v-if="screen !== 7" class="credential-banner" aria-hidden="true">
         <image class="globe-routes" src="/static/single/account-globe-routes.webp" mode="aspectFit" />
         <image class="globe-static" src="/static/single/account-globe-wide.webp" mode="aspectFit" />
       </view>
-      <text class="form-title">{{ credentialScreen ? (screen === 3 ? '登录' : '创建账号') : config.heading }}</text>
-      <text class="muted">{{ credentialScreen ? (socialConfigured ? (screen === 3 ? '使用你的 GlobalChat ID 登录' : '选择你的 GlobalChat ID 和密码') : '演示模式 · 请使用示例信息') : '简洁、安全的跨平台即时通信' }}</text>
+      <text class="form-title">{{ credentialScreen ? (screen === 3 ? '登录' : '创建账号') : config.title }}</text>
+      <text class="muted">{{ credentialScreen ? (socialConfigured ? (screen === 3 ? '使用你的 GlobalChat ID 登录' : '选择你的 GlobalChat ID 和密码') : '演示模式 · 请使用示例信息') : screen === 7 ? '请阅读以下协议' : '演示功能 · 尚未接入真实服务' }}</text>
       <view v-if="screen === 7" class="agreements">
         <text>请阅读并同意以下协议</text>
         <button role="button" v-for="([title, description, icon]) in ([['用户服务协议', '使用范围、账号管理与责任', 'file'], ['隐私政策', '数据用途与用户权利', 'shield'], ['社区规范', '内容、举报与安全沟通', 'group']] as const)" :key="title" @click="showInfo(title)">
@@ -160,14 +178,14 @@ function showInfo(title: string) {
         <view v-for="([label, placeholder, kind]) in config.fields" :key="label" class="field">
           <text>{{ label }}</text>
           <view class="input-line">
-            <input v-model="values[label]" @input="formError = ''" :aria-label="label" :placeholder="placeholder" :placeholder-style="credentialScreen ? 'color:#9ab6ad' : 'color:#8195ad'" :password="kind === 'password' && !revealPassword" :maxlength="kind === 'code' ? 6 : 128" />
+            <input v-model="values[label]" @input="formError = ''" :aria-label="label" :placeholder="placeholder" :placeholder-style="screen !== 7 ? 'color:#9ab6ad' : 'color:#8195ad'" :password="kind === 'password' && !revealPassword" :maxlength="kind === 'code' ? 6 : kind === 'password' ? 256 : 128" />
             <button role="button" v-if="kind === 'password'" :aria-label="revealPassword ? '隐藏密码' : '显示密码'" @click="revealPassword = !revealPassword">{{ revealPassword ? '隐藏' : '显示' }}</button>
-            <button role="button" v-if="kind === 'code'" class="link" :disabled="retry > 0" @click="sendCode">{{ retry ? retry + ' 秒' : '发送' }}</button>
+            <button role="button" v-if="kind === 'code'" class="link" :disabled="retry > 0" @click="sendCode">{{ retry ? retry + ' 秒' : '获取验证码' }}</button>
           </view>
         </view>
       </view>
       <button role="button" v-if="screen === 3" class="link reset" @click="open(6)">忘记密码？</button>
-      <text v-if="screen === 4 || screen === 5" class="muted field-note">{{ screen === 4 ? '验证码 60 秒后可重新发送' : (socialConfigured ? '密码至少 6 位' : '密码至少 8 位，并包含字母和数字') }}</text>
+      <text v-if="screen === 4 || screen === 5" class="muted field-note">{{ screen === 4 ? '验证码 60 秒后可重新发送' : (socialConfigured ? '密码长度 12–256 字节' : '密码至少 8 位，并包含字母和数字') }}</text>
       <text v-if="formError" role="alert" class="form-error">{{ formError }}</text>
       <button role="button" class="primary submit" :disabled="submitting" @click="submit">{{ submitting ? '正在提交…' : config.action }}</button>
       <view v-if="screen === 3" class="login-links">
@@ -178,7 +196,6 @@ function showInfo(title: string) {
         <button role="button" class="link" @click="open(7)">服务条款与隐私</button>
       </view>
     </view>
-    <PhoneStatus bottom />
   </view>
 </template>
 
@@ -363,5 +380,28 @@ function showInfo(title: string) {
     .auth-content { --account-gutter: 24px; }
   }
 
+}
+</style>
+
+<style scoped lang="scss">
+.screen.credential-screen.intro {
+  .splash,.welcome { width:100%; max-width:440px; margin-inline:auto; padding-inline:20px; box-sizing:border-box; }
+  .intro-globe { display:block; width:100%; height:clamp(150px,28dvh,235px); flex-shrink:0; }
+  .intro-logo { width:64px; height:62px; font-size:49px; margin:4px auto; }
+  .intro-logo::before { inset:20px -2px 12px; }
+  .brand-title { color:#edf8f3; font-size:28px; line-height:36px; margin:4px 0 0; transform:none; }
+  .tagline { color:#edf8f3; font-size:20px; line-height:28px; margin:20px 0 0; }
+  .welcome-actions { max-width:320px; width:100%; gap:8px; margin:24px 0 20px; }
+  .welcome-actions button { min-height:44px; }
+  .welcome-actions .primary { min-height:48px; background:var(--blue); color:#09231f; border-radius:11px; }
+  .splash-foot { margin:clamp(22px,8dvh,72px) 0 0; }
+}
+.screen.auth-7 {
+  background:#f4f4ee; color:#20352f;
+  .top { background:#fdfdfa; }
+  .auth-content { width:100%; max-width:440px; margin-inline:auto; padding:20px 20px 24px; box-sizing:border-box; }
+  .form-title { font-size:24px; line-height:34px; }
+  .agreements button { background:#fff; border-bottom:1px solid #dce2da; min-height:48px; }
+  .submit { background:#275b4d; color:#fff; min-height:48px; }
 }
 </style>

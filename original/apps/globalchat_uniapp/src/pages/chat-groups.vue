@@ -165,6 +165,7 @@ function toggleFriend(friend: string) {
   chosen.value = chosen.value.includes(friend) ? chosen.value.filter(item=>item!==friend) : [...chosen.value,friend]
 }
 function setPolicy(index: number) {
+  if (socialConfigured) return toast('群治理接口待服务器升级，尚未生效')
   flags.value[index] = !flags.value[index]
   uni.setStorageSync('globalchat.demo.group-policies.' + group.value.id,flags.value)
 }
@@ -215,6 +216,7 @@ async function create() {
   return toast('未配置真实 Rust 服务端，无法创建群聊')
 }
 function editNotice() {
+  if (socialConfigured) return toast('群公告接口尚未接入，无法保存')
   if (editing.value) {
     if (!notice.value.trim()) return toast('请填写群公告')
     uni.setStorageSync('globalchat.demo.group-notice.' + group.value.id,notice.value)
@@ -248,7 +250,7 @@ function editNotice() {
           <button v-for="item in options" :key="item.title" class="group-row" @click="activate(item)"><view class="tile"><DesignIcon :name="item.icon" :color="blue" /></view><view class="row-content"><text class="title">{{ item.title }}</text><text class="hint">{{ item.title === '群聊名称' ? group.name : item.title === '消息免打扰' && muted ? '已开启' : item.note }}</text></view><DesignIcon name="chevron" color="#8a9bb2" /></button>
         </template>
         <template v-else>
-          <view v-for="(item,i) in policies" :key="item.title" class="group-row"><view class="tile"><DesignIcon :name="item.icon" :color="blue" /></view><view class="row-content"><text class="title">{{ item.title }}</text><text class="hint">{{ item.note }}</text></view><switch :aria-label="item.title" :checked="flags[i]" :color="blue" @change="setPolicy(i)" /></view>
+          <view v-for="(item,i) in policies" :key="item.title" class="group-row"><view class="tile"><DesignIcon :name="item.icon" :color="blue" /></view><view class="row-content"><text class="title">{{ item.title }}</text><text class="hint">{{ item.note }}</text></view><switch :aria-label="item.title" :disabled="socialConfigured" :checked="socialConfigured ? false : flags[i]" :color="blue" @change="setPolicy(i)" /></view>
           <button class="group-row" @click="go('invite')"><view class="tile"><DesignIcon name="qr" :color="blue" /></view><view class="row-content"><text class="title">群二维码</text><text class="hint">有效期与分享设置</text></view><DesignIcon name="chevron" color="#8a9bb2" /></button>
         </template>
       </template>
@@ -299,8 +301,8 @@ function editNotice() {
       </template>
 
       <template v-else-if="mode === 'notice'">
-        <view class="notice"><text class="notice-chip">群主公告</text><text class="notice-title">本周版本发布安排</text><text class="hint">李明 · 11 月 23 日 09:30</text><textarea v-if="editing" v-model="notice" maxlength="500" /><text v-else class="notice-copy">{{ notice }}</text></view>
-        <view class="notice-status"><DesignIcon name="bell" :color="blue"/><view><text class="title">此公告已同步至群聊</text><text class="hint">{{ group.count }} 名成员可以查看</text></view></view>
+        <view v-if="socialConfigured" class="notice"><text class="notice-title">群公告</text><text class="hint">群公告接口待确认，暂不显示示例内容。</text></view><view v-else class="notice"><text class="notice-chip">群主公告</text><text class="notice-title">本周版本发布安排</text><text class="hint">李明 · 11 月 23 日 09:30</text><textarea v-if="editing" v-model="notice" maxlength="500" /><text v-else class="notice-copy">{{ notice }}</text></view>
+        <view v-if="!socialConfigured" class="notice-status"><DesignIcon name="bell" :color="blue"/><view><text class="title">此公告已同步至群聊</text><text class="hint">{{ group.count }} 名成员可以查看</text></view></view>
       </template>
 
       <template v-else>
