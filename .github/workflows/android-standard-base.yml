@@ -52,8 +52,16 @@ jobs:
           npm --prefix original/apps/globalchat_uniapp ci
           (
             cd original/apps/globalchat_uniapp
-            version="$(node -p "require('./package.json').dependencies['@dcloudio/uni-app']")"
-            npm install --no-save --package-lock=false "@dcloudio/uni-automator@$version" jest@27.0.4 adbkit@2.11.1
+            # The official standard base currently cached is 5.38, not 5.37.
+            # Resolve a matching published compiler release, not an arbitrary latest.
+            npm view @dcloudio/uni-app versions --json > "$RUNNER_TEMP/dcloud-versions.json"
+            version="$(node -e 'const v=require(process.argv[1]).filter(x=>/^3\.0\.0-alpha-503082026\d+$/.test(x)).sort();if(!v.length)process.exit(1);process.stdout.write(v[v.length-1])' "$RUNNER_TEMP/dcloud-versions.json")"
+            echo "Matching 5.38 compiler package: $version"
+            for pkg in uni-app uni-app-plus uni-h5 vite-plugin-uni uni-automator; do
+              test "$(npm view "@dcloudio/$pkg@$version" version)" = "$version"
+            done
+            npm install --save-exact --package-lock=false "@dcloudio/uni-app@$version" "@dcloudio/uni-app-plus@$version" "@dcloudio/uni-h5@$version" "@dcloudio/vite-plugin-uni@$version" "@dcloudio/uni-automator@$version" jest@27.0.4 adbkit@2.11.1
+            echo "$version" > "$GITHUB_WORKSPACE/android-evidence/compiler-version.txt"
           )
           bash design-v3/prepare.sh
           npm --prefix design-v3/.app run build:app
@@ -89,5 +97,6 @@ jobs:
             android-evidence/base-badging.txt
             android-evidence/status.txt
             android-evidence/test-discovery.txt
+            android-evidence/compiler-version.txt
           if-no-files-found: ignore
           retention-days: 7

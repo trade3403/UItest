@@ -28,6 +28,8 @@ result=$?
 set -e
 if [[ "$result" != 0 ]]; then
   adb exec-out screencap -p > android-evidence/native-failure.png || true
+  adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" || true
+  adb reverse --list || true
   echo "FAIL: native automation returned $result" > android-evidence/status.txt
   exit "$result"
 fi

@@ -32,3 +32,6 @@ Runner 46223335278：Android 11 x86 启动成功，adb install 返回 Success，
 
 ## Android 原生资源同步权限
 Runner 46225026308：APK 安装、后端启动、Jest 发现测试、uni-automator 初始化和 5.37 开发资源编译均成功。adbkit 向设备同步资源时 secure_mkdirs Permission denied，导致 runtime 无法连接，业务测试 0 项。下一轮仅在隔离测试分支使用 Android 10 API29 x86（标准基座 targetSdk 28，适用旧式共享存储），安装时授予测试运行时权限，预检基座应用资源目录能否写入，并保存失败截图。此方案是待验证的权限兼容性修复，不修改生产 APP 安全策略，不宣称 Android 11 或更新系统已通过。缓存已保存成功。
+
+## 实际 Android 页面出现，定位版本不一致
+Runner 46229580878：Android 10 存储目录预检成功，旧 secure_mkdirs 错误消失。自动化仍未连接 runtime，0 项业务测试执行。已下载真实失败截图 native-failure.png，显示 GlobalChat 聊天首页以及 HTML5+ Runtime 版本冲突弹窗（编译器 5.37、移动 SDK 5.38）。首页含示例会话，不是已登录真实后端的证明。下一轮在 Runner 内从 npm 官方包元数据筛选 5.38 系列，确认 uni-app/uni-app-plus/uni-h5/vite-plugin-uni/uni-automator 同版本发布，再统一安装并记录准确版本。仅修改独立测试流水线，不升级生产依赖或跳过错误弹窗。注册登录、真实消息和录屏仍待复测。
