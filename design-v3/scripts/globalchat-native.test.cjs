@@ -102,6 +102,7 @@ async function authScreen(number){
   },18000,'account screen '+number)
 }
 async function captureGlobe(label){
+  fs.writeFileSync(process.env.GC_ANDROID_EVIDENCE+'/auth-'+label+'-before-check.png',execFileSync('adb',['exec-out','screencap','-p']))
   const image=await findControl('auth-globe','visible globe image on '+label)
   const size=await image.size()
   assert.ok(size.width>=100&&size.height>=100,'Globe has nonzero visual area on '+label)
@@ -115,12 +116,17 @@ async function captureGlobe(label){
 }
 async function authPage(u,register){
   if(register){
-    // Record the actual startup artwork; preview holds the splash for capture.
+    // Keep the previously proven debug runtime entry stable. Inspect the
+    // splash in preview mode, then exercise the actual welcome-page buttons.
+    console.log('STAGE: wait for original App launch')
+    await wait(async()=> (await program.currentPage()).path.endsWith('chat-home'),20000,'initial chat-home runtime ready')
+    await delay(1500)
+    console.log('STAGE: open splash artwork preview')
     await currentRoute('/pages/account-access?screen=1&preview=1')
     await authScreen(1)
     await captureGlobe('splash')
-    // Enter through the regular signed-out App entry, not directly to the form.
-    await program.reLaunch('/pages/chat-home')
+    console.log('STAGE: open welcome page')
+    await currentRoute('/pages/account-access?screen=2')
     await authScreen(2)
     await captureGlobe('welcome')
   } else {

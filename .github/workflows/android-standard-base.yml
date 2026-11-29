@@ -100,5 +100,7 @@ jobs:
             android-evidence/status.txt
             android-evidence/test-discovery.txt
             android-evidence/compiler-version.txt
+            android-evidence/android-crash.txt
+            android-evidence/android-runtime-diagnostic.txt
           if-no-files-found: ignore
           retention-days: 7

@@ -5,6 +5,7 @@ pid=""
 cleanup(){ if [[ -n "$pid" ]]; then kill "$pid" 2>/dev/null || true; wait "$pid" || true; fi; adb reverse --remove tcp:8788 || true; rm -rf "$work"; }
 trap cleanup EXIT
 echo 'Android device test started; not yet passed' > android-evidence/status.txt
+adb logcat -c
 adb install -r -t -g android-evidence/android_base.apk
 adb shell pm path io.dcloud.HBuilder
 echo "PASS: official debug APK installed on Android emulator"
@@ -29,6 +30,8 @@ set -e
 if [[ "$result" != 0 ]]; then
   adb exec-out screencap -p > android-evidence/native-failure.png || true
   adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" || true
+  adb logcat -d -b crash -t 160 > android-evidence/android-crash.txt || true
+  adb logcat -d -t 1800 | grep -E 'FATAL EXCEPTION|AndroidRuntime|ActivityManager.*(Killing|Process .*died)|io.dcloud.*(Exception|crash)' | tail -100 > android-evidence/android-runtime-diagnostic.txt || true
   adb reverse --list || true
   echo "FAIL: native automation returned $result" > android-evidence/status.txt
   exit "$result"
