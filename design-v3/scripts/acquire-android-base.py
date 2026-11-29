@@ -1,36 +1,67 @@
 #!/usr/bin/env python3
-"""Fetch only a DCloud standard debug base; do not re-sign or patch it."""
-import os, pathlib, urllib.request, urllib.parse, zipfile, shutil
+"""Fetch an original DCloud standard debugging APK from official release indexes."""
+import json, os, pathlib, urllib.request, urllib.parse, zipfile, tarfile, shutil
 out=pathlib.Path("android-evidence")
 out.mkdir(exist_ok=True)
 dest=out/"android_base.apk"
-# Candidate based on published HBuilderX 5.37 release and official Windows
-# archive naming. Availability and runtime compatibility must be verified.
-sources=[os.environ.get("DCLOUD_STANDARD_BASE_URL","").strip(),
-         "https://download1.dcloud.net.cn/download/HBuilderX.5.37.2026112003.zip"]
 def trusted(url):
     p=urllib.parse.urlparse(url)
     return p.scheme=="https" and p.hostname and (p.hostname.endswith(".dcloud.net.cn") or p.hostname.endswith(".dcloud.io"))
-for url in dict.fromkeys(x for x in sources if x):
-    if not trusted(url):
-        raise SystemExit("Only an official DCloud HTTPS source is accepted")
-    archive=out/"base-source.zip"
+def get(url):
+    if not trusted(url): raise RuntimeError("Non-DCloud download URL")
+    r=urllib.request.urlopen(urllib.request.Request(url,headers={"User-Agent":"Mozilla/5.0 GlobalChat-CI"}),timeout=120)
+    if not trusted(r.geturl()):
+        r.close()
+        raise RuntimeError("Untrusted redirect")
+    return r
+sources=[]
+override=os.environ.get("DCLOUD_STANDARD_BASE_URL","").strip()
+if override: sources.append(("explicit official source",override))
+linux=[]
+for channel in ("alpha","release"):
     try:
-        print("Probing official DCloud distribution:",urllib.parse.urlparse(url).hostname,flush=True)
-        with urllib.request.urlopen(url,timeout=90) as r:
-            if not trusted(r.geturl()): raise RuntimeError("Untrusted redirect")
-            with archive.open("wb") as f:
-                shutil.copyfileobj(r,f)
-        with zipfile.ZipFile(archive) as z:
-            if "AndroidManifest.xml" in z.namelist():
-                shutil.copyfile(archive,dest)
-            else:
-                entries=[n for n in z.namelist() if n.replace("\\","/").endswith("/launcher/base/android_base.apk")]
-                if len(entries)!=1: raise RuntimeError("Distribution does not include a unique standard Android base; launcher plugin may be separate")
-                with z.open(entries[0]) as src,dest.open("wb") as dst: shutil.copyfileobj(src,dst)
+        with get("https://download1.dcloud.net.cn/hbuilderx/"+channel+".json") as r:
+            metadata=json.load(r)
+        version=metadata["version"]
+        print("Official index:",channel,version,flush=True)
+        for f in metadata["files"]:
+            if f.get("code") in ("win_full","win_simple"):
+                sources.append((version,f["path"]))
+            elif f.get("code")=="linux_full_x64":
+                linux.append((version,f["path"]))
+    except Exception as e:
+        print("Index unavailable:",channel,type(e).__name__,str(e)[:200],flush=True)
+sources+=linux
+def candidate(name):
+    return name.replace(chr(92),"/").endswith("/launcher/base/android_base.apk")
+for label,url in dict.fromkeys(sources):
+    archive=out/"base-source.archive"
+    try:
+        print("Probing official distribution:",label,url,flush=True)
+        with get(url) as r,archive.open("wb") as f:
+            shutil.copyfileobj(r,f,1024*1024)
+        if zipfile.is_zipfile(archive):
+            with zipfile.ZipFile(archive) as z:
+                if "AndroidManifest.xml" in z.namelist():
+                    shutil.copyfile(archive,dest)
+                else:
+                    entries=[n for n in z.namelist() if candidate(n)]
+                    if len(entries)!=1: raise RuntimeError("No unique launcher/base/android_base.apk in zip")
+                    with z.open(entries[0]) as src,dest.open("wb") as dst:
+                        shutil.copyfileobj(src,dst)
+        elif tarfile.is_tarfile(archive):
+            with tarfile.open(archive,"r|*") as t:
+                for member in t:
+                    if member.isfile() and candidate(member.name):
+                        with t.extractfile(member) as src,dest.open("wb") as dst:
+                            shutil.copyfileobj(src,dst)
+                        break
+        if not dest.exists(): raise RuntimeError("Distribution lacks standard launcher APK")
         with zipfile.ZipFile(dest) as z:
             if "AndroidManifest.xml" not in z.namelist(): raise RuntimeError("Not an APK")
-        print("Obtained standard base; compatibility pending",flush=True)
+            print("APK ABIs:",sorted({n.split("/")[1] for n in z.namelist() if n.startswith("lib/") and n.count("/")>=2}),flush=True)
+        print("Obtained standard base; compiler/runtime compatibility still pending:",label,flush=True)
+        (out/"base-source.txt").write_text(label+"\n"+url+"\n")
         break
     except Exception as e:
         print("Base acquisition failed:",type(e).__name__,str(e)[:250],flush=True)
@@ -38,4 +69,4 @@ for url in dict.fromkeys(x for x in sources if x):
     finally:
         archive.unlink(missing_ok=True)
 if not dest.exists():
-    raise SystemExit("BLOCKED: no official standard android_base.apk obtained. Set DCLOUD_STANDARD_BASE_URL to the official launcher base/archive.")
+    raise SystemExit("BLOCKED: official indexes did not yield a standard android_base.apk; an official launcher archive is required.")
