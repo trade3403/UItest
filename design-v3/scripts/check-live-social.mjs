@@ -8,6 +8,8 @@ import { createRequire } from 'node:module'
 const require = createRequire(new URL('../../original/apps/globalchat_uniapp/package.json', import.meta.url))
 const { chromium } = require('playwright')
 const isolated = process.env.GC_ISOLATED_RUNNER === '1'
+const record = isolated && process.env.GC_RECORD_VIDEO === '1'
+const recordings=[]
 const origin = isolated ? 'http://127.0.0.1:8788' : 'https://g.aikissgo.com'
 const h5 = 'http://127.0.0.1:4173'
 const run = randomBytes(6).toString('hex')
@@ -26,9 +28,36 @@ const call=(a,method,path,body,expected)=>api(method,path,body,a.token,expected)
 const check = (label) => console.log('PASS '+label)
 const [a,b]=accounts
 let browser
+const launch=()=>chromium.launch({channel:'chromium',...(record?{slowMo:150}:{}),args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']})
+async function newPage(name){
+  const context=await browser.newContext({viewport:{width:390,height:844},...(record?{recordVideo:{dir:'runner-recordings/raw',size:{width:390,height:844}}}:{})})
+  await context.grantPermissions(['microphone','camera'],{origin:h5})
+  const page=await context.newPage()
+  if(record) recordings.push({context,video:page.video(),name})
+  return page
+}
 try {
+  if(record){
+    browser=await launch()
+    const registration=await newPage('registration')
+    await registration.goto(h5+'/#/pages/account-access?screen=5')
+    await registration.locator('.field').filter({hasText:'GlobalChat ID'}).locator('input').fill(a.username)
+    await registration.locator('.field').filter({hasText:'设置密码'}).locator('input').fill(a.password)
+    await registration.waitForTimeout(800)
+    const [created,login]=await Promise.all([
+      registration.waitForResponse(r=>r.url()===origin+'/api/v1/register'&&r.request().method()==='POST',{timeout:20000}),
+      registration.waitForResponse(r=>r.url()===origin+'/api/v1/login'&&r.request().method()==='POST',{timeout:20000}),
+      registration.locator('.submit').click({timeout:8000})
+    ])
+    assert.equal(created.status(),201)
+    assert.equal(login.status(),200)
+    await registration.locator('.chat-home').waitFor({state:'visible',timeout:20000})
+    await registration.waitForTimeout(1600)
+    check('recorded actual UI registration and automatic login using disposable account')
+    await registration.context().close()
+  }
   for(const u of accounts){
-    await api('POST','register',{username:u.username,password:u.password},null,[201])
+    if(!record||u!==a) await api('POST','register',{username:u.username,password:u.password},null,[201])
     const s=await api('POST','login',{username:u.username,password:u.password},null)
     assert.equal(s.username,u.username); assert.match(s.access_token,/^[a-f0-9]{64}$/)
     u.token=s.access_token
@@ -73,12 +102,10 @@ try {
     for(const s of ['a','b']) assert.ok(history.messages.some(x=>x.body==='qa-group-'+run+s))
   }
   check('group creation, join approval, membership and two-way group history')
-  browser=await chromium.launch({channel:'chromium',args:['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream']})
+  if(!browser) browser=await launch()
   const pages=[]
   for(const u of accounts){
-    const context=await browser.newContext({viewport:{width:390,height:844}})
-    await context.grantPermissions(['microphone','camera'],{origin:h5})
-    const page=await context.newPage()
+    const page=await newPage(u===a?'account-a':'account-b')
     await page.goto(h5+'/#/pages/account-access?screen=3')
     const field=label=>page.locator('.field').filter({hasText:label}).locator('input')
     await field('GlobalChat ID').fill(u.username)
@@ -184,6 +211,12 @@ try {
   else await checkLiveAv({pages,accounts,origin,call,check})
 
 }finally{
+  if(record){
+    for(const item of recordings){
+      await item.context.close()
+      await item.video.saveAs('runner-recordings/'+item.name+'.webm')
+    }
+  }
   if(browser) await browser.close()
   for(const u of accounts) if(u.token){
     try {await call(u,'POST','logout',{},[200,204])} catch {console.error('QA API session logout failed');process.exitCode=1}

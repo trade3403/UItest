@@ -14,6 +14,7 @@ jobs:
       VITE_GLOBALCHAT_ISOLATED_RUNNER: '1'
       GC_ISOLATED_RUNNER: '1'
       GC_UI_INTEGRATION: '1'
+      GC_RECORD_VIDEO: '1'
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
@@ -54,3 +55,11 @@ jobs:
           curl --retry 15 --retry-connrefused --fail --silent http://127.0.0.1:8788/healthz
           curl --retry 15 --retry-connrefused --fail --silent http://127.0.0.1:4173/ >/dev/null
           node design-v3/scripts/check-live-social.mjs
+      - name: Publish real browser recordings
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: globalchat-real-ui-recording
+          path: runner-recordings/*.webm
+          if-no-files-found: error
+          retention-days: 7
