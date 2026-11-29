@@ -46,8 +46,30 @@ async function authPage(u,register){
   console.log('PASS: real '+(register?'registration':'login')+' controls located')
   await username.input(u.username)
   await password.input(u.password)
+  // Capture form state without ever logging the actual username/password.
+  console.log('Android form input completed')
   await (await findControl('gc-qa-auth-submit','actual submit button')).tap()
-  await wait(async()=> (await program.currentPage()).path.endsWith('chat-home'),25000,'chat-home after '+(register?'registration':'login'))
+  try {
+    await wait(async()=> (await program.currentPage()).path.endsWith('chat-home'),25000,'chat-home after '+(register?'registration':'login'))
+  } catch(e) {
+    try {
+      const p=await program.currentPage()
+      const err=await p.$('.form-error')
+      console.log('Android post-submit route:',p.path,'form error displayed:',!!err)
+      // Only print the known static UI errors, never arbitrary user content.
+      if(err) {
+        const msg=await err.text()
+        const allowed=['请填写账号和密码','密码长度须为 12–256 字节','账号或密码不正确','无法连接服务端，请检查网络与 HTTPS 地址','账号已创建，自动登录未成功。可重试登录或返回登录页。','服务端响应异常，请稍后重试']
+        console.log('Android form error:',allowed.includes(msg)?msg:'other error')
+      }
+    } catch { console.log('Android runtime unavailable after submission') }
+    try {
+      const r=await fetch(origin+'login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({username:u.username,password:u.password})})
+      console.log('Independent Rust login probe HTTP:',r.status)
+    } catch { console.log('Independent Rust login probe unavailable') }
+    try {fs.writeFileSync(process.env.GC_ANDROID_EVIDENCE+'/post-submit.png',execFileSync('adb',['exec-out','screencap','-p']))}catch{}
+    throw e
+  }
   console.log('PASS: Android '+(register?'registration':'login')+' navigated to chat home')
 }
 let recorder

@@ -63,6 +63,7 @@ jobs:
             npm install --save-exact --package-lock=false "@dcloudio/uni-app@$version" "@dcloudio/uni-app-plus@$version" "@dcloudio/uni-h5@$version" "@dcloudio/vite-plugin-uni@$version" "@dcloudio/uni-automator@$version" jest@27.0.4 adbkit@2.11.1
             echo "$version" > "$GITHUB_WORKSPACE/android-evidence/compiler-version.txt"
           )
+          node --experimental-strip-types --input-type=module -e 'import {utf8ByteLength as len} from "./original/apps/globalchat_uniapp/src/services/utf8-byte-length.ts"; for(const s of ["","abc","中文","😀","a中😀","\uD800","\uDC00","\uD800a"]) if(len(s)!==Buffer.byteLength(s,"utf8")) throw Error("UTF-8 size mismatch"); console.log("PASS: portable UTF-8 byte length")'
           bash design-v3/prepare.sh
           python3 design-v3/scripts/configure-native-test-origin.py
           npm --prefix design-v3/.app run build:app
@@ -95,6 +96,7 @@ jobs:
           path: |
             android-evidence/*.mp4
             android-evidence/native-failure.png
+            android-evidence/post-submit.png
             android-evidence/base-badging.txt
             android-evidence/status.txt
             android-evidence/test-discovery.txt

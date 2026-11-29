@@ -5,6 +5,7 @@ import DesignIcon from '../components/DesignIcon.vue'
 import PhoneStatus from '../components/PhoneStatus.vue'
 import { screenUrl } from '../screen-data'
 import { socialConfigured, registerAccount, loginAccount, socialErrorText, SocialApiError } from '../services/social-client'
+import { utf8ByteLength } from '../services/utf8-byte-length'
 
 type Field = [string, string, ('password' | 'code')?]
 const descriptions: Record<number, { title: string; heading: string; fields: Field[]; action: string }> = {
@@ -74,7 +75,7 @@ async function submit() {
       return
     }
     const creating = screen.value === 5
-    const passwordBytes = new TextEncoder().encode(password).length
+    const passwordBytes = utf8ByteLength(password)
     if (creating && (passwordBytes < 12 || passwordBytes > 256)) {
       formError.value = '密码长度须为 12–256 字节'
       return

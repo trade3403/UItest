@@ -1,3 +1,4 @@
+import { utf8ByteLength } from './utf8-byte-length'
 /**
  * Phase 1 real social transport for the original 73-screen uni-app.
  * No fallback to fake success, no public gateway hardcoded, no persisted secrets.
@@ -189,7 +190,7 @@ async function request<T>(method: 'GET' | 'POST' | 'DELETE', path: string, paylo
 }
 export async function registerAccount(username: string, password: string): Promise<void> {
   validateAccount(username)
-  if (new TextEncoder().encode(password).length < 6) throw new SocialApiError(400, 'short password')
+  if (utf8ByteLength(password) < 6) throw new SocialApiError(400, 'short password')
   await request<{ username: string }>('POST', '/api/v1/register', { username, password }, true)
 }
 export async function loginAccount(username: string, password: string): Promise<string> {
@@ -371,7 +372,7 @@ export async function loadMoments(onlyMine = false): Promise<Moment[]> {
   return (await request<{ moments: Moment[] }>('GET', '/api/v1/moments' + suffix)).moments
 }
 export async function publishMoment(body: string, imageIds: string[]): Promise<string> {
-  if (new TextEncoder().encode(body.trim()).length > 2000 ||
+  if (utf8ByteLength(body.trim()) > 2000 ||
       (body.trim() === '' && !imageIds.length) || imageIds.length > 9) {
     throw new SocialApiError(400, 'invalid moment')
   }
@@ -387,7 +388,7 @@ export async function likeMoment(id: string, liked: boolean): Promise<void> {
 }
 export async function commentMoment(id: string, body: string): Promise<void> {
   validateRequestId(id)
-  if (!body.trim() || new TextEncoder().encode(body.trim()).length > 500) {
+  if (!body.trim() || utf8ByteLength(body.trim()) > 500) {
     throw new SocialApiError(400, 'invalid comment')
   }
   await request('POST', '/api/v1/moments/' + id + '/comments', { body: body.trim() })
@@ -408,7 +409,7 @@ export async function saveMyProfile(
   const display_name = displayName.trim()
   const cleanBio = bio.trim()
   const cleanRegion = region.trim()
-  const size = (value: string) => new TextEncoder().encode(value).byteLength
+  const size = (value: string) => utf8ByteLength(value)
   if (!display_name || size(display_name) > 64 ||
       size(cleanBio) > 240 || size(cleanRegion) > 80 ||
       avatarId && clearAvatar) throw new SocialApiError(400, 'invalid profile')
@@ -537,7 +538,7 @@ export async function revokeOtherDevices(): Promise<number> {
   return (await request<{revoked_count:number}>('POST','/api/v1/account/devices/revoke-others',{})).revoked_count
 }
 export async function changeAccountPassword(oldPassword: string, newPassword: string): Promise<void> {
-  const size = (s:string) => new TextEncoder().encode(s).length
+  const size = (s:string) => utf8ByteLength(s)
   if (size(oldPassword)<12 || size(newPassword)<12 || size(newPassword)>256 ||
     size(oldPassword)>256 || oldPassword === newPassword)
     throw new SocialApiError(400,'invalid password')
