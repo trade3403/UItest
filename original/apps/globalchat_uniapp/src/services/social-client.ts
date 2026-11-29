@@ -430,6 +430,7 @@ export interface CallRecord {
   media: CallMedia
   state: CallState
   ring_until_ms: number
+  created_at_ms?: number
   selected_device: boolean
 }
 export interface CallSignal {
@@ -455,6 +456,10 @@ export async function createCall(callee: string, media: CallMedia, requestId?: s
 
 export async function listCalls(): Promise<CallRecord[]> {
   return (await request<{ calls: CallRecord[] }>('GET', '/api/v1/calls')).calls
+}
+
+export async function loadCallHistory(): Promise<CallRecord[]> {
+  return (await request<{ calls: CallRecord[] }>('GET', '/api/v1/calls?history=1')).calls
 }
 
 export async function getCall(id: string): Promise<CallRecord> {

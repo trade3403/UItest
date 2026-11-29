@@ -50,14 +50,14 @@
 | 42 | 我的二维码 | `/#/pages/app-sections?screen=42` | [app-sections.vue](../original/apps/globalchat_uniapp/src/pages/app-sections.vue) | 二维码示意，暂无签发与解析 API | [PNG](evidence/hd-gallery/screen-42.png) |
 | 43 | 收藏 | `/#/pages/app-sections?screen=43` | [app-sections.vue](../original/apps/globalchat_uniapp/src/pages/app-sections.vue) | 真实模式：收藏列表及取消收藏，旧版 favorites API；私聊可新增收藏，待 CI | [PNG](evidence/hd-gallery/screen-43.png) |
 | 44 | 文件中心 | `/#/pages/app-sections?screen=44` | [app-sections.vue](../original/apps/globalchat_uniapp/src/pages/app-sections.vue) | 文件列表演示；真实附件下载见 M | [PNG](evidence/hd-gallery/screen-44.png) |
-| 45 | 通话记录 | `/#/pages/app-sections?screen=45` | [app-sections.vue](../original/apps/globalchat_uniapp/src/pages/app-sections.vue) | 当前记录页为演示；真实通话列表函数见 V | [PNG](evidence/hd-gallery/screen-45.png) |
+| 45 | 通话记录 | `/#/pages/app-sections?screen=45` | [app-sections.vue](../original/apps/globalchat_uniapp/src/pages/app-sections.vue) | 真实模式：近期通话历史 GET /calls?history=1、筛选、详情，待部署验收 | [PNG](evidence/hd-gallery/screen-45.png) |
 | 46 | 语音呼叫中 | `/#/pages/app-sections?screen=46` | [app-sections.vue](../original/apps/globalchat_uniapp/src/pages/app-sections.vue) | 基线演示；真实语音呼出走 `call-live?role=out&media=voice&peer={username}`，V | [PNG](evidence/hd-gallery/screen-46.png) |
 | 47 | 语音来电 | `/#/pages/app-sections?screen=47` | [app-sections.vue](../original/apps/globalchat_uniapp/src/pages/app-sections.vue) | 基线演示；真实来电走 `call-live?role=in&id={callId}`，V | [PNG](evidence/hd-gallery/screen-47.png) |
 | 48 | 语音通话中 | `/#/pages/app-sections?screen=48` | [app-sections.vue](../original/apps/globalchat_uniapp/src/pages/app-sections.vue) | 基线演示；真实语音在同一个 `call-live` 的 active 状态，V | [PNG](evidence/hd-gallery/screen-48.png) |
 | 49 | 视频呼叫中 | `/#/pages/app-sections?screen=49` | [app-sections.vue](../original/apps/globalchat_uniapp/src/pages/app-sections.vue) | 基线演示；真实视频呼出走 `call-live?role=out&media=video&peer={username}`，V | [PNG](evidence/hd-gallery/screen-49.png) |
 | 50 | 视频通话中 | `/#/pages/app-sections?screen=50` | [app-sections.vue](../original/apps/globalchat_uniapp/src/pages/app-sections.vue) | 基线演示；真实视频在同一个 `call-live` 的 active 状态，V | [PNG](evidence/hd-gallery/screen-50.png) |
 | 51 | 多人通话 | `/#/pages/app-sections?screen=51` | [app-sections.vue](../original/apps/globalchat_uniapp/src/pages/app-sections.vue) | 多人通话演示，当前 V 为一对一能力 | [PNG](evidence/hd-gallery/screen-51.png) |
-| 52 | 通话详情 | `/#/pages/app-sections?screen=52` | [app-sections.vue](../original/apps/globalchat_uniapp/src/pages/app-sections.vue) | 通话详情演示，真实记录对接从 V 开始 | [PNG](evidence/hd-gallery/screen-52.png) |
+| 52 | 通话详情 | `/#/pages/app-sections?screen=52` | [app-sections.vue](../original/apps/globalchat_uniapp/src/pages/app-sections.vue) | 真实模式：按通话 ID 查询详情，时间及状态以服务端返回为准 | [PNG](evidence/hd-gallery/screen-52.png) |
 | 53 | 我的主页 | `/#/pages/app-sections?screen=53` | [app-sections.vue](../original/apps/globalchat_uniapp/src/pages/app-sections.vue) | 读取我的资料，P；退出登录 A | [PNG](evidence/hd-gallery/screen-53.png) |
 | 54 | 编辑个人资料 | `/#/pages/app-sections?screen=54` | [app-sections.vue](../original/apps/globalchat_uniapp/src/pages/app-sections.vue) | 真实资料读取／保存与头像上传，P、M | [PNG](evidence/hd-gallery/screen-54.png) |
 | 55 | 我的个人名片 | `/#/pages/app-sections?screen=55` | [app-sections.vue](../original/apps/globalchat_uniapp/src/pages/app-sections.vue) | 个人名片与二维码示意，暂无二维码签发 API | [PNG](evidence/hd-gallery/screen-55.png) |
@@ -72,7 +72,7 @@
 | 64 | 关于 GlobalChat | `/#/pages/app-sections?screen=64` | [app-sections.vue](../original/apps/globalchat_uniapp/src/pages/app-sections.vue) | 关于与协议导航，本地 | [PNG](evidence/hd-gallery/screen-64.png) |
 | 65 | 通知中心 | `/#/pages/app-sections?screen=65` | [app-sections.vue](../original/apps/globalchat_uniapp/src/pages/app-sections.vue) | 通知列表演示，暂无聚合通知调用 | [PNG](evidence/hd-gallery/screen-65.png) |
 | 66 | 系统公告详情 | `/#/pages/app-sections?screen=66` | [app-sections.vue](../original/apps/globalchat_uniapp/src/pages/app-sections.vue) | 公告详情演示，暂无公告读取调用 | [PNG](evidence/hd-gallery/screen-66.png) |
-| 67 | 待处理申请 | `/#/pages/app-sections?screen=67` | [app-sections.vue](../original/apps/globalchat_uniapp/src/pages/app-sections.vue) | 待处理申请聚合页为演示；真实申请分别走 F、G | [PNG](evidence/hd-gallery/screen-67.png) |
+| 67 | 待处理申请 | `/#/pages/app-sections?screen=67` | [app-sections.vue](../original/apps/globalchat_uniapp/src/pages/app-sections.vue) | 真实模式：好友申请、入群申请及群邀请数量和处理入口，待验收 | [PNG](evidence/hd-gallery/screen-67.png) |
 | 68 | 举报与客服 | `/#/pages/app-sections?screen=68` | [app-sections.vue](../original/apps/globalchat_uniapp/src/pages/app-sections.vue) | 反馈表单演示，暂无提交后端调用 | [PNG](evidence/hd-gallery/screen-68.png) |
 | 69 | 离线与网络异常 | `/#/pages/app-sections?screen=69` | [app-sections.vue](../original/apps/globalchat_uniapp/src/pages/app-sections.vue) | 网络异常说明与重试入口，无独立 API | [PNG](evidence/hd-gallery/screen-69.png) |
 | 70 | 重新连接中 | `/#/pages/app-sections?screen=70` | [app-sections.vue](../original/apps/globalchat_uniapp/src/pages/app-sections.vue) | 重新连接状态，无独立 API | [PNG](evidence/hd-gallery/screen-70.png) |

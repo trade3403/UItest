@@ -314,7 +314,7 @@ jobs:
 
 
   live-account-ui:
-    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'integration/globalchat-backend-ready' && github.event.action == 'synchronize' && github.event.before == 'f0fc759ea5d19d205e6d09f22c7b53aacddcf41b'
+    if: github.event.pull_request.head.repo.full_name == github.repository && github.head_ref == 'integration/globalchat-backend-ready' && github.event.action == 'synchronize' && github.event.before == '18c45a6052c4c9f4a0bdf58ae8ab139c2b7b3bde'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
