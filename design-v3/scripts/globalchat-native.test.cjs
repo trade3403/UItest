@@ -53,11 +53,12 @@ function adb(...args){
   return execFileSync('adb',args,{encoding:'utf8',timeout:15000,stdio:['ignore','pipe','pipe']})
 }
 function delay(ms){return new Promise(resolve=>setTimeout(resolve,ms))}
+function keyboardVisible(){
+  return /mInputShown=true|mIsInputViewShown=true/.test(adb('shell','dumpsys','input_method'))
+}
 async function nativeType(id,value){
   assert.match(value,/^[a-zA-Z0-9_-]+$/,'QA keyboard input must be shell-safe ASCII')
-  let e=await findControl(id,'Android input '+id)
-  // A physical touch, not a synthetic component input event. Convert CSS
-  // coordinates using the runtime window geometry and emulator screen size.
+  const e=await findControl(id,'Android input '+id)
   const offset=await e.offset(), size=await e.size()
   const info=await program.callUniMethod('getSystemInfoSync')
   const dimensions=adb('shell','wm','size').trim().match(/(\d+)x(\d+)/g)
@@ -66,22 +67,29 @@ async function nativeType(id,value){
   assert.ok(info.screenWidth>0&&info.screenHeight>0,'runtime screen geometry')
   const scale=width/info.screenWidth
   const x=Math.round((offset.left+size.width/2)*scale)
-  // App pages are custom-navigation views. Their origin is windowTop when
-  // provided; otherwise use the native status-bar inset.
-  const top=Number.isFinite(info.windowTop)&&info.windowTop>0?info.windowTop:(info.statusBarHeight||0)
-  const y=Math.round((offset.top+size.height/2+top)*scale)
-  assert.ok(x>=0&&x<width&&y>=0&&y<height,'control lies inside emulator display')
-  console.log('Android touch target:',id,x,y)
-  adb('shell','input','tap',String(x),String(y))
-  await delay(800)
+  const rawY=(offset.top+size.height/2)*scale
+  const inset=(info.statusBarHeight||0)*scale
+  // Previous run screenshot: actual account field y170..218, prior touch y218.
+  // Prefer the unshifted rect center, then try alternate inset only if no IME.
+  const candidates=[...new Set([rawY,rawY-inset,rawY+inset].map(Math.round))]
+  let focused=false
+  for(const y of candidates){
+    if(x<0||x>=width||y<0||y>=height)continue
+    console.log('Android touch target:',id,x,y)
+    adb('shell','input','tap',String(x),String(y))
+    for(let i=0;i<8;i++){await delay(250);if(keyboardVisible()){focused=true;break}}
+    if(focused)break
+  }
+  assert.ok(focused,'Android IME did not open for '+id)
   adb('shell','input','text',value)
-  await delay(700)
-  e=await findControl(id,'typed control '+id)
-  const observed=await e.value()
-  assert.equal(String(observed||'').length,value.length,'Android input length matches typed value')
-  // Dismiss only a visible keyboard; a blind BACK may leave the page.
-  const ime=adb('shell','dumpsys','input_method')
-  if(/mInputShown=true|mIsInputViewShown=true/.test(ime)){
+  await delay(500)
+  // Read the actual Vue model length through a read-only QA marker.
+  // No model assignment, synthetic submit, or API registration fallback.
+  await wait(async()=>{
+    const marker=await (await program.currentPage()).$('#'+id+'-length')
+    return marker&&Number(await marker.text())===value.length
+  },10000,'Android form model updated for '+id)
+  if(keyboardVisible()){
     adb('shell','input','keyevent','4')
     await delay(500)
   }

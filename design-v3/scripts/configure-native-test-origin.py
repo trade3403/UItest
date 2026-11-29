@@ -32,3 +32,15 @@ replace_in_page("chat-single.vue", [
     ('<text v-if="item.body">{{ item.body }}</text>', '<text v-if="item.body" :id="\'gc-qa-message-\'+item.server_msg_id">{{ item.body }}</text>'),
 ])
 print("PASS: stable selectors attached to actual Android QA controls")
+
+# Read-only, zero-layout markers expose model lengths, never credentials.
+# Existing Vue input handlers and submit logic are unchanged.
+replace_in_page("account-access.vue", [
+    ('<text v-if="formError" role="alert" class="form-error">', """<text id="gc-qa-account-length" style="position:absolute;opacity:0;pointer-events:none;">{{ (values['GlobalChat ID'] || '').length }}</text>
+      <text id="gc-qa-password-length" style="position:absolute;opacity:0;pointer-events:none;">{{ (values[screen === 3 ? '登录密码' : '设置密码'] || '').length }}</text>
+      <text v-if="formError" role="alert" class="form-error">"""),
+])
+replace_in_page("chat-single.vue", [
+    ('<view class="input-shell">', """<view class="input-shell"><text id="gc-qa-composer-length" style="position:absolute;opacity:0;pointer-events:none;">{{ draft.length }}</text>"""),
+])
+print("PASS: read-only Android input model length diagnostics")
