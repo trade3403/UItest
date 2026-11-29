@@ -1,6 +1,7 @@
 // Real HTTPS only. No intercepted requests, no mock data, no credential output.
 import assert from 'node:assert/strict'
 import {checkLiveAv} from './check-live-av.mjs'
+import {checkLiveAccountUi} from './check-live-account-ui.mjs'
 import { randomBytes } from 'node:crypto'
 import { createRequire } from 'node:module'
 const require = createRequire(new URL('../../original/apps/globalchat_uniapp/package.json', import.meta.url))
@@ -173,7 +174,8 @@ try {
     }
   }
   check('H5 image, file and voice attachment rendering after reload')
-  await checkLiveAv({pages,accounts,origin,call,check})
+  if(process.env.GC_UI_INTEGRATION==='1') await checkLiveAccountUi({pages,accounts,origin,call,check,run,dm})
+  else await checkLiveAv({pages,accounts,origin,call,check})
 
 }finally{
   if(browser) await browser.close()

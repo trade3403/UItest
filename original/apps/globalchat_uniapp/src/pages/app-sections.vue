@@ -8,6 +8,9 @@ import { rows, screenUrl, sections, stateInfo, type Row } from '../screen-data'
 import {
   socialConfigured, currentAccount, socialErrorText, loadMyProfile, saveMyProfile, logoutAccount,
   uploadChatAttachment, downloadChatAttachment, type AccountProfile,
+  loadAccountDevices, revokeAccountDevice, revokeOtherDevices, changeAccountPassword,
+  loadAccountPreferences, saveAccountPreferences, loadFavorites, removeFavorite,
+  type AccountDevice, type AccountPreferences, type SavedFavorite,
 } from '../services/social-client'
 import {
   pickedBrowserAttachment, readPickedBytes, writePrivateTempFile,
@@ -69,8 +72,9 @@ function resetAccountProfile() {
   discardPendingAvatar()
 }
 async function refreshProfile() {
-  if (screen.value !== 53 && screen.value !== 54 && screen.value !== 55) return
   const account = socialConfigured ? currentAccount() : ''
+  if (screen.value === 58) { meAccount.value = account; return }
+  if (screen.value !== 53 && screen.value !== 54 && screen.value !== 55) return
   if (meAccount.value !== account) {
     resetAccountProfile()
   }
@@ -105,6 +109,7 @@ async function refreshProfile() {
 }
 onShow(() => {
   void refreshProfile()
+  void refreshAccountSection()
   if (screen.value === 54) void nextTick(installAvatarPicker)
 })
 onMounted(() => { if (screen.value === 54) void nextTick(installAvatarPicker) })
@@ -326,6 +331,94 @@ function updatePreference(kind: 'appearance' | 'accent' | 'language', value: str
     if (value !== 2) uni.setStorageSync('globalchat.locale', value === 1 ? 'en-US' : 'zh-CN')
   }
 }
+const accountDevices = ref<AccountDevice[]>([])
+const serverPrefs = ref<AccountPreferences | null>(null)
+const favorites = ref<SavedFavorite[]>([])
+const accountLoading = ref(false)
+const accountBusy = ref(false)
+const accountError = ref('')
+const oldPassword = ref('')
+const newPassword = ref('')
+const repeatPassword = ref('')
+const accountSections = [43,56,57,59,60]
+let accountLoadVersion = 0
+async function refreshAccountSection() {
+  if (!socialConfigured || !accountSections.includes(screen.value)) return
+  const account = currentAccount()
+  const target = screen.value
+  const version = ++accountLoadVersion
+  accountDevices.value = []
+  serverPrefs.value = null
+  favorites.value = []
+  accountError.value = ''
+  if (!account) { accountLoading.value = false; return }
+  accountLoading.value = true
+  try {
+    if (target === 57) {
+      const result = await loadAccountDevices()
+      if (version === accountLoadVersion && currentAccount() === account) accountDevices.value = result
+    } else if (target === 59 || target === 60) {
+      const result = await loadAccountPreferences()
+      if (version === accountLoadVersion && currentAccount() === account) serverPrefs.value = result
+    } else if (target === 43) {
+      const result = await loadFavorites()
+      if (version === accountLoadVersion && currentAccount() === account) favorites.value = result
+    }
+  } catch(error) {
+    if (version === accountLoadVersion) accountError.value = socialErrorText(error)
+  } finally { if (version === accountLoadVersion) accountLoading.value = false }
+}
+const prefRows = computed<{key:keyof AccountPreferences; label:string; detail:string}[]>(() => screen.value === 59
+  ? [{key:'notify_friend_requests',label:'好友申请通知',detail:'接收好友申请提醒'},{key:'notify_group_invites',label:'群邀请通知',detail:'接收群组邀请提醒'}]
+  : [{key:'allow_friend_requests',label:'允许好友申请',detail:'允许其他账号向你发送好友申请'}])
+async function updateServerPref(key: keyof AccountPreferences) {
+  if (!serverPrefs.value || accountBusy.value) return
+  accountBusy.value = true
+  try {
+    serverPrefs.value = await saveAccountPreferences({...serverPrefs.value,[key]:!serverPrefs.value[key]})
+    toast('已保存到服务器')
+  } catch(error) { toast(socialErrorText(error)) }
+  finally { accountBusy.value = false }
+}
+function confirmRevoke(device?: AccountDevice) {
+  if (accountBusy.value || device?.current) return
+  uni.showModal({title:'撤销登录设备',content:device ? '该设备需要重新登录。' : '除当前设备外的其他设备需要重新登录。',success:({confirm})=>{
+    if (!confirm || accountBusy.value) return
+    void (async()=>{
+      accountBusy.value = true
+      try {
+        if(device) await revokeAccountDevice(device.device_id)
+        else await revokeOtherDevices()
+        await refreshAccountSection()
+        toast('已撤销')
+      } catch(error) { toast(socialErrorText(error)) }
+      finally { accountBusy.value = false }
+    })()
+  }})
+}
+async function submitPassword() {
+  if (accountBusy.value) return
+  if (newPassword.value !== repeatPassword.value) return toast('两次新密码不一致')
+  accountBusy.value = true
+  try {
+    await changeAccountPassword(oldPassword.value,newPassword.value)
+    oldPassword.value = ''; newPassword.value = ''; repeatPassword.value = ''
+    toast('密码已修改，请重新登录')
+    await logoutAccount().catch(()=>{})
+    uni.reLaunch({url:'/pages/account-access?screen=3'})
+  } catch(error) { toast(socialErrorText(error)) }
+  finally { accountBusy.value = false }
+}
+async function deleteSavedFavorite(item: SavedFavorite) {
+  if (accountBusy.value) return
+  accountBusy.value = true
+  try {
+    await removeFavorite(item.id)
+    favorites.value = favorites.value.filter(row=>row.id !== item.id)
+    toast('已取消收藏')
+  } catch(error) { toast(socialErrorText(error)) }
+  finally { accountBusy.value = false }
+}
 const reportKinds = ['聊天与账号', '内容举报', '其他问题']
 function selectReportKind() {
   uni.showActionSheet({ itemList: reportKinds, success: ({ tapIndex }) => { reportKind.value = reportKinds[tapIndex] } })
@@ -458,6 +551,54 @@ function callAction(label: string, permission: number) {
       </view>
     </view>
 
+    <view v-else-if="socialConfigured && accountSections.includes(screen)" class="body prefs account-live">
+      <view v-if="!currentAccount()" class="profile-login-note">
+        <text>请先登录真实账号</text><button class="primary" @click="openProfileLogin">前往登录</button>
+      </view>
+      <text v-else-if="accountLoading" class="muted">正在读取服务器数据…</text>
+      <view v-else-if="accountError" class="profile-login-note">
+        <text>{{ accountError }}</text><button class="secondary" @click="refreshAccountSection">重试</button>
+      </view>
+      <template v-else-if="screen === 56">
+        <view class="section-label"><text>修改登录密码</text></view>
+        <view class="edit-fields">
+          <label><text>当前密码</text><input class="edit-input account-old" password v-model="oldPassword" /></label>
+          <label><text>新密码</text><input class="edit-input account-new" password v-model="newPassword" /></label>
+          <label><text>确认新密码</text><input class="edit-input account-repeat" password v-model="repeatPassword" /></label>
+        </view>
+        <text class="muted">密码长度 12–256 字节，修改成功后重新登录。</text>
+        <button class="primary account-save-password" :disabled="accountBusy" @click="submitPassword">修改密码</button>
+        <button class="secondary" @click="navigate(57)">登录设备管理</button>
+        <text class="muted">双重验证及账号注销尚未接入。</text>
+      </template>
+      <template v-else-if="screen === 57">
+        <view class="section-label"><text>真实登录设备</text></view>
+        <view v-for="device in accountDevices" :key="device.device_id" class="list-row account-device">
+          <view class="icon-tile"><DesignIcon name="phone" :color="blue" /></view>
+          <view class="row-text"><text>{{ device.current ? '当前设备' : '其他设备' }}</text><text class="muted">ID · {{ device.device_id.slice(-8) }} · 到期 {{ new Date(device.expires_at_ms).toLocaleString() }}</text></view>
+          <button v-if="!device.current" class="secondary" :disabled="accountBusy" @click="confirmRevoke(device)">撤销</button>
+        </view>
+        <text v-if="!accountDevices.length" class="muted">没有可显示的设备</text>
+        <button class="secondary account-revoke-others" :disabled="accountBusy || !accountDevices.some(d=>!d.current)" @click="confirmRevoke()">撤销其他设备</button>
+      </template>
+      <template v-else-if="screen === 59 || screen === 60">
+        <view class="section-label"><text>服务器同步设置</text></view>
+        <button v-for="row in prefRows" :key="row.key" class="choice account-pref" :data-pref="row.key" :aria-pressed="serverPrefs?.[row.key] === true" :disabled="!serverPrefs || accountBusy" @click="updateServerPref(row.key)">
+          <view class="row-text"><text>{{ row.label }}</text><text class="muted">{{ row.detail }}</text></view>
+          <text class="account-pref-value">{{ serverPrefs?.[row.key] ? '开启' : '关闭' }}</text>
+        </button>
+        <text class="muted">其他通知和隐私选项尚未接入服务端。</text>
+      </template>
+      <template v-else-if="screen === 43">
+        <view class="section-label"><text>我的收藏</text></view>
+        <view v-for="item in favorites.filter(f=>!query || f.content.body.includes(query))" :key="item.id" class="list-row account-favorite">
+          <view class="row-text"><text>{{ item.content.body || item.content.attachment?.filename || '媒体收藏' }}</text><text class="muted">{{ item.content.author }} · {{ new Date(item.saved_at_ms).toLocaleString() }}</text></view>
+          <button class="secondary favorite-remove" :disabled="accountBusy" @click="deleteSavedFavorite(item)">取消收藏</button>
+        </view>
+        <text v-if="!favorites.length" class="muted">暂无收藏</text>
+      </template>
+    </view>
+
     <view v-else-if="screen === 61" class="body prefs">
       <view class="section-label"><text>显示模式</text><text class="muted">选择适合你的阅读体验</text></view>
       <button role="button" v-for="(mode, i) in modeLabels" :key="mode" class="choice theme-choice" @click="updatePreference('appearance', i)">
@@ -582,4 +723,15 @@ function callAction(label: string, permission: number) {
 <style scoped lang="scss">
 @import './section-shell.scss';
 @import './app-sections.scss';
+</style>
+
+<style scoped>
+.account-live { display:flex; flex-direction:column; gap:12px; overflow:auto; }
+.account-live .list-row { display:flex; align-items:center; gap:8px; padding:12px; }
+.account-live .row-text { flex:1; min-width:0; overflow-wrap:anywhere; }
+.account-live .list-row .secondary { width:auto; min-height:44px; padding:0 10px; }
+.account-live .account-pref { display:flex; justify-content:space-between; min-height:56px; }
+.account-pref-value { flex-shrink:0; font-weight:600; }
+.account-live .edit-fields label { display:flex; align-items:center; gap:8px; padding:8px 0; }
+.account-live .edit-input { flex:1; min-width:0; min-height:44px; }
 </style>

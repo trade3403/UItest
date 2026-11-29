@@ -480,3 +480,66 @@ export async function listCallSignals(id: string, after = 0): Promise<{ signals:
   validateCallId(id)
   return request('GET', '/api/v1/calls/' + id + '/signals?after=' + Math.max(0, after | 0))
 }
+
+/** Phase 5: strictly authenticated favorites, sessions, password and server preferences. */
+export type FavoriteKind = 'moment' | 'dm' | 'group'
+export interface FavoriteSource {
+  kind: FavoriteKind; reference_id: string; group_id?: string
+}
+export interface SavedFavorite {
+  id: string; kind: FavoriteKind; reference_id: string; group_id: string;
+  saved_at_ms: number; content: {
+    author: string; body: string; created_at_ms: number;
+    images: ChatAttachment[]; attachment: ChatAttachment | null
+  }
+}
+export interface AccountDevice {
+  device_id: string; expires_at_ms: number; current: boolean
+}
+export interface AccountPreferences {
+  allow_friend_requests: boolean
+  notify_friend_requests: boolean
+  notify_group_invites: boolean
+}
+export async function loadFavorites(): Promise<SavedFavorite[]> {
+  return (await request<{ favorites: SavedFavorite[] }>('GET','/api/v1/favorites')).favorites
+}
+export async function saveFavorite(source: FavoriteSource): Promise<string> {
+  if (!['moment','dm','group'].includes(source.kind)) throw new SocialApiError(400,'invalid favorite')
+  if (source.kind === 'moment') validateRequestId(source.reference_id)
+  else if (!/^[1-9][0-9]*$/.test(source.reference_id)) throw new SocialApiError(400,'invalid message id')
+  if (source.kind === 'group') validateGroup(source.group_id || '')
+  else if (source.group_id) throw new SocialApiError(400,'unexpected group')
+  const item = await request<{ id: string }>('POST','/api/v1/favorites',source)
+  validateRequestId(item.id)
+  return item.id
+}
+export async function removeFavorite(id: string): Promise<void> {
+  validateRequestId(id)
+  await request('DELETE','/api/v1/favorites/' + id)
+}
+export async function loadAccountDevices(): Promise<AccountDevice[]> {
+  return (await request<{devices:AccountDevice[]}>('GET','/api/v1/account/devices')).devices
+}
+export async function revokeAccountDevice(id: string): Promise<void> {
+  validateRequestId(id)
+  await request('DELETE','/api/v1/account/devices/' + id)
+}
+export async function revokeOtherDevices(): Promise<number> {
+  return (await request<{revoked_count:number}>('POST','/api/v1/account/devices/revoke-others',{})).revoked_count
+}
+export async function changeAccountPassword(oldPassword: string, newPassword: string): Promise<void> {
+  const size = (s:string) => new TextEncoder().encode(s).length
+  if (size(oldPassword)<12 || size(newPassword)<12 || size(newPassword)>256 ||
+    size(oldPassword)>256 || oldPassword === newPassword)
+    throw new SocialApiError(400,'invalid password')
+  await request('POST','/api/v1/account/password',{
+    old_password:oldPassword,new_password:newPassword,
+  })
+}
+export async function loadAccountPreferences(): Promise<AccountPreferences> {
+  return request('GET','/api/v1/account/preferences')
+}
+export async function saveAccountPreferences(value: AccountPreferences): Promise<AccountPreferences> {
+  return request('POST','/api/v1/account/preferences',value)
+}
