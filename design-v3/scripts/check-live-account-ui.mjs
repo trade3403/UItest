@@ -5,6 +5,11 @@ export async function checkLiveAccountUi({pages,accounts,origin,call,check,run,d
   const host='http://127.0.0.1:4173/#/pages/'
   const go=async(p,route)=>{await p.goto(host+route);await p.reload()}
   const waitPost=(p,path,action)=>Promise.all([p.waitForResponse(r=>r.url()===origin+'/api/v1/'+path&&r.request().method()==='POST',{timeout:20000}),action()])
+  // Distinguish missing deployed endpoints from UI failures without logging private data.
+  for(const endpoint of ['account/devices','account/preferences','favorites']){
+    const response=await fetch(origin+'/api/v1/'+endpoint,{headers:{Authorization:'Bearer '+a.token},signal:AbortSignal.timeout(15000),redirect:'error'})
+    console.log('Deployed account API '+endpoint+' HTTP '+response.status)
+  }
   const failures=[]
   async function scenario(label,runCase){
     try { await runCase() }
@@ -98,7 +103,7 @@ export async function checkLiveAccountUi({pages,accounts,origin,call,check,run,d
   await message.waitFor({state:'visible',timeout:15000})
   await message.click({button:'right'})
   const [favorite]=await waitPost(page,'favorites',()=>page.locator('.action-grid').getByText('收藏',{exact:true}).click())
-  assert.ok([200,201].includes(favorite.status()))
+  assert.ok([200,201].includes(favorite.status()),'favorite create HTTP '+favorite.status())
   const savedFavorite=await favorite.json()
   await go(page,'app-sections?screen=43')
   const row=page.locator('.account-favorite').filter({hasText:dm})
