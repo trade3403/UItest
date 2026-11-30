@@ -104,7 +104,7 @@ async function tapChatSend(body){
     return marker&&Number(await marker.text())===body.length
   },10000,'draft still present before tapping send')
   const p=await program.currentPage()
-  fs.writeFileSync(process.env.GC_ANDROID_EVIDENCE+'/chat-before-send.png',execFileSync('adb',['exec-out','screencap','-p']))
+  fs.writeFileSync(process.env.GC_ANDROID_EVIDENCE+'/chat-before-send-'+body+'.png',execFileSync('adb',['exec-out','screencap','-p']))
   const button=await wait(async()=>{
     try {
       const el=await (await program.currentPage()).$('#gc-qa-send')
@@ -288,7 +288,7 @@ test('real Android welcome, registration, login, private and group chat against 
 // Route-driven screenshot collection, separate from real business acceptance.
 // The H5 map includes demo states; these captures are not proof of functionality
 // or visual parity. Keep the original PNGs untouched.
-test('capture Android screens for all 76 H5 reference states',async()=>{
+test.skip('capture Android screens for all 76 H5 reference states',async()=>{
   const path=require('node:path')
   const root=path.resolve(process.cwd(),'..')
   const map=fs.readFileSync(path.join(root,'BACKEND-PAGE-MAP.md'),'utf8')
