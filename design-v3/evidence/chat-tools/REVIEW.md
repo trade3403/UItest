@@ -25,4 +25,4 @@
 - `bash design-v3/prepare.sh`：通过。
 - `npm --prefix design-v3/.app run typecheck`：通过。
 - `CI=true npm --prefix design-v3/.app run build:h5`：通过。首次未设置 `CI=true` 时，编译器的版本遥测检查调用网卡接口失败；`CI=true` 跳过该遥测后正式 H5 编译成功。构建输出对仓库中原有绝对媒体 URL 有 3 条提示，运行时从本地静态资源解析。
-- 浏览器真实路由/响应式结果：等待 `GlobalChat chat tools H5` GitHub Actions 远程工作流执行并附记。不会把静态设计图当作运行截图。
+- 浏览器真实路由/响应式结果：GitHub Actions run [46329175697](https://github.com/trade3403/UItest/actions/runs/46329175697) 通过。七个指定路由均成功打开；320、375、390、414、768 CSS px 共 35 项无横向溢出检查通过；搜索分类、设置→媒体→PDF、附件选择→图片预览→转发三条交互路径通过；浏览器错误数为 0。运行截图为 390 × 844 逻辑尺寸、DPR 3，独立于静态稿保存于工作流 artifact `globalchat-chat-tools-h5-evidence`（ID `15336957842`，有效至 2027-02-28）。
