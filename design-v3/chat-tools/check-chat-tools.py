@@ -65,9 +65,9 @@ with sync_playwright() as p:
     photo.click()
     expect(photo).to_have_attribute('aria-pressed', 'true')
     expect(picker.get_by_text('已选择 3 张 · 支持多选')).to_be_visible()
-    picker.get_by_role('button', name='预览 (3)').click()
+    picker.locator('.picker-footer .soft').click()
     expect(picker.locator('[data-tool]')).to_have_attribute('data-tool', 'image')
-    picker.get_by_role('button', name='转发').click()
+    picker.locator('.image-actions uni-button[aria-label="转发"]').click()
     expect(picker.locator('[data-tool]')).to_have_attribute('data-tool', 'forward')
     picker.close()
 
