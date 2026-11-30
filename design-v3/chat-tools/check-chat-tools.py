@@ -44,7 +44,7 @@ with sync_playwright() as p:
     search.on('pageerror', lambda error: errors.append(str(error)))
     search.goto(BASE + ROUTES[0][1], wait_until='networkidle')
     search.locator('.categories uni-button').first.click()
-    expect(search.get_by_text('搜索结果', exact=True)).to_be_visible()
+    expect(search.locator('.search input')).to_have_value('聊天记录')
     search.close()
 
     # Settings -> media -> file route keeps existing route behavior.
