@@ -43,7 +43,7 @@ with sync_playwright() as p:
     search = browser.new_page(viewport={'width': 390, 'height': 844}, device_scale_factor=3)
     search.on('pageerror', lambda error: errors.append(str(error)))
     search.goto(BASE + ROUTES[0][1], wait_until='networkidle')
-    search.get_by_text('聊天记录', exact=True).click()
+    search.locator('.categories uni-button').first.click()
     expect(search.get_by_text('搜索结果', exact=True)).to_be_visible()
     search.close()
 
@@ -51,9 +51,9 @@ with sync_playwright() as p:
     settings = browser.new_page(viewport={'width': 390, 'height': 844}, device_scale_factor=3)
     settings.on('pageerror', lambda error: errors.append(str(error)))
     settings.goto(BASE + ROUTES[1][1], wait_until='networkidle')
-    settings.get_by_text('查看聊天文件', exact=True).click()
+    settings.locator('.tool-row').filter(has_text='查看聊天文件').click()
     expect(settings.locator('[data-tool]')).to_have_attribute('data-tool', 'media')
-    settings.get_by_text('产品方案_v3.2.pdf', exact=True).click()
+    settings.locator('.tool-row').filter(has_text='产品方案_v3.2.pdf').click()
     expect(settings.locator('[data-tool]')).to_have_attribute('data-tool', 'file')
     settings.close()
 
