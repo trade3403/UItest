@@ -28,3 +28,10 @@ npm --prefix design-v3/.app run build:h5
 - 运行 `bash design-v3/prepare.sh` 将改版页面复制到实验工程 `design-v3/.app`，在该目录执行 `npm ci`、`npm run typecheck` 和 `npm run build:h5`。
 - 设计稿共八屏。运行版复用原有通话和好友路由。通话画面来自真实媒体流，头像与联系人数据来自原有逻辑。好友运行版保留原有登录提示、联系人操作及选填字段，视觉呈现与静态稿有差异。
 - 设计稿的五尺寸检查记录在 `evidence/call-friends/layout-check.json`。真实来电、摄像头和好友 API 仍需账号与设备联调。
+
+## 聊天工具与媒体七屏
+
+- [七屏接入与验证说明](chat-tools/README.md)
+- [七屏静态设计总览](chat-tools/design-originals/overview.png)
+- [uni-app 运行版截图与响应式检查记录](evidence/chat-tools/REVIEW.md)
+- 七屏独立设计原图及 SVG 底稿位于 `chat-tools/design-originals/`；运行截图另存于 `evidence/chat-tools/runtime/`。

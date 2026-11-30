@@ -1,0 +1,48 @@
+name: GlobalChat chat tools H5
+on:
+  push:
+    branches: [experiment/globalchat-call-friends-design-v2]
+    paths: ['design-v3/**', '.github/workflows/globalchat-chat-tools.yml']
+  pull_request:
+    branches: [main]
+    paths: ['design-v3/**', '.github/workflows/globalchat-chat-tools.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build-and-routes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm --prefix original/apps/globalchat_uniapp ci
+      - run: bash design-v3/prepare.sh
+      - run: npm --prefix design-v3/.app run typecheck
+      - run: npm --prefix design-v3/.app run build:h5
+      - name: Install browser test runtime
+        run: |
+          python -m pip install playwright==1.51.0
+          python -m playwright install --with-deps chromium
+      - name: Open seven actual H5 routes and check responsive layouts
+        run: |
+          npm --prefix design-v3/.app run dev:h5 -- --host 127.0.0.1 --port 4173 > "$RUNNER_TEMP/globalchat-h5.log" 2>&1 &
+          echo $! > "$RUNNER_TEMP/globalchat-h5.pid"
+          for i in $(seq 1 60); do
+            if curl --fail --silent http://127.0.0.1:4173/ >/dev/null; then break; fi
+            sleep 2
+          done
+          python design-v3/chat-tools/check-chat-tools.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: globalchat-chat-tools-h5-evidence
+          path: |
+            design-v3/evidence/chat-tools/runtime
+            ${{ runner.temp }}/globalchat-h5.log
+          if-no-files-found: warn
