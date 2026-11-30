@@ -1,4 +1,5 @@
 from pathlib import Path
+import json
 from playwright.sync_api import sync_playwright, expect
 
 BASE = 'http://127.0.0.1:4173/#'
@@ -15,15 +16,18 @@ WIDTHS = [320, 375, 390, 414, 768]
 OUT = Path(__file__).parents[1] / 'evidence/chat-tools/runtime'
 OUT.mkdir(parents=True, exist_ok=True)
 report = []
+errors = []
 with sync_playwright() as p:
     browser = p.chromium.launch()
-    page = browser.new_page(viewport={'width': 390, 'height': 844}, device_scale_factor=3)
-    errors = []
-    page.on('pageerror', lambda error: errors.append(str(error)))
+
+    # Use a fresh H5 document for each deep link so the route's onLoad query is
+    # initialized from the URL, rather than inheriting another mode's component state.
     for name, route in ROUTES:
+        page = browser.new_page(viewport={'width': 320, 'height': 844}, device_scale_factor=3)
+        page.on('pageerror', lambda error: errors.append(str(error)))
+        page.goto(BASE + route, wait_until='networkidle')
         for width in WIDTHS:
             page.set_viewport_size({'width': width, 'height': 844})
-            page.goto(BASE + route, wait_until='networkidle')
             if name == 'search':
                 expect(page.locator('.message-search')).to_be_visible()
             else:
@@ -32,27 +36,40 @@ with sync_playwright() as p:
             assert dimensions['document'] <= width and dimensions['body'] <= width, f'{name} overflows at {width}px: {dimensions}'
             report.append({'route': name, 'width': width, **dimensions})
         page.set_viewport_size({'width': 390, 'height': 844})
-        page.goto(BASE + route, wait_until='networkidle')
         page.screenshot(path=str(OUT / f'{name}-390x844@3x.png'))
+        page.close()
+
     # Search categories and recent searches remain interactive.
-    page.goto(BASE + ROUTES[0][1], wait_until='networkidle')
-    page.get_by_text('聊天记录', exact=True).click()
-    expect(page.get_by_text('搜索结果', exact=True)).to_be_visible()
+    search = browser.new_page(viewport={'width': 390, 'height': 844}, device_scale_factor=3)
+    search.on('pageerror', lambda error: errors.append(str(error)))
+    search.goto(BASE + ROUTES[0][1], wait_until='networkidle')
+    search.get_by_text('聊天记录', exact=True).click()
+    expect(search.get_by_text('搜索结果', exact=True)).to_be_visible()
+    search.close()
+
     # Settings -> media -> file route keeps existing route behavior.
-    page.goto(BASE + ROUTES[1][1], wait_until='networkidle')
-    page.get_by_text('查看聊天文件', exact=True).click()
-    expect(page.locator('[data-tool]')).to_have_attribute('data-tool', 'media')
-    page.get_by_text('产品方案_v3.2.pdf', exact=True).click()
-    expect(page.locator('[data-tool]')).to_have_attribute('data-tool', 'file')
+    settings = browser.new_page(viewport={'width': 390, 'height': 844}, device_scale_factor=3)
+    settings.on('pageerror', lambda error: errors.append(str(error)))
+    settings.goto(BASE + ROUTES[1][1], wait_until='networkidle')
+    settings.get_by_text('查看聊天文件', exact=True).click()
+    expect(settings.locator('[data-tool]')).to_have_attribute('data-tool', 'media')
+    settings.get_by_text('产品方案_v3.2.pdf', exact=True).click()
+    expect(settings.locator('[data-tool]')).to_have_attribute('data-tool', 'file')
+    settings.close()
+
     # Picker -> image preview -> forwarding preserves the original controls.
-    page.goto(BASE + ROUTES[2][1], wait_until='networkidle')
-    page.get_by_role('button', name='照片 2').click()
-    expect(page.get_by_text('已选择 3 张 · 支持多选')).to_be_visible()
-    page.get_by_role('button', name='预览 (3)').click()
-    expect(page.locator('[data-tool]')).to_have_attribute('data-tool', 'image')
-    page.get_by_role('button', name='转发').click()
-    expect(page.locator('[data-tool]')).to_have_attribute('data-tool', 'forward')
+    picker = browser.new_page(viewport={'width': 390, 'height': 844}, device_scale_factor=3)
+    picker.on('pageerror', lambda error: errors.append(str(error)))
+    picker.goto(BASE + ROUTES[2][1], wait_until='networkidle')
+    picker.get_by_role('button', name='照片 2').click()
+    expect(picker.get_by_text('已选择 3 张 · 支持多选')).to_be_visible()
+    picker.get_by_role('button', name='预览 (3)').click()
+    expect(picker.locator('[data-tool]')).to_have_attribute('data-tool', 'image')
+    picker.get_by_role('button', name='转发').click()
+    expect(picker.locator('[data-tool]')).to_have_attribute('data-tool', 'forward')
+    picker.close()
+
     assert not errors, f'Browser page errors: {errors}'
     browser.close()
-(OUT / 'layout-check.json').write_text(__import__('json').dumps({'widths': WIDTHS, 'routes': report, 'browserErrors': errors}, ensure_ascii=False, indent=2))
+(OUT / 'layout-check.json').write_text(json.dumps({'widths': WIDTHS, 'routes': report, 'browserErrors': errors}, ensure_ascii=False, indent=2))
 print(f'PASS: {len(ROUTES)} routes, {len(report)} responsive checks, 3 interaction paths, 0 browser errors')
