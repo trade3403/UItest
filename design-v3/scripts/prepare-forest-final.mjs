@@ -58,3 +58,42 @@ button.primary,button.save,button.friend-review,button.empty-primary,button.sett
 button:focus-visible {outline:2px solid #275b4d;outline-offset:-2px;}
 </style>\n`
 writeFileSync(app,global)
+
+/* Android custom navigation: use the native status-bar metric, not a device model or fixed dp. */
+const phone=join(process.argv[2],'src/components/PhoneStatus.vue')
+let status=readFileSync(phone,'utf8')
+status=status.replace('defineProps<{ bottom?: boolean }>()',`import { ref } from 'vue'
+import { onShow } from '@dcloudio/uni-app'
+defineProps<{ bottom?: boolean }>()
+const nativeTop = ref(0)
+function refreshInset() {
+  // #ifdef APP-PLUS
+  const info = uni.getSystemInfoSync()
+  nativeTop.value = Math.max(0, Number(info.statusBarHeight || 0))
+  // #endif
+}
+refreshInset()
+onShow(refreshInset)`)
+status=status.replace('class="phone-status" aria-hidden="true"','class="phone-status" :style="nativeTop > 0 ? { flexBasis: nativeTop + \'px\' } : {}" aria-hidden="true"')
+writeFileSync(phone,status)
+/* The native scroll-view can render its own focus highlight. For these two
+   simple, non-virtualized lists use a normal overflow container instead.
+   Keep the existing children, handlers and flexible sizing. */
+for (const [file,cls] of [['chat-home.vue','chat-list'],['chat-contacts.vue','group-body']]) {
+  const f=join(process.argv[2],'src/pages',file)
+  let v=readFileSync(f,'utf8')
+  if (file==='chat-home.vue') {
+    const before='<scroll-view class="chat-list" scroll-y :show-scrollbar="false" :aria-label="copy.list">'
+    if(!v.includes(before)) throw Error('home scroll anchor missing')
+    v=v.replace(before,'<view class="chat-list gc-native-overflow" :aria-label="copy.list">').replace('</scroll-view>','</view>')
+  } else {
+    const before='<scroll-view class="group-body" :class="\'contacts-\' + mode" scroll-y>'
+    if(!v.includes(before)) throw Error('contacts scroll anchor missing')
+    v=v.replace(before,'<view class="group-body gc-native-overflow" :class="\'contacts-\' + mode">').replace('</scroll-view>','</view>')
+  }
+  v += `\n<style scoped>
+.gc-native-overflow {overflow-y:auto;overflow-x:hidden;min-height:0;overscroll-behavior-y:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch;}
+.gc-native-overflow::-webkit-scrollbar {display:none;}
+</style>\n`
+  writeFileSync(f,v)
+}
