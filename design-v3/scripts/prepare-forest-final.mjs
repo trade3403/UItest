@@ -28,3 +28,33 @@ s += `\n<style scoped>
 @media(max-width:359px){.contacts .group-tabs button{font-size:11px;} .contacts:not([data-friend-mode="application"]) .group-body{padding-inline:12px;}}
 </style>\n`
 writeFileSync(path,s)
+
+/* Keep main contacts safe-area spacers and match home navigation icons. */
+s=s.replace('<PhoneStatus v-if="mode !== \'list\'" />','<PhoneStatus />')
+s=s.replace('<PhoneStatus v-if="mode !== \'list\'" bottom />','<PhoneStatus bottom />')
+s=s.replace("['smile','user','grid','phone','user']","['chat','user','discover','phone','user']")
+writeFileSync(path,s)
+const app=join(process.argv[2],'src/App.vue')
+let global=readFileSync(app,'utf8')
+global += `\n<style lang="scss">
+/* Action controls only: do not override message bubbles, list rows or icon layouts. */
+button.primary,button.save,button.friend-review,button.empty-primary,button.settings-logout,button.record-submit,button.cancel-record,button.review-button,button.group-create,.friend-id-form button,.forest-request-empty button,.profile-actions button {
+  box-sizing:border-box;
+  display:flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  text-align:center;
+  min-height:44px;
+  padding-block:0 !important;
+  line-height:1.4 !important;
+}
+.friend-id-form button {min-height:48px;}
+/* Replace platform default focus painting on scrolling surfaces only.
+   Interactive controls retain keyboard focus indication. */
+.chat-list,.group-body,.chat-list:focus,.group-body:focus {
+  outline:none !important;
+  -webkit-tap-highlight-color:transparent;
+}
+button:focus-visible {outline:2px solid #275b4d;outline-offset:-2px;}
+</style>\n`
+writeFileSync(app,global)
