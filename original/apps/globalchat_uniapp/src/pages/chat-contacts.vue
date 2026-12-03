@@ -24,6 +24,12 @@ const colors = ['#589cdd','#65b09b','#efa893','#8c97c8','#589cdd','#65b09b']
 const mode = ref<Mode>('list')
 const contact = ref('张婷')
 const query = ref('')
+const friendAccount = ref('')
+function submitFriendSearch() {
+  const id = friendAccount.value.trim()
+  if (!id) return toast('请输入好友账号')
+  go('application', id)
+}
 const searching = ref(false)
 const filtered = ref(false)
 const message = ref('')
@@ -219,9 +225,14 @@ function note(row: Row) {
       <template v-else-if="mode === 'application'">
         <view class="group-section"><view><text class="title">详细资料</text><text class="hint">{{ socialConfigured ? '申请将发往真实服务端' : '请先配置真实 Rust 服务端' }}</text></view></view>
         <view class="fields"><label><text>申请留言</text><input v-model="message" placeholder="你好，我是 GlobalChat 用户" maxlength="80" /></label><label><text>好友备注</text><input v-model="remark" placeholder="可选" maxlength="30" /></label><label><text>分组</text><input v-model="label" placeholder="默认分组" maxlength="30" /></label></view>
-        <button class="primary save" :disabled="loading || !authenticated && socialConfigured" @click="saveApplication">发送好友申请</button>
+        <button id="gc-qa-friend-apply" class="primary save" :disabled="loading || !authenticated && socialConfigured" @click="saveApplication">发送好友申请</button>
       </template>
       <template v-else>
+        <view v-if="mode === 'add'" class="fields">
+          <label><text>好友账号</text><input id="gc-qa-friend-account" v-model="friendAccount" placeholder="请输入 GlobalChat ID" maxlength="128" /></label>
+          <text id="gc-qa-friend-account-length" style="font-size:10px">{{ friendAccount.length }}</text>
+          <button id="gc-qa-friend-search" class="primary save" @click="submitFriendSearch">搜索好友</button>
+        </view>
         <view v-if="socialConfigured && !authenticated" class="group-section">
           <text class="hint">未登录真实账号，请先在账号页面登录后使用好友功能。</text>
           <button @click="navigate('/pages/account-access?screen=3')">前往登录</button>
