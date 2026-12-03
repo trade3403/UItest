@@ -281,3 +281,8 @@ let composer=readFileSync(composerPath,'utf8')
 if(!composer.includes('🫶'))throw Error('favorite emoji anchor missing')
 composer=composer.replace('🫶','💗')
 writeFileSync(composerPath,composer)
+
+// Round 42: decode route parameters once and format time consistently on both Android engines.
+threadReplace("if (options?.contact) contact.value = options.contact","if (options?.contact) {\n    try { contact.value = decodeURIComponent(options.contact) }\n    catch { contact.value = options.contact }\n  }")
+threadReplace("return Number.isFinite(d.getTime()) ? d.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }) : ''","return Number.isFinite(d.getTime()) ? String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') : ''")
+writeFileSync(threadPath,thread)
