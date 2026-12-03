@@ -5,7 +5,7 @@ const edits = {
   "chat-contacts": [
     [
       "<view class=\"group-header\">",
-      "<view v-if=\"mode !== 'list'\" class=\"group-header\">"
+      "<view class=\"group-header\" :class=\"{ 'directory-header': mode === 'list' }\">"
     ],
     [
       "<view v-if=\"mode === 'list' || searching\" class=\"search-field\">",
