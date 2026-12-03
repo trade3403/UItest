@@ -286,3 +286,33 @@ writeFileSync(composerPath,composer)
 threadReplace("if (options?.contact) contact.value = options.contact","if (options?.contact) {\n    try { contact.value = decodeURIComponent(options.contact) }\n    catch { contact.value = options.contact }\n  }")
 threadReplace("return Number.isFinite(d.getTime()) ? d.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }) : ''","return Number.isFinite(d.getTime()) ? String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') : ''")
 writeFileSync(threadPath,thread)
+
+// Round 44: tool pages retain native safe areas and avoid native scroll focus painting.
+const toolsPath=join(process.argv[2],'src/pages/chat-tools.vue')
+let toolsPage=readFileSync(toolsPath,'utf8')
+function toolReplace(a,b){if(toolsPage.split(a).length!==2)throw Error('tools anchor mismatch: '+a);toolsPage=toolsPage.replace(a,()=>b)}
+toolReplace('<view class="tools" :class="{ dark: mode === \'image\' }" :data-tool="mode">','<view class="tools" :class="{ dark: mode === \'image\' }" :data-tool="mode">\n    <PhoneStatus />')
+toolReplace('  </view>\n</template>','    <PhoneStatus bottom />\n  </view>\n</template>')
+toolReplace('<scroll-view class="tools-body" scroll-y>','<view class="tools-body gc-native-overflow">')
+toolReplace('<scroll-view v-else class="tools-body" scroll-y>','<view v-else class="tools-body gc-native-overflow">')
+if(toolsPage.split('</scroll-view>').length!==3)throw Error('tools scroll closing anchors')
+toolsPage=toolsPage.replaceAll('</scroll-view>','</view>')
+toolReplace('<text>{{ mode === \'image\' ? \'\' : titles[mode] }}</text>','<text>{{ titles[mode] }}</text>')
+toolReplace('<button class="soft" :disabled="!selected.length" @click="go(\'image\')">','<button id="gc-tools-preview" class="soft" :disabled="!selected.length" @click="go(\'image\')">')
+toolsPage=toolsPage.replaceAll('#247dfa','#275b4d').replaceAll('#e3efff','#e3eee7').replaceAll('#20354f','#20352f').replaceAll('默认浅蓝色','默认浅灰绿色')
+toolsPage += `
+<style scoped>
+.tools {height:100vh;height:100dvh;min-height:0;overflow:hidden;}
+.tools .gc-native-overflow {min-height:0;overflow-y:auto;overflow-x:hidden;outline:none!important;-webkit-tap-highlight-color:transparent;scrollbar-width:none;overscroll-behavior-y:contain;}
+.tools .gc-native-overflow::-webkit-scrollbar {display:none;}
+.tools.dark .tools-header {font-size:16px;font-weight:600;}
+.tools .tools-header {flex-basis:56px;gap:8px;padding-inline:12px;}
+.tools .tools-header button {flex:none;width:44px;min-height:44px;display:flex;align-items:center;justify-content:center;}
+.tools .picker-footer {flex-shrink:0;padding-bottom:8px;}
+.tools .picker-footer .buttons button,.tools .primary,.tools .soft {display:flex;align-items:center;justify-content:center;min-height:48px;text-align:center;}
+.tools .section button {color:#275b4d;font-size:13px;min-height:32px;}
+.tools .switch-line {font-size:13px;color:#586a61;}
+.tools .image-frame image,.tools .image-frame uni-image {object-fit:contain;}
+</style>
+`
+writeFileSync(toolsPath,toolsPage)
