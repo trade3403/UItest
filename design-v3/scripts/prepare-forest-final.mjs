@@ -222,3 +222,62 @@ export default {
 </style>
 `
 writeFileSync(path,s)
+
+
+// Round 41: chat thread visual fixes. Preserve the existing message and media handlers.
+const threadPath=join(process.argv[2],'src/pages/chat-single.vue')
+let thread=readFileSync(threadPath,'utf8')
+function threadReplace(a,b){if(thread.split(a).length!==2)throw Error('thread anchor mismatch: '+a);thread=thread.replace(a,()=>b)}
+threadReplace('<scroll-view class="messages" scroll-y :show-scrollbar="false" :scroll-into-view="scrollTarget" :aria-label="socialConfigured ? \'真实聊天记录\' : \'模拟聊天记录\'">','<view class="messages gc-thread-overflow" :scrollTarget="scrollTarget" :change:scrollTarget="threadScroll.jump" :aria-label="socialConfigured ? \'真实聊天记录\' : \'模拟聊天记录\'">')
+threadReplace('</scroll-view>','</view>')
+threadReplace("const avatar = '#e79b9d'","const avatar = '#487b68'")
+threadReplace('contact.slice(-1)" :color="group','contact.slice(0,1)" :color="group')
+threadReplace('color="#589cdd" :size="32" />','color="#487b68" :size="36" />')
+threadReplace('<text class="message-time">{{ shortTime(item.created_at_ms) }}</text>\n          </view>','<text class="message-time">{{ shortTime(item.created_at_ms) }}</text>\n          </view>\n          <ChatAvatar v-if="item.sender_id === currentAccount()" label="我" color="#275b4d" :size="36" />')
+threadReplace('<text class="message-time">09:39 <text class="checks">✓✓</text></text>\n        </view>','<text class="message-time">09:39 <text class="checks">✓✓</text></text>\n        </view>\n        <ChatAvatar label="我" color="#275b4d" :size="36" />')
+threadReplace('<text class="message-time">{{ message.time }}</text>\n        </view>','<text class="message-time">{{ message.time }}</text>\n        </view>\n        <ChatAvatar label="我" color="#275b4d" :size="36" />')
+thread += `
+<script module="threadScroll" lang="renderjs">
+export default {
+  methods: {
+    jump(target) {
+      if (!target) return
+      const row = document.getElementById(target)
+      if (!row) return
+      const container = row.closest('.gc-thread-overflow')
+      if (container) container.scrollTop += row.getBoundingClientRect().bottom - container.getBoundingClientRect().bottom
+    }
+  }
+}
+</script>
+<style scoped>
+.thread .gc-thread-overflow {overflow-y:auto;overflow-x:hidden;min-height:0;outline:none!important;-webkit-tap-highlight-color:transparent;overscroll-behavior-y:contain;scrollbar-width:none;-webkit-overflow-scrolling:touch;}
+.thread .gc-thread-overflow::-webkit-scrollbar {display:none;}
+.thread .thread-header {flex-basis:58px;}
+.thread .message-row {align-items:flex-start;gap:8px;margin-bottom:12px;}
+.thread .message-row .bubble {flex:0 1 auto;min-width:0;max-width:min(calc(100% - 48px),278px);font-size:15px;line-height:23px;border-radius:12px;}
+.thread .message-row .first {border-top-left-radius:4px;}
+.thread .message-row .reply {border-top-right-radius:4px;min-width:0;}
+.thread .message-time {font-size:11px;line-height:16px;font-weight:400;}
+.thread .name {font-size:16px;font-weight:600;}
+.thread .presence {font-size:12px;}
+.thread .date {font-size:12px;font-weight:400;}
+.thread .composer {padding:8px 12px;gap:8px;}
+.thread .composer .input-shell {min-height:46px;}
+.thread .composer .primary {width:46px;height:46px;}
+.thread :deep(.panel) {flex-shrink:0;max-height:45vh;overflow-y:auto;}
+.thread :deep(.panel-tabs button) {font-size:14px;}
+.thread :deep(.panel .hint) {font-size:12px;line-height:18px;}
+.thread :deep(.stickers button view text) {background:#e3eee7!important;color:#275b4d!important;font-size:12px;}
+.thread :deep(.attachment-grid button) {font-size:12px;}
+.thread :deep(.attachment-grid button > view:first-child),.thread :deep(.attachment-grid button > uni-view:first-child) {background:#e3eee7!important;}
+@media(max-width:359px){.thread .thread-header{padding:0 4px;}.thread .thread-header button{width:40px;}.thread .message-row{padding-inline:12px;}.thread .composer{padding-inline:10px;gap:6px;}}
+</style>
+`
+writeFileSync(threadPath,thread)
+const composerPath=join(process.argv[2],'src/components/ChatComposerPanel.vue')
+let composer=readFileSync(composerPath,'utf8')
+// Replace a recent Unicode emoji that is rendered as a missing-glyph box on Android 11.
+if(!composer.includes('🫶'))throw Error('favorite emoji anchor missing')
+composer=composer.replace('🫶','💗')
+writeFileSync(composerPath,composer)
