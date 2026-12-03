@@ -436,3 +436,86 @@ for(const name of ['chat-tools.vue','chat-groups.vue']){
   const source=readFileSync(join(process.argv[2],'src/pages',name),'utf8')
   if(/Object\.hasOwn\(titles,/.test(source)||!source.includes('Object.prototype.hasOwnProperty.call(titles, options.mode)'))throw Error('Final native route compatibility regressed: '+name)
 }
+
+// Round 49: fourth-batch visual fixes. Always read the latest generated sources.
+const fourthDir=join(process.argv[2],'src/pages')
+function fourthPatch(name, edits, css) {
+  const file=join(fourthDir,name)
+  let source=readFileSync(file,'utf8')
+  for(const [before,after] of edits){
+    if(source.split(before).length!==2)throw Error('fourth batch anchor mismatch: '+name+' '+before)
+    source=source.replace(before,()=>after)
+  }
+  writeFileSync(file,source+'\n<style scoped>\n'+css+'\n</style>\n')
+}
+fourthPatch('chat-directory.vue',[
+  ['<PhoneStatus v-if="!pinned" />','<PhoneStatus />'],
+  ['<PhoneStatus v-if="!pinned" bottom />','<PhoneStatus bottom />'],
+  ['<scroll-view class="directory-body" scroll-y>','<view class="directory-body gc-native-overflow">'],
+  ['</scroll-view>','</view>'],
+],`
+.directory {--toolbar:#fdfdfa;--nav:#fdfdfa;background:#f4f4ee;color:#20352f;overflow:hidden;height:100vh;height:100dvh;}
+.directory .directory-body.gc-native-overflow {min-height:0;overflow-y:auto;overflow-x:hidden;outline:none!important;scrollbar-width:none;-webkit-tap-highlight-color:transparent;}
+.directory .gc-native-overflow::-webkit-scrollbar {display:none;}
+.directory .directory-header {height:56px;box-sizing:border-box;padding-inline:12px;background:#fdfdfa;color:#20352f;}
+.directory .directory-header button {min-width:44px;min-height:44px;justify-content:center;}
+.directory .section-title button {color:#275b4d;font-size:13px;}
+.directory .hint {color:#586a61;font-size:12px;}
+.directory .chips button,.directory .tile {background:#e3eee7;color:#275b4d;}
+.directory .done {display:flex;justify-content:center;align-items:center;min-height:48px;margin:8px 16px 12px;background:#275b4d;color:white;}
+.directory .pin-note {margin-top:16px;}
+`)
+{
+  const file=join(fourthDir,'chat-directory.vue')
+  let source=readFileSync(file,'utf8')
+  source=source.replace(/#247dfa/gi,'#275b4d').replaceAll('#8194af','#586a61').replaceAll('#243955','#20352f')
+  writeFileSync(file,source)
+}
+fourthPatch('moments.vue',[
+  ['<PhoneStatus v-if="onlyMine" />','<PhoneStatus />'],
+  ['<PhoneStatus v-if="onlyMine" bottom />','<PhoneStatus bottom />'],
+  ['<scroll-view class="moments-content" scroll-y>','<view class="moments-content gc-native-overflow">'],
+  ['</scroll-view>','</view>'],
+  ['<text>{{ label }}</text>','<text>{{ label === \'朋友圈\' ? \'发现\' : label }}</text>'],
+],`
+.moments-page {--toolbar:#fdfdfa;--nav:#fdfdfa;overflow:hidden;background:#f4f4ee;color:#20352f;}
+.moments-page .gc-native-overflow {overflow-y:auto;overflow-x:hidden;min-height:0;outline:none!important;scrollbar-width:none;-webkit-tap-highlight-color:transparent;}
+.moments-page .gc-native-overflow::-webkit-scrollbar {display:none;}
+.moments-page .cover-action {min-height:44px;min-width:44px;}
+.moments-page .cover-caption {top:54px;letter-spacing:1px;}
+.moments-page .cover-identity {max-width:calc(100% - 24px);overflow:hidden;}
+.moments-page .cover-identity > :is(text,uni-text) {overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.moments-page .empty-state,.moments-page .feed-end {color:#586a61;}
+.moments-page .bottom-nav {background:#fdfdfa;flex-shrink:0;border-top:1px solid #dce2da;}
+.moments-page .bottom-nav button {height:56px;font-size:12px;color:#586a61;}
+.moments-page .bottom-nav button.current {color:#275b4d;}
+.moments-page .compose-footer button,.moments-page .comment-box button,.moments-page .empty-state button {background:#275b4d;color:white;min-height:44px;}
+`)
+{
+  const file=join(fourthDir,'moments.vue')
+  let source=readFileSync(file,'utf8')
+  source=source.replace(/#2563eb/gi,'#275b4d').replaceAll('#6d9adf','#487b68').replaceAll('#8695aa','#586a61').replaceAll('#526b94','#275b4d')
+  writeFileSync(file,source)
+}
+{
+  const file=join(fourthDir,'app-sections.vue')
+  let source=readFileSync(file,'utf8')
+  const old='![41, 43, 44, 51, 52, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73].includes(screen)'
+  if(source.split(old).length!==3)throw Error('section safe area anchor mismatch')
+  source=source.replaceAll(old,'![51, 52, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73].includes(screen)')
+  source=source.replace("'扫一扫，添加我为好友'","'二维码示意 · 暂未接入好友解析'")
+  source += `
+<style scoped>
+.section:is(.screen-41,.screen-42,.screen-43,.screen-44) {--toolbar:#fdfdfa;--nav:#fdfdfa;--blue:#275b4d;background:#f4f4ee;color:#20352f;}
+.section:is(.screen-41,.screen-42,.screen-43,.screen-44) .top {background:#fdfdfa;color:#20352f;min-height:56px;box-sizing:border-box;}
+.section:is(.screen-41,.screen-42,.screen-43,.screen-44) .top button {min-width:44px;min-height:44px;}
+.section.screen-41 .scan-frame .scan-corner {border-color:#76b49a;}
+.section.screen-41 .scan-frame {border-color:#487b68;}
+.section.screen-42 .qr-card {height:auto;min-height:0;padding:24px 12px;gap:12px;}
+.section.screen-42 .qr-card .qr-hint {margin-top:12px;color:#586a61;}
+.section.screen-42 .qr-body .secondary {background:#e3eee7;color:#275b4d;min-height:48px;margin-top:16px;}
+.section:is(.screen-42,.screen-43,.screen-44) .muted {color:#586a61;}
+</style>
+`
+  writeFileSync(file,source)
+}
