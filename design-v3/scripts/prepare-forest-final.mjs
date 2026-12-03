@@ -316,3 +316,15 @@ toolsPage += `
 </style>
 `
 writeFileSync(toolsPath,toolsPage)
+
+// Round 45: ES2022 Object.hasOwn is absent in some native App service engines.
+// Keep the same own-property validation without requiring a new runtime API.
+for (const page of ['chat-tools.vue','chat-groups.vue']) {
+  const file=join(process.argv[2],'src/pages',page)
+  let source=readFileSync(file,'utf8')
+  const pattern=/Object\.hasOwn\(titles,\s*options\.mode\)/g
+  const matches=source.match(pattern)||[]
+  if(matches.length!==1)throw Error('mode validation anchor mismatch: '+page)
+  source=source.replace(pattern,'Object.prototype.hasOwnProperty.call(titles, options.mode)')
+  writeFileSync(file,source)
+}
