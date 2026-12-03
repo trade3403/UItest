@@ -212,6 +212,7 @@ for (const [name, { replacements, style }] of Object.entries(screens)) {
   fs.writeFileSync(target, source + style)
 }
 CHAT_INTERACTIONS_JS
+node "$design_dir/scripts/prepare-forest-final.mjs" "$runtime"
 if [[ -d "$baseline/node_modules" && ! -e "$runtime/node_modules" ]]; then
   ln -s "$baseline/node_modules" "$runtime/node_modules"
 fi
