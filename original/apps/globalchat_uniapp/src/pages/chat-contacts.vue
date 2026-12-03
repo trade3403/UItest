@@ -69,6 +69,7 @@ const shownRows = computed<Row[]>(() => {
     if (mode.value === 'list') source = [
       ['新的朋友', incoming.value.length + ' 条待处理申请', 'requests'],
       ['群聊', '我的真实群组', 'groups'],
+      ['标签', '联系人标签', 'tags'],
       ...onlineFriends.value.map(friend => [friend.username, 'GlobalChat ID：' + friend.username, 'profile'] as Row),
     ]
     if (mode.value === 'blocked') source = []
@@ -81,7 +82,7 @@ const shownRows = computed<Row[]>(() => {
   return filtered.value ? matches.slice().reverse() : matches
 })
 onLoad(options => {
-  if (options?.mode && Object.hasOwn(titles,options.mode)) mode.value = options.mode as Mode
+  if (options?.mode && Object.prototype.hasOwnProperty.call(titles,options.mode)) mode.value = options.mode as Mode
   if (options?.contact) contact.value = options.contact
 })
 onShow(() => {
@@ -211,9 +212,9 @@ function note(row: Row) {
           <view class="contact-identity"><text>{{ contact }}</text><text class="hint">GlobalChat ID：{{ authenticated ? contact : contact === '张婷' ? 'ting_zhang' : contact }}</text><text v-if="!authenticated" class="contact-chip">同事 · 设计组</text></view>
           <button aria-label="好友设置" @click="go('settings')"><DesignIcon name="more" color="#243955" /></button>
         </view>
-        <text class="profile-title title">{{ authenticated ? '账号信息' : '个人资料' }}</text>
-        <text v-if="authenticated" class="hint">此账号来自真实 Rust 服务端。其他个人信息暂未提供。</text>
-        <button v-if="!authenticated" v-for="[key,value] in [['地区','中国 · 上海'],['个人签名','把复杂的问题变简单'],['共同群聊','产品研发群、项目协作群']]" :key="key" class="group-row" @click="key === '共同群聊' ? navigate('/pages/chat-groups?mode=list') : toast(value)"><view class="tile"><DesignIcon name="user" :color="blue" /></view><view class="row-content"><text class="title">{{ key }}</text><text class="hint">{{ value }}</text></view><DesignIcon name="chevron" color="#8a9bb2" /></button>
+        <text class="profile-title title">个人资料</text>
+        
+        <button v-for="[key,value] in [['地区','中国 · 上海'],['个人签名','把复杂的问题变简单'],['共同群聊','产品研发群、项目协作群']]" :key="key" class="group-row" @click="key === '共同群聊' ? navigate('/pages/chat-groups?mode=list') : toast(authenticated ? '暂无资料' : value)"><view class="tile"><DesignIcon name="user" :color="blue" /></view><view class="row-content"><text class="title">{{ key }}</text><text class="hint">{{ authenticated ? "暂无资料" : value }}</text></view><DesignIcon name="chevron" color="#8a9bb2" /></button>
         <view class="profile-actions"><button class="primary" @click="navigate('/pages/chat-single?contact='+encodeURIComponent(contact))">发消息</button><button class="primary soft" @click="startAvCall">音视频通话</button></view>
       </template>
       <template v-else-if="mode === 'application'">
