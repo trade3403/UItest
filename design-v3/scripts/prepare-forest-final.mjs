@@ -99,3 +99,107 @@ for (const [file,cls] of [['chat-home.vue','chat-list'],['chat-contacts.vue','gr
 </style>\n`
   writeFileSync(f,v)
 }
+
+
+/* Directory: a vertical shortcut card followed by grouped real contacts.
+   Keep the normal overflow view (round 34/35 Android compatibility fix). */
+s=readFileSync(path,'utf8')
+replace('onLoad(options => {',`const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ#'.split('')
+const initialLetters = 'ABCDEFGHJKLMNOPQRSTWXYZ'
+const initialBounds = '阿八擦搭蛾发噶哈击喀拉妈拿哦啪期然撒塌挖昔压匝'.split('')
+let pinyinCollator: Intl.Collator | null = null
+try {
+  const candidate = new Intl.Collator('zh-Hans-CN-u-co-pinyin')
+  if (initialBounds.every((value,i) => i === 0 || candidate.compare(initialBounds[i-1], value) < 0)) pinyinCollator = candidate
+} catch {}
+function contactInitial(name: string) {
+  const first = Array.from(name.trim().normalize('NFKD'))[0] || ''
+  if (/^[a-z]$/i.test(first)) return first.toUpperCase()
+  const surname: Record<string,string> = {'曾':'Z','单':'S','解':'X','仇':'Q','区':'O','查':'Z','翟':'Z','乐':'Y'}
+  if (surname[first]) return surname[first]
+  if (!pinyinCollator || !/[\u3400-\u9fff]/.test(first)) return '#'
+  for (let i=initialBounds.length-1;i>=0;i--) {
+    if (pinyinCollator.compare(first, initialBounds[i]) >= 0) return initialLetters[i]
+  }
+  return 'A'
+}
+const contactGroups = computed(() => {
+  const buckets: Record<string,Row[]> = {}
+  for (const item of shownRows.value.filter(row => row[2] === 'profile')) {
+    const letter = contactInitial(item[0])
+    ;(buckets[letter] ||= []).push(item)
+  }
+  return alphabet.filter(letter => buckets[letter]?.length).map(letter => ({
+    letter, items: buckets[letter].slice().sort((a,b) => pinyinCollator ? pinyinCollator.compare(a[0],b[0]) : a[0].localeCompare(b[0]))
+  }))
+})
+const indexTarget = ref({letter:'', sequence:0})
+function jumpToLetter(letter: string) {
+  if (!contactGroups.value.some(group => group.letter === letter)) return
+  indexTarget.value = {letter, sequence:indexTarget.value.sequence+1}
+}
+onLoad(options => {`)
+replace('<text v-if="mode === \'list\'" class="directory-label">联系人</text>', '')
+replace('<view v-else-if="mode !== \'add\'" class="group-section">', '<view v-if="mode !== \'list\' && mode !== \'add\'" class="group-section">')
+replace('<view v-if="mode === \'list\'" class="directory-shortcuts">', '<view v-if="mode === \'list\' && !query.trim()" class="directory-shortcuts">')
+replace('<text>{{ item[0] }}</text>\n          </button>\n        </view>', '<text>{{ item[0] }}</text><DesignIcon name="chevron" color="#586a61" />\n          </button>\n        </view>')
+const oldRowStart='<button v-if="mode !== \'requests\' || !authenticated" v-for="(item,i) in (mode === \'list\' ? shownRows.filter(row => ![\'requests\', \'groups\', \'tags\'].includes(row[2] || \'\')).slice().sort((a,b) => a[0].localeCompare(b[0], \'zh-Hans-CN-u-co-pinyin\')) : mode === \'add\' ? shownRows.filter(row => row[2] !== \'id\') : shownRows)"'
+replace(oldRowStart,`<template v-if="mode === 'list'">
+          <view v-for="group in contactGroups" :key="group.letter" :id="'gc-contact-group-'+(group.letter === '#' ? 'other' : group.letter)" class="forest-letter-group">
+            <text class="forest-letter-heading">{{ group.letter }}</text>
+            <view class="forest-letter-card">
+              <button v-for="(item,i) in group.items" :key="item[0]" class="group-row forest-contact-row" @click="activate(item)">
+                <ChatAvatar :label="item[0][0]" :color="colors[i % colors.length]" :size="40" />
+                <view class="row-content"><text class="title">{{ item[0] }}</text></view>
+              </button>
+            </view>
+          </view>
+          <view v-if="!contactGroups.length" class="forest-contacts-empty">{{ loading ? '加载中…' : query.trim() ? '暂无匹配联系人' : '暂无联系人' }}</view>
+        </template>
+        <button v-if="mode !== 'list' && (mode !== 'requests' || !authenticated)" v-for="(item,i) in (mode === 'add' ? shownRows.filter(row => row[2] !== 'id') : shownRows)"`)
+replace("!shownRows.length && mode !== 'requests'", "!shownRows.length && mode !== 'requests' && mode !== 'list'")
+const opening='<view class="group-body gc-native-overflow" :class="\'contacts-\' + mode">'
+replace(opening,'<view class="forest-directory-pane" :scrollTarget="indexTarget" :change:scrollTarget="directoryScroll.jump">'+opening)
+replace('    <view v-if="mode === \'list\'" class="group-tabs">',`      <view v-if="mode === 'list'" class="forest-alphabet" aria-label="联系人字母索引">
+        <button v-for="letter in alphabet" :key="letter" :id="'gc-contact-index-'+(letter === '#' ? 'other' : letter)" :disabled="!contactGroups.some(group => group.letter === letter)" @click="jumpToLetter(letter)">{{ letter }}</button>
+      </view>
+    </view>
+    <view v-if="mode === 'list'" class="group-tabs">`)
+s += `
+<script module="directoryScroll" lang="renderjs">
+export default {
+  methods: {
+    jump(value) {
+      if (!value || !value.letter) return
+      const group = document.getElementById('gc-contact-group-'+(value.letter === '#' ? 'other' : value.letter))
+      if (!group) return
+      const container = group.closest('.gc-native-overflow')
+      if (!container) return
+      container.scrollTop += group.getBoundingClientRect().top - container.getBoundingClientRect().top
+    }
+  }
+}
+</script>
+<style scoped>
+.forest-directory-pane {flex:1;min-height:0;display:flex;flex-direction:column;position:relative;overflow:hidden;}
+.forest-directory-pane .contacts-list {padding:12px 32px 16px 16px;box-sizing:border-box;}
+.contacts-list .directory-shortcuts {display:flex;flex-direction:column;gap:0;border-radius:12px;overflow:hidden;background:#fff;margin:12px 0 14px;}
+.contacts-list .directory-shortcuts button {display:flex;flex-direction:row;justify-content:flex-start;align-items:center;gap:12px;min-height:52px;padding:8px 12px;background:white;border-radius:0;border-bottom:1px solid #edf0ea;font-size:16px;color:#20352f;text-align:left;}
+.contacts-list .directory-shortcuts button:last-child {border-bottom:0;}
+.contacts-list .directory-shortcuts button > text {flex:1;min-width:0;font-weight:500;}
+.contacts-list .directory-shortcuts button > .design-icon:first-child {width:30px;height:30px;background:#e3eee7;border-radius:8px;padding:5px;box-sizing:border-box;}
+.forest-letter-group {margin:0 0 10px;scroll-margin-top:0;}
+.forest-letter-heading {display:block;font-size:13px;line-height:22px;color:#586a61;font-weight:600;padding:0 12px;}
+.forest-letter-card {background:#fff;border-radius:12px;overflow:hidden;}
+.contacts-list .forest-contact-row {min-height:56px;gap:12px;margin:0;border-radius:0;padding:8px 12px;border-bottom:1px solid #edf0ea;}
+.contacts-list .forest-contact-row:last-child {border-bottom:0;}
+.contacts-list .forest-contact-row .row-content {transform:none;}
+.contacts-list .forest-contact-row .title {font-size:16px;line-height:22px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#20352f;}
+.forest-contacts-empty {text-align:center;padding:32px 8px;color:#586a61;font-size:14px;}
+.forest-alphabet {position:absolute;right:3px;top:8px;bottom:8px;width:26px;display:flex;flex-direction:column;justify-content:center;align-items:center;z-index:2;}
+.forest-alphabet button {display:flex;align-items:center;justify-content:center;flex:1;min-height:0;max-height:22px;width:26px;line-height:1;font-size:11px;font-weight:600;color:#275b4d;background:transparent;border:0;}
+.forest-alphabet button[disabled] {color:#a1aaa1;opacity:1;}
+@media(max-width:359px){.forest-directory-pane .contacts-list {padding-left:12px;padding-right:30px;} .forest-alphabet{width:24px;right:2px;} .forest-alphabet button{width:24px;}}
+</style>
+`
+writeFileSync(path,s)
