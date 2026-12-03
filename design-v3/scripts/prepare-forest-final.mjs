@@ -420,3 +420,11 @@ export default {methods:{jump(target){if(!target)return;const row=document.getEl
 </style>
 `
 writeFileSync(baselinePath,baseline)
+
+// Round 47: native image sizing must use uni-app mode, not CSS object-fit alone.
+toolReplace('<image src="/static/chat/mountain-preview.webp" mode="scaleToFill" />','<image src="/static/chat/mountain-preview.webp" mode="aspectFit" />')
+toolsPage += '\n<style scoped>\n.tools.dark .image-frame {min-height:0;gap:12px;}\n.tools.dark .image-frame :is(image,uni-image) {width:100%;height:clamp(160px,60dvh,590px);}\n.tools.dark .image-actions button {background:#263e35;}\n</style>\n'
+writeFileSync(toolsPath,toolsPage)
+// Avoid showing sample announcement text in a live group settings screen.
+groupReplace("item.title === '群聊名称' ? group.name : item.title === '消息免打扰' && muted ? '已开启' : item.note","item.title === '群聊名称' ? group.name : item.title === '群公告' && socialConfigured ? '公告接口尚未接入' : item.title === '消息免打扰' && muted ? '已开启' : item.note")
+writeFileSync(groupPath,groupPage)
