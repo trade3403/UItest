@@ -527,3 +527,78 @@ fourthPatch('moments.vue',[
   if(!source.includes('class="cover-action"'))throw Error('Moments publish entry missing')
   writeFileSync(file,source+'\n<style scoped>\n.moments-page .cover-action {position:absolute;top:12px;left:auto!important;right:16px!important;width:44px;height:44px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;background:white;color:#275b4d;border-radius:12px;}\n</style>\n')
 }
+
+// Round 51: native safe areas, call demo states and profile surfaces.
+// Read the final current source, retaining every earlier patch.
+{
+  const file=join(fourthDir,'app-sections.vue')
+  let source=readFileSync(file,'utf8')
+  const safe='screen !== 45 && screen !== 53 && ![51, 52, 54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73].includes(screen)'
+  if(source.split(safe).length!==3)throw Error('fifth batch safe area anchor mismatch')
+  source=source.replaceAll(safe,'screen < 69')
+  const edits=[
+    ["const blue = '#1975fa'","const blue = '#275b4d'"],
+    ["const ink = '#15253e'","const ink = '#20352f'"],
+    ["const muted = '#8195ad'","const muted = '#586a61'"],
+    ["['消息', 'smile', 8]","['消息', 'chat', 8]"],
+    ["['朋友圈', 'camera', 40]","['发现', 'discover', 40]"],
+    ['<view class="call-controls">','<view class="call-controls">\n        <text v-if="screen !== 51" class="demo-label">通话界面演示 · 非实际通话</text>'],
+  ]
+  for(const [before,after] of edits){
+    if(source.split(before).length!==2)throw Error('fifth batch anchor mismatch: '+before)
+    source=source.replace(before,()=>after)
+  }
+  source=source.replaceAll('color="#6a9cd7"','color="#487b68"')
+  source += `
+<style scoped>
+.section.screen-45,.section.screen-52,.section.screen-53,.section.screen-54,.section.screen-55 {
+  --ink:#20352f;--muted:#586a61;--blue:#275b4d;--pale:#e3eee7;--accent:#275b4d;--paper:#fff;--line:#dce2da;--surface:#f4f4ee;--toolbar:#fdfdfa;--nav:#fdfdfa;
+  background:#f4f4ee;color:#20352f;
+}
+.section.screen-45 .body,.section.screen-53 .body,.section.screen-52 .body,.section.screen-54 .body,.section.screen-55 .body {
+  min-height:0;overflow-y:auto;overflow-x:hidden;outline:none!important;-webkit-tap-highlight-color:transparent;scrollbar-width:none;overscroll-behavior-y:contain;
+}
+.section.screen-45 .body::-webkit-scrollbar,.section.screen-53 .body::-webkit-scrollbar {display:none;}
+.section.screen-45 .account-live,.section.screen-52 .account-live {padding:12px 16px;}
+.section.screen-45 .filters,.section.screen-52 .filters {display:flex;gap:6px;margin:8px 0;}
+.section.screen-45 .filters button,.section.screen-52 .filters button {min-height:44px;min-width:44px;padding:0 10px;color:#586a61;border-radius:9px;font-size:13px;}
+.section.screen-45 .filters .active,.section.screen-52 .filters .active {background:#275b4d;color:white;}
+.section.screen-45 .call-history-search,.section.screen-52 .call-history-search {min-height:44px;font-size:14px;}
+.section.screen-52 .top,.section.screen-54 .top,.section.screen-55 .top {height:56px;min-height:56px;background:#fdfdfa;padding:0 12px;gap:8px;}
+.section.screen-52 .top > :is(text,uni-text),.section.screen-54 .top > :is(text,uni-text),.section.screen-55 .top > :is(text,uni-text) {transform:none;font-size:17px;font-weight:600;}
+.section.screen-52 .top .icon-button,.section.screen-54 .top .icon-button,.section.screen-55 .top .icon-button {width:44px;height:44px;transform:none;}
+.section.screen-53 .profile-body {padding:0 16px 12px;}
+.section.screen-53 .profile-header {padding:16px;margin:0 -16px 12px;background:#fff;}
+.section.screen-53 .profile-top {gap:12px;}
+.section.screen-53 .profile-top .row-text {min-width:0;overflow-wrap:anywhere;}
+.section.screen-53 .profile-top .row-text > :first-child {font-size:16px;line-height:23px;}
+.section.screen-53 .profile-stats {margin-top:16px;}
+.section.screen-53 .profile-body .list-row {min-height:62px;margin-bottom:8px;border-radius:12px;background:#fff;}
+.section.screen-53 .badge,.section.screen-53 .icon-tile {background:#e3eee7;color:#275b4d;}
+.section.screen-53 .nav,.section.screen-45 .nav {background:#fdfdfa;border-top:1px solid #dce2da;flex-shrink:0;}
+.section.screen-53 .nav button,.section.screen-45 .nav button {height:56px;color:#586a61;font-size:12px;}
+.section.screen-53 .nav .current,.section.screen-45 .nav .current {color:#275b4d;font-weight:600;}
+.section.screen-55 .qr-card {height:auto;min-height:0;padding:24px 12px;gap:12px;}
+.section.screen-55 .qr-card .qr-hint {margin-top:12px;}
+.section.screen-55 .qr-body .secondary {margin-top:16px;min-height:48px;color:#275b4d;background:#e3eee7;}
+.section.call:not(.screen-51) {background:#132c25;--toolbar:#fdfdfa;--nav:#fdfdfa;--muted:#d1e4da;color:#fff;}
+.section.call:not(.screen-51) .top {background:#132c25;color:#fff;}
+.section.call:not(.screen-51) .voice-frame {background:none;flex:1;min-height:0;height:auto;}
+.section.call:not(.screen-51) .voice-ring {background:#31574a;width:144px;height:144px;margin:36px 0 24px;}
+.section.call:not(.screen-51) .video-frame {background:#25473b;flex:1;min-height:0;height:auto;margin-top:12px;margin-bottom:16px;}
+.section.call:not(.screen-51) .video-avatar {background:#487b68;width:144px;height:144px;margin:32px 0 20px;}
+.section.call:not(.screen-51) .self-view {background:#487b68;}
+.section.call:not(.screen-51) .call-actions button > :is(view,uni-view) {background:#31574a;}
+.section.call:not(.screen-51) .call-actions button .enabled {background:#487b68;}
+.section.call:not(.screen-51) .call-actions button,.section.call:not(.screen-51) .muted {color:#d1e4da;}
+.section.call:not(.screen-51) .call-controls {flex-shrink:0;margin:12px 0 8px;padding-top:0;}
+.section .demo-label {font-size:12px;line-height:18px;color:#d1e4da;margin-bottom:10px;}
+.section.screen-51 .call-controls .muted,.section.screen-51 .call-actions button {color:#586a61;}
+.section.screen-51 .call-actions button > :is(view,uni-view) {background:#275b4d;}
+.section.screen-51 .call-grid {margin-top:12px;gap:8px;}
+.section.screen-51 .caller {height:clamp(82px,14vh,126px);}
+@media(max-width:359px){.section.screen-53 .nav button,.section.screen-45 .nav button{font-size:11px}.section.screen-53 .profile-body{padding-inline:12px}.section.call:not(.screen-51) .voice-ring,.section.call:not(.screen-51) .video-avatar{margin-top:20px;width:128px;height:128px}}
+</style>
+`
+  writeFileSync(file,source)
+}
