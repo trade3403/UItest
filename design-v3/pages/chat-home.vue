@@ -68,13 +68,13 @@ async function refreshHome() {
         id: 'u:' + row.peer, target: row.peer, group: false,
         initial: row.peer[0], title: row.peer, preview: row.last_message.body,
         time: new Date(row.last_message.created_at_ms).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }),
-        unread: row.unread_count, color: '#e79b9d', updatedAt: row.last_message.created_at_ms,
+        unread: row.unread_count, color: '#487b68', updatedAt: row.last_message.created_at_ms,
       })),
       ...groups.map(row => ({
         id: 'g:' + row.id, target: row.id, group: true,
         initial: row.name[0], title: row.name,
         preview: '群主：' + row.owner,
-        time: '', unread: row.unread_count, color: '#589cdd', updatedAt: 0,
+        time: '', unread: row.unread_count, color: '#275b4d', updatedAt: 0,
       })),
     ].sort((a, b) => b.updatedAt - a.updatedAt)
   } catch (error) { loadError.value = socialErrorText(error); uni.showToast({ title: loadError.value, icon: 'none' }) }
@@ -233,7 +233,7 @@ function chatLabel(chat: (typeof conversations.value)[number]) {
     <PhoneStatus />
     <view class="toolbar">
       <view class="brand">
-        <text class="brand-title">GlobalChat</text><text v-if="totalUnread" class="brand-count">({{ totalUnread }})</text>
+        <text class="brand-title">{{ copy.chats }}</text><text v-if="totalUnread" class="brand-count">({{ totalUnread }})</text>
       </view>
       <view class="toolbar-actions">
         <button role="button" class="tool-button search-button" :aria-label="copy.search" @click="openSearch">
@@ -267,7 +267,7 @@ function chatLabel(chat: (typeof conversations.value)[number]) {
 
             </view>
           </button>
-          <view v-if="loggedIn && !loading && !loadError && !realQuery.length" class="empty">暂无真实会话，先添加好友或创建群聊</view>
+          <view v-if="loggedIn && !loading && !loadError && !realQuery.length" class="empty forest-empty"><view class="empty-symbol"><DesignIcon name="chat" :color="colors.blue" /></view><text class="empty-heading">{{ locale === 'zh-CN' ? '暂无消息' : 'No messages yet' }}</text><text>{{ locale === 'zh-CN' ? '添加好友，开启新的聊天' : 'Add a friend to start chatting' }}</text><button class="empty-primary" @click="openShortcut('newChat')">{{ copy.newChat }}</button><button class="inline-button" @click="openShortcut('groups')">{{ copy.groups }}</button></view>
         </template>
         <template v-else>
         <button role="button" v-for="chat in conversations" :key="chat.id" class="chat-row" :class="{ pinned: 'pinned' in chat }" :aria-label="chatLabel(chat)" @click="openConversation(chat.id, chat.title)">
@@ -337,3 +337,9 @@ function chatLabel(chat: (typeof conversations.value)[number]) {
 </template>
 
 <style src="./chat-home.scss" lang="scss"></style>
+<style scoped>
+.forest-empty {display:flex;flex-direction:column;align-items:center;gap:12px;}
+.empty-symbol {width:52px;height:52px;border-radius:26px;background:var(--tile);display:grid;place-items:center;}
+.empty-heading {font-size:18px;line-height:26px;font-weight:600;color:var(--heading);}
+.chat-home .empty-primary {min-height:44px;width:100%;max-width:240px;justify-content:center;background:var(--blue);color:white;border-radius:12px;font-size:14px;}
+</style>
