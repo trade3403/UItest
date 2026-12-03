@@ -69,3 +69,13 @@
   @media(min-width:641px){ --home-gutter:24px; --home-gap:16px; .bottom-nav{padding-inline:64px;} .toolbar{padding-right:24px;} }
   @media(prefers-reduced-motion:reduce){ button { transition:none; } }
 }
+
+/* Forest application visual baseline, light theme only. */
+.chat-home:not(.dark) { background:#f4f4ee; --home-title:20px; --home-name:16px; --home-row:72px; }
+.chat-home:not(.dark) .toolbar { background:#fff; }
+.chat-home:not(.dark) .chat-row { width:calc(100% - 2 * var(--home-gutter)); margin:8px var(--home-gutter) 0; padding:12px; border-radius:12px; background:#fff; }
+.chat-home:not(.dark) .chat-row.pinned { background:#e3eee7; }
+.chat-home:not(.dark) .chat-row::before { display:none; }
+.chat-home:not(.dark) .empty { margin:16px var(--home-gutter); padding:24px 16px; background:#fff; border-radius:12px; }
+.chat-home:not(.dark) .bottom-nav { background:#fff; }
+@media(max-width:359px){ .chat-home:not(.dark) { --home-gutter:12px; --home-gap:8px; --home-title:18px; } }
