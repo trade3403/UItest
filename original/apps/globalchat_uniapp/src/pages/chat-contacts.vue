@@ -20,7 +20,7 @@ const rows: Partial<Record<Mode,Row[]>> = {
   settings:[['设置备注','张婷','remark','user'],['添加标签','同事、设计组','tag','bookmark'],['消息免打扰','未开启','mute','bell'],['设为星标联系人','重要联系人','star','smile'],['加入黑名单','将无法收到对方消息','block','verified']],
   blocked:[['Alice Chen','已屏蔽 · 3 天前'],['测试账号 2026','已屏蔽 · 11 月 18 日']],
 }
-const colors = ['#589cdd','#65b09b','#efa893','#8c97c8','#589cdd','#65b09b']
+const colors = ['#275b4d','#487b68','#668a79','#376b59']
 const mode = ref<Mode>('list')
 const contact = ref('张婷')
 const query = ref('')
@@ -32,7 +32,7 @@ const label = ref('')
 const muted = ref(false)
 const starred = ref(false)
 const blocked = ref<string[]>([])
-const blue = '#247dfa'
+const blue = '#275b4d'
 const authenticated = ref(!!currentAccount())
 const onlineFriends = ref<SocialFriend[]>([])
 const incoming = ref<FriendRequest[]>([])
@@ -207,15 +207,15 @@ function note(row: Row) {
     </view>
     <scroll-view class="group-body" :class="'contacts-' + mode" scroll-y>
       <template v-if="mode === 'profile'">
-        <view class="contact-card">
-          <ChatAvatar :label="contact[0]" color="#e99b9d" :size="86" />
+        <view class="contact-card forest-profile-card">
+          <ChatAvatar :label="contact[0]" color="#275b4d" :size="56" />
           <view class="contact-identity"><text>{{ contact }}</text><text class="hint">GlobalChat ID：{{ authenticated ? contact : contact === '张婷' ? 'ting_zhang' : contact }}</text><text v-if="!authenticated" class="contact-chip">同事 · 设计组</text></view>
           <button aria-label="好友设置" @click="go('settings')"><DesignIcon name="more" color="#243955" /></button>
         </view>
         <text class="profile-title title">个人资料</text>
         
         <button v-for="[key,value] in [['地区','中国 · 上海'],['个人签名','把复杂的问题变简单'],['共同群聊','产品研发群、项目协作群']]" :key="key" class="group-row" @click="key === '共同群聊' ? navigate('/pages/chat-groups?mode=list') : toast(authenticated ? '暂无资料' : value)"><view class="tile"><DesignIcon name="user" :color="blue" /></view><view class="row-content"><text class="title">{{ key }}</text><text class="hint">{{ authenticated ? "暂无资料" : value }}</text></view><DesignIcon name="chevron" color="#8a9bb2" /></button>
-        <view class="profile-actions"><button class="primary" @click="navigate('/pages/chat-single?contact='+encodeURIComponent(contact))">发消息</button><button class="primary soft" @click="startAvCall">音视频通话</button></view>
+        <view class="profile-actions forest-profile-actions"><button class="primary" @click="navigate('/pages/chat-single?contact='+encodeURIComponent(contact))">发消息</button><button class="primary soft" @click="startAvCall">音视频通话</button></view>
       </template>
       <template v-else-if="mode === 'application'">
         <view class="group-section"><view><text class="title">详细资料</text><text class="hint">{{ socialConfigured ? '申请将发往真实服务端' : '请先配置真实 Rust 服务端' }}</text></view></view>
@@ -230,11 +230,10 @@ function note(row: Row) {
         <view v-if="mode === 'list' || searching" class="search-field"><DesignIcon name="search" color="#8a9bb2" /><input v-model="query" :focus="searching" placeholder="搜索姓名、备注或 GlobalChat ID" placeholder-style="color:#8a9bb2" /></view>
         <view class="group-section"><view><text class="title">{{ mode === 'list' ? '常用联系人' : mode === 'settings' ? '偏好与安全控制' : '最近' }}</text><text class="hint">{{ mode === 'list' ? '按最近互动排序' : mode === 'settings' ? '开关与参数均为设计预览' : (socialConfigured ? (mode === 'blocked' ? '黑名单功能待服务器升级' : '真实账号数据') : '本地模拟列表') }}</text></view><button v-if="mode === 'requests' || mode === 'add' || mode === 'blocked'" @click="filtered = !filtered">{{ filtered ? '恢复排序' : '筛选' }}</button></view>
         <template v-if="mode === 'requests' && authenticated">
-          <view v-for="request in incoming" :key="request.id" class="group-row">
-            <ChatAvatar :label="request.username[0]" color="#589cdd" :size="42" />
+          <view v-for="request in incoming" :key="request.id" class="group-row request-card">
+            <ChatAvatar :label="request.username[0]" color="#275b4d" :size="42" />
             <view class="row-content"><text class="title">{{ request.username }}</text><text class="hint">{{ request.message || '请求添加好友' }}</text></view>
-            <button class="friend-review" :disabled="loading" @click="answerRequest(request,'accept')">同意</button>
-            <button class="friend-review secondary" :disabled="loading" @click="answerRequest(request,'reject')">拒绝</button>
+            <view class="request-actions"><button class="friend-review secondary" :disabled="loading" @click="answerRequest(request,'reject')">拒绝</button><button class="friend-review" :disabled="loading" @click="answerRequest(request,'accept')">同意</button></view>
           </view>
           <view v-for="request in outgoing" :key="request.id" class="group-row">
             <ChatAvatar :label="request.username[0]" color="#65b09b" :size="42" />
@@ -249,7 +248,7 @@ function note(row: Row) {
         <text v-if="!shownRows.length && !(mode === 'requests' && authenticated) || mode === 'requests' && authenticated && !incoming.length && !outgoing.length" class="hint">暂无匹配结果</text>
       </template>
     </scroll-view>
-    <view v-if="mode === 'list'" class="group-tabs"><button v-for="(item,i) in (['smile','user','grid','phone','user'] as const)" :key="i" :class="{ current:i===1 }" @click="i !== 1 && uniTab(i)"><DesignIcon :name="item" :color="i===1 ? blue : '#8a9bb2'" /><text>{{ ['消息','通讯录','朋友圈','通话','我'][i] }}</text></button></view>
+    <view v-if="mode === 'list'" class="group-tabs"><button v-for="(item,i) in (['smile','user','grid','phone','user'] as const)" :key="i" :class="{ current:i===1 }" @click="i !== 1 && uniTab(i)"><DesignIcon :name="item" :color="i===1 ? blue : '#8a9bb2'" /><text>{{ ['消息','通讯录','发现','通话','我'][i] }}</text></button></view>
     <PhoneStatus bottom />
   </view>
 </template>
@@ -264,15 +263,15 @@ export default { methods: { uniTab(index: number) { uni.reLaunch({url:'/pages/ch
 .contacts-list .group-section { margin-bottom: 12px; }
 .contacts-list .group-row { min-height: 65px; }
 .contacts-requests .group-section, .contacts-add .group-section, .contacts-blocked .group-section { margin-top: 12px; }
-.contacts-profile { background: linear-gradient(white 242px, #f5f8ff 242px); }
-.contact-card { display: flex; align-items: flex-start; gap: 22px; padding: 15px 12px 0; }
+.contacts-profile { background: #f4f4ee; }
+.contact-card { display: flex; align-items: flex-start; gap: 12px; padding: 16px 12px; background:white; border-radius:12px; align-items:center; }
 .contact-card button { margin-left: auto; }
-.contact-identity { flex: 1; min-width: 0; padding-top: 3px; font-size: 23px; font-weight: 700; }
+.contact-identity { flex: 1; min-width: 0; padding-top: 3px; font-size: 18px; font-weight: 600; }
 .contact-identity .hint { font-weight: 400; overflow-wrap: anywhere; }
-.contact-chip { display: inline-block; margin-top: 17px; border-radius: 22px; padding: 5px 18px; background: #e6f1ff; color: #247dfa; font-size: 11px; }
-.profile-title { margin: 50px 9px 18px; }
+.contact-chip { display: inline-block; margin-top: 17px; border-radius: 22px; padding: 5px 18px; background: #e3eee7; color: #275b4d; font-size: 11px; }
+.profile-title { margin: 20px 0 10px; }
 .contacts-profile .group-row { margin-bottom: 16px; }
-.profile-actions { display: grid; gap: 10px; margin: 74px 7px 0; }
+.profile-actions { display: grid; gap: 10px; margin: 20px 0 0; }
 .contacts-application .fields { padding-top: 8px; }
 .contacts-application .group-section > view { transform: translate(1px,-1px); }
 .contacts-application .group-section .hint { color: #95a4ba; }
