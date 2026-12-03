@@ -519,3 +519,11 @@ fourthPatch('moments.vue',[
 `
   writeFileSync(file,source)
 }
+
+// Round 50: use explicit fallback positioning for the Moments publish control.
+{
+  const file=join(fourthDir,'moments.vue')
+  const source=readFileSync(file,'utf8')
+  if(!source.includes('class="cover-action"'))throw Error('Moments publish entry missing')
+  writeFileSync(file,source+'\n<style scoped>\n.moments-page .cover-action {position:absolute;top:12px;left:auto!important;right:16px!important;width:44px;height:44px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;background:white;color:#275b4d;border-radius:12px;}\n</style>\n')
+}
