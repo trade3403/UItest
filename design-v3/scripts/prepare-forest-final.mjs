@@ -104,24 +104,43 @@ for (const [file,cls] of [['chat-home.vue','chat-list'],['chat-contacts.vue','gr
 /* Directory: a vertical shortcut card followed by grouped real contacts.
    Keep the normal overflow view (round 34/35 Android compatibility fix). */
 s=readFileSync(path,'utf8')
+// Generate a fixed Unicode-to-initial table in the Node build host, not in
+// Android's reduced JS engine. GB2312 level-one provides common initials;
+// ICU on the build host extends coverage to the remaining BMP Han characters.
+const buildLetters='ABCDEFGHJKLMNOPQRSTWXYZ'
+const buildBounds=[...'阿八擦搭蛾发噶哈击喀拉妈拿哦啪期然撒塌挖昔压匝']
+const buildCollator=new Intl.Collator('zh-Hans-CN-u-co-pinyin')
+if(!buildBounds.every((v,i)=>!i||buildCollator.compare(buildBounds[i-1],v)<0))throw Error('build host requires pinyin ICU')
+const initialTable=Array.from({length:0x9fff-0x3400+1},(_,i)=>{
+  const c=String.fromCharCode(i+0x3400)
+  for(let j=buildBounds.length-1;j>=0;j--)if(buildCollator.compare(c,buildBounds[j])>=0)return buildLetters[j]
+  return 'A'
+})
+const gbDecoder=new TextDecoder('gb18030',{fatal:true})
+const starts=[0xb0a1,0xb0c5,0xb2c1,0xb4ee,0xb6ea,0xb7a2,0xb8c1,0xb9fe,0xbbf7,0xbfa6,0xc0ad,0xc2e8,0xc4c3,0xc5b6,0xc5be,0xc6da,0xc8bb,0xc8f6,0xcbfa,0xcdda,0xcef4,0xd1b9,0xd4d1]
+for(let hi=0xb0;hi<=0xd7;hi++)for(let lo=0xa1;lo<=0xfe;lo++){
+  const code=hi*256+lo
+  if(code>0xd7f9)continue
+  const c=gbDecoder.decode(Uint8Array.of(hi,lo)).codePointAt(0)
+  let j=starts.length-1
+  while(j>0&&code<starts[j])j--
+  initialTable[c-0x3400]=buildLetters[j]
+}
+for(const [name,letter] of Object.entries({'安':'A','阿':'A','白':'B','陈':'C','李':'L','刘':'L','王':'W','张':'Z','赵':'Z'})){
+  if(initialTable[name.charCodeAt(0)-0x3400]!==letter)throw Error('pinyin table verification failed: '+name)
+}
 replace('onLoad(options => {',`const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ#'.split('')
-const initialLetters = 'ABCDEFGHJKLMNOPQRSTWXYZ'
-const initialBounds = '阿八擦搭蛾发噶哈击喀拉妈拿哦啪期然撒塌挖昔压匝'.split('')
-let pinyinCollator: Intl.Collator | null = null
-try {
-  const candidate = new Intl.Collator('zh-Hans-CN-u-co-pinyin')
-  if (initialBounds.every((value,i) => i === 0 || candidate.compare(initialBounds[i-1], value) < 0)) pinyinCollator = candidate
-} catch {}
+const initialTable = '${initialTable.join('')}'
+const surnameInitials: Record<string,string> = {'曾':'Z','单':'S','解':'X','仇':'Q','区':'O','查':'Z','翟':'Z','乐':'Y'}
 function contactInitial(name: string) {
   const first = Array.from(name.trim().normalize('NFKD'))[0] || ''
   if (/^[a-z]$/i.test(first)) return first.toUpperCase()
-  const surname: Record<string,string> = {'曾':'Z','单':'S','解':'X','仇':'Q','区':'O','查':'Z','翟':'Z','乐':'Y'}
-  if (surname[first]) return surname[first]
-  if (!pinyinCollator || !/[\u3400-\u9fff]/.test(first)) return '#'
-  for (let i=initialBounds.length-1;i>=0;i--) {
-    if (pinyinCollator.compare(first, initialBounds[i]) >= 0) return initialLetters[i]
-  }
-  return 'A'
+  if (surnameInitials[first]) return surnameInitials[first]
+  const code = first.codePointAt(0) || 0
+  return code >= 0x3400 && code <= 0x9fff ? initialTable[code-0x3400] || '#' : '#'
+}
+function contactSortKey(name:string) {
+  return Array.from(name.trim()).map(c=>contactInitial(c)).join('')
 }
 const contactGroups = computed(() => {
   const buckets: Record<string,Row[]> = {}
@@ -130,7 +149,7 @@ const contactGroups = computed(() => {
     ;(buckets[letter] ||= []).push(item)
   }
   return alphabet.filter(letter => buckets[letter]?.length).map(letter => ({
-    letter, items: buckets[letter].slice().sort((a,b) => pinyinCollator ? pinyinCollator.compare(a[0],b[0]) : a[0].localeCompare(b[0]))
+    letter, items: buckets[letter].slice().sort((a,b) => contactSortKey(a[0]).localeCompare(contactSortKey(b[0])) || a[0].localeCompare(b[0]))
   }))
 })
 const indexTarget = ref({letter:'', sequence:0})
@@ -182,7 +201,7 @@ export default {
 </script>
 <style scoped>
 .forest-directory-pane {flex:1;min-height:0;display:flex;flex-direction:column;position:relative;overflow:hidden;}
-.forest-directory-pane .contacts-list {padding:12px 32px 16px 16px;box-sizing:border-box;}
+.forest-directory-pane .contacts-list {padding:12px 34px 16px 16px !important;box-sizing:border-box;}
 .contacts-list .directory-shortcuts {display:flex;flex-direction:column;gap:0;border-radius:12px;overflow:hidden;background:#fff;margin:12px 0 14px;}
 .contacts-list .directory-shortcuts button {display:flex;flex-direction:row;justify-content:flex-start;align-items:center;gap:12px;min-height:52px;padding:8px 12px;background:white;border-radius:0;border-bottom:1px solid #edf0ea;font-size:16px;color:#20352f;text-align:left;}
 .contacts-list .directory-shortcuts button:last-child {border-bottom:0;}
@@ -191,7 +210,7 @@ export default {
 .forest-letter-group {margin:0 0 10px;scroll-margin-top:0;}
 .forest-letter-heading {display:block;font-size:13px;line-height:22px;color:#586a61;font-weight:600;padding:0 12px;}
 .forest-letter-card {background:#fff;border-radius:12px;overflow:hidden;}
-.contacts-list .forest-contact-row {min-height:56px;gap:12px;margin:0;border-radius:0;padding:8px 12px;border-bottom:1px solid #edf0ea;}
+.contacts-list .forest-contact-row {min-height:56px;gap:12px;margin:0 !important;border-radius:0 !important;padding:8px 12px;border-bottom:1px solid #edf0ea;}
 .contacts-list .forest-contact-row:last-child {border-bottom:0;}
 .contacts-list .forest-contact-row .row-content {transform:none;}
 .contacts-list .forest-contact-row .title {font-size:16px;line-height:22px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#20352f;}
@@ -199,7 +218,7 @@ export default {
 .forest-alphabet {position:absolute;right:3px;top:8px;bottom:8px;width:26px;display:flex;flex-direction:column;justify-content:center;align-items:center;z-index:2;}
 .forest-alphabet button {display:flex;align-items:center;justify-content:center;flex:1;min-height:0;max-height:22px;width:26px;line-height:1;font-size:11px;font-weight:600;color:#275b4d;background:transparent;border:0;}
 .forest-alphabet button[disabled] {color:#a1aaa1;opacity:1;}
-@media(max-width:359px){.forest-directory-pane .contacts-list {padding-left:12px;padding-right:30px;} .forest-alphabet{width:24px;right:2px;} .forest-alphabet button{width:24px;}}
+@media(max-width:359px){.forest-directory-pane .contacts-list {padding-left:12px !important;padding-right:32px !important;} .forest-alphabet{width:24px;right:2px;} .forest-alphabet button{width:24px;}}
 </style>
 `
 writeFileSync(path,s)
