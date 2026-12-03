@@ -4,6 +4,8 @@ const path=join(process.argv[2],'src/pages/chat-contacts.vue')
 let s=readFileSync(path,'utf8')
 function replace(a,b){if(!s.includes(a))throw Error('forest anchor missing: '+a);s=s.replace(a,()=>b)}
 replace("list:'通讯录主页'","list:'通讯录'")
+// Add-friend is an account lookup, not a recent-request list. Keep its form and shortcuts.
+replace('<view v-else class="group-section"><view><text class="title">{{ mode === \'settings\' ? \'偏好与安全控制\' : \'最近\' }}</text>', '<view v-else-if="mode !== \'add\'" class="group-section"><view><text class="title">{{ mode === \'settings\' ? \'偏好与安全控制\' : \'最近\' }}</text>')
 replace('<button aria-label="返回" @click="back">','<button v-if="mode !== \'list\'" aria-label="返回" @click="back">')
 replace("['requests', 'groups', 'tags'].includes(row[2] || '')","['requests', 'groups', 'tags'].includes(row[2] || '')")
 replace("mode === 'list' || mode === 'blocked' || searching","mode === 'list' || mode === 'blocked' || (searching && mode !== 'add')")
