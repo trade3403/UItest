@@ -328,3 +328,95 @@ for (const page of ['chat-tools.vue','chat-groups.vue']) {
   source=source.replace(pattern,'Object.prototype.hasOwnProperty.call(titles, options.mode)')
   writeFileSync(file,source)
 }
+
+// Round 46: unify group screens with the verified single-chat forest layout.
+const groupPath=join(process.argv[2],'src/pages/chat-groups.vue')
+let groupPage=readFileSync(groupPath,'utf8')
+function groupReplace(a,b){if(groupPage.split(a).length!==2)throw Error('group anchor mismatch: '+a);groupPage=groupPage.replace(a,()=>b)}
+groupReplace('<view class="groups group-redesign">','<view class="groups group-redesign">\n    <PhoneStatus />')
+groupReplace('  </view>\n</template>','    <PhoneStatus bottom />\n  </view>\n</template>')
+groupReplace('<scroll-view class="group-body" scroll-y :class="\'group-\' + mode">','<view class="group-body gc-native-overflow" :class="\'group-\' + mode">')
+groupReplace('</scroll-view>','</view>')
+groupReplace("const blue = '#247dfa'","const blue = '#275b4d'")
+groupPage=groupPage.replaceAll('#243955','#20352f').replaceAll('#8a9bb2','#586a61').replaceAll('#589cdd','#487b68')
+groupReplace("['smile','user','grid','phone','user']","['chat','user','discover','phone','user']")
+groupReplace("['消息','通讯录','朋友圈','通话','我']","['消息','通讯录','发现','通话','我']")
+groupReplace("current:i===0","current:i===1")
+groupReplace("i===0 ? blue","i===1 ? blue")
+groupReplace('<text v-if="i===0" class="unread">15</text>','')
+groupReplace('开关与参数均为设计预览','部分设置尚未接入服务端')
+groupReplace('<button v-else class="primary soft" @click="editNotice">{{ editing ? \'保存公告\' : \'编辑公告\' }}</button>','<button v-else class="primary soft" :disabled="socialConfigured" @click="editNotice">{{ socialConfigured ? \'公告编辑暂未开放\' : editing ? \'保存公告\' : \'编辑公告\' }}</button>')
+groupReplace('<button v-for="item in groupRows"','<view v-if="!groupRows.length" class="gc-group-empty"><text class="title">暂无群聊</text><text class="hint">创建群聊或申请加入群聊</text></view>\n        <button v-for="item in groupRows"')
+groupReplace('<button v-for="[member,note,color] in memberRows"','<view v-if="!memberRows.length" class="gc-group-empty"><text class="title">暂无群成员</text><text class="hint">选择已加入的真实群聊查看成员</text></view>\n        <button v-for="[member,note,color] in memberRows"')
+groupPage += `
+<style scoped>
+.group-redesign {--toolbar:#fdfdfa;--nav:#fdfdfa;overflow:hidden;min-height:0;}
+.group-redesign .group-header {flex:0 0 56px;align-items:center;padding:0 12px;gap:8px;}
+.group-redesign .group-header > :is(text,uni-text) {flex:1;min-width:0;transform:none;font-size:17px;line-height:24px;}
+.group-redesign .group-header button {flex:none;width:44px;height:44px;margin:0;transform:none;display:flex;align-items:center;justify-content:center;}
+.group-redesign .group-header .more,.group-redesign .group-header .search-action {margin:0;transform:none;}
+.group-redesign .group-body.gc-native-overflow {min-height:0;overflow-y:auto;overflow-x:hidden;outline:none!important;scrollbar-width:none;overscroll-behavior-y:contain;-webkit-tap-highlight-color:transparent;}
+.group-redesign .gc-native-overflow::-webkit-scrollbar {display:none;}
+.group-redesign .group-section {gap:8px;margin:12px 0 10px;align-items:center;}
+.group-redesign .group-section button {min-height:44px;color:#275b4d;font-size:13px;transform:none;}
+.group-redesign .row-content {transform:none;}
+.group-redesign .group-row .hint {margin-top:2px;}
+.group-redesign .group-create .hint {color:#586a61;}
+.group-redesign .group-body.group-create {background:#f4f4ee;}
+.group-redesign .fields {font-size:14px;color:#20352f;}
+.group-redesign .fields :deep(.uni-input-placeholder),.group-redesign .avatar-choice {color:#586a61;}
+.group-redesign .fixed-actions {padding:8px 16px 12px;flex:none;}
+.group-redesign .fixed-actions .primary {background:#275b4d;color:white;min-height:48px;}
+.group-redesign .fixed-actions .primary[disabled] {background:#e3eee7;color:#586a61;opacity:1;}
+.group-redesign .group-tabs {padding:0;background:#fdfdfa;border-top:1px solid #dce2da;flex-shrink:0;}
+.group-redesign .group-tabs button {gap:4px;height:56px;color:#586a61;font-size:12px;}
+.group-redesign .group-tabs .current {color:#275b4d;font-weight:600;}
+.group-redesign .group-tabs button > :is(text,uni-text) {transform:none;}
+.group-redesign .gc-group-empty {padding:22px 16px;background:white;border-radius:12px;text-align:center;margin:12px 0;}
+.group-redesign .gc-group-empty .title {font-size:15px;font-weight:600;}
+@media(max-width:359px){.group-redesign .group-tabs button{font-size:11px}.group-redesign .group-body{padding-inline:12px}}
+</style>
+`
+writeFileSync(groupPath,groupPage)
+
+const baselinePath=join(process.argv[2],'src/pages/chat-single-baseline.vue')
+let baseline=readFileSync(baselinePath,'utf8')
+function baselineReplace(a,b){if(baseline.split(a).length!==2)throw Error('group thread anchor mismatch: '+a);baseline=baseline.replace(a,()=>b)}
+baselineReplace('<scroll-view class="messages" scroll-y :show-scrollbar="false" :scroll-into-view="scrollTarget" :aria-label="socialConfigured ? \'真实聊天记录\' : \'模拟聊天记录\'">','<view class="messages gc-group-thread-scroll" :scrollTarget="scrollTarget" :change:scrollTarget="groupThreadScroll.jump" :aria-label="socialConfigured ? \'真实聊天记录\' : \'模拟聊天记录\'">')
+baselineReplace('</scroll-view>','</view>')
+baselineReplace("const blue = '#247DFA'","const blue = '#275b4d'")
+baselineReplace("const ink = '#243955'","const ink = '#20352f'")
+baselineReplace("const avatar = '#e79b9d'","const avatar = '#487b68'")
+baseline=baseline.replaceAll('#3796f6','#275b4d').replaceAll('#589cdd','#487b68').replaceAll('#247dfa','#275b4d').replaceAll('#8a9bb2','#586a61')
+baselineReplace("return Number.isFinite(d.getTime()) ? d.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }) : ''","return Number.isFinite(d.getTime()) ? String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0') : ''")
+baselineReplace('<text class="message-time">{{ shortTime(item.created_at_ms) }}</text>\n          </view>','<text class="message-time">{{ shortTime(item.created_at_ms) }}</text>\n          </view>\n          <ChatAvatar v-if="item.sender_id === currentAccount()" label="我" color="#275b4d" :size="36" />')
+baselineReplace('color="#487b68" :size="32" />','color="#487b68" :size="36" />')
+baseline += `
+<script module="groupThreadScroll" lang="renderjs">
+export default {methods:{jump(target){if(!target)return;const row=document.getElementById(target);if(!row)return;const box=row.closest('.gc-group-thread-scroll');if(box)box.scrollTop+=row.getBoundingClientRect().bottom-box.getBoundingClientRect().bottom}}}
+</script>
+<style scoped>
+.group-thread {--toolbar:#fdfdfa;--nav:#fdfdfa;background:#f4f4ee;color:#20352f;}
+.group-thread .gc-group-thread-scroll {overflow-y:auto;overflow-x:hidden;min-height:0;outline:none!important;scrollbar-width:none;overscroll-behavior-y:contain;}
+.group-thread .gc-group-thread-scroll::-webkit-scrollbar {display:none;}
+.group-thread .thread-header {flex-basis:58px;align-items:center;padding:0 7px;gap:2px;}
+.group-thread .identity {transform:none;}
+.group-thread .thread-header button,.group-thread .thread-header .back {width:44px;height:44px;margin:0;}
+.group-thread .name {overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:16px;}
+.group-thread .presence {font-size:12px;line-height:18px;color:#586a61;}
+.group-thread .date text {color:#586a61;background:transparent;font-size:12px;font-weight:400;}
+.group-thread .message-row,.group-thread .incoming + .outgoing {gap:8px;padding:0 16px;margin:0 0 12px;align-items:flex-start;}
+.group-thread .message-row .bubble {flex:0 1 auto;min-width:0;width:auto;max-width:min(calc(100% - 48px),278px);font-size:15px;line-height:23px;border-radius:12px;border:1px solid #dce2da;}
+.group-thread .message-row .first {border-top-left-radius:4px;}
+.group-thread .message-row .reply {border-top-right-radius:4px;border-color:#275b4d;}
+.group-thread .reply .message-time {color:#d2e8dd;}
+.group-thread .message-time {font-size:11px;line-height:16px;color:#586a61;font-weight:400;}
+.group-thread .composer,.group-thread .composer.expanded {flex:0 0 auto;align-items:center;padding:8px 12px;gap:6px;border-top:1px solid #dce2da;background:#fdfdfa;}
+.group-thread .composer button,.group-thread .composer button:last-child {min-width:44px;height:44px;}
+.group-thread .composer .send,.group-thread .composer .panel-send {background:#275b4d;color:white;border-radius:12px;min-height:44px;padding:0 10px;}
+.group-thread .input-shell {max-width:none;min-height:46px;background:#f6f7f2;border:1px solid #dce2da;border-radius:12px;}
+.group-thread .input-shell input {font-size:14px;color:#20352f;}
+@media(max-width:359px){.group-thread .thread-header button,.group-thread .thread-header .back{width:40px;min-width:40px}.group-thread .message-row{padding-inline:12px}.group-thread .composer{padding-inline:8px;gap:3px}}
+</style>
+`
+writeFileSync(baselinePath,baseline)
