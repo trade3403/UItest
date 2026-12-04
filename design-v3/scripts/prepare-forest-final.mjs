@@ -602,3 +602,73 @@ fourthPatch('moments.vue',[
 `
   writeFileSync(file,source)
 }
+
+// Round 54: center actual button labels, not just the button container.
+// Preserve row alignment (leading text / trailing icon), real actions and disabled states.
+{
+  const file=join(fourthDir,'app-sections.vue')
+  let source=readFileSync(file,'utf8')
+  const replaceOnce=(a,b)=>{if(source.split(a).length!==2)throw Error('section center anchor '+a);source=source.replace(a,()=>b)}
+  replaceOnce("{{ profileSaving ? '保存中…' : '保存到服务器' }}","<text class=\"gc-center-label\">{{ profileSaving ? '保存中…' : '保存到服务器' }}</text>")
+  replaceOnce("{{ meAccount ? '编辑个人资料' : '登录账号' }}","<text class=\"gc-center-label\">{{ meAccount ? '编辑个人资料' : '登录账号' }}</text>")
+  replaceOnce('>保存二维码</button>','><text class="gc-center-label">保存二维码</text></button>')
+  const filter=/>{{ label }}<\/button>/g
+  if(!filter.test(source))throw Error('filter label anchor missing')
+  source=source.replace(filter,'><text class="gc-center-label">{{ label }}</text></button>')
+  source += `
+<style scoped>
+.section button.primary,.section button.secondary,.section button.badge,.section .filters button,.section button.settings-logout,.section .state-actions button {
+  display:flex!important;flex-direction:row;align-items:center!important;justify-content:center!important;box-sizing:border-box;
+  padding-block:0!important;line-height:20px!important;text-align:center;
+}
+.section button.primary,.section button.secondary {min-height:48px;}
+.section .filters button,.section button.badge,.section button.settings-logout,.section .state-actions button {min-height:44px;}
+.section button .gc-center-label {display:block;flex:none;line-height:20px!important;margin:0!important;padding:0!important;transform:none!important;text-align:center;}
+.section .list-row,.section .settings-link,.section .choice,.section .edit-input {display:flex;align-items:center!important;box-sizing:border-box;}
+.section .list-row,.section .settings-link,.section .choice {padding-block:8px!important;}
+.section .list-row .row-text,.section .choice .row-text {display:flex;flex-direction:column;justify-content:center;gap:2px;transform:none!important;margin:0!important;}
+.section .row-text > :is(text,uni-text) {margin:0!important;transform:none!important;}
+.section .nav button,.section .profile-stats button,.section .call-actions button {display:flex!important;flex-direction:column;align-items:center!important;justify-content:center!important;box-sizing:border-box;padding-block:0!important;}
+.section .nav button {gap:4px!important;height:56px;}
+.section .nav button > :is(text,uni-text),.section .profile-stats button > :is(text,uni-text),.section .call-actions button > :is(text,uni-text) {margin:0!important;padding:0!important;transform:none!important;line-height:18px!important;text-align:center;}
+.section .call-actions button {gap:8px!important;}
+.section .call-actions button > :is(view,uni-view),.section .hangup button {display:flex!important;align-items:center!important;justify-content:center!important;padding:0!important;}
+</style>
+`
+  writeFileSync(file,source)
+}
+{
+  const file=join(fourthDir,'chat-groups.vue')
+  let source=readFileSync(file,'utf8')
+  for(const label of ['新建群聊','创建群聊','提交入群申请','发送真实群邀请','按群 ID 申请加入']){
+    const before='>'+label+'</button>'
+    if(source.split(before).length!==2)throw Error('group center anchor '+label)
+    source=source.replace(before,'><text class="gc-center-label">'+label+'</text></button>')
+  }
+  source += `
+<style scoped>
+.group-redesign button.primary,.group-redesign button.review-button,.group-redesign .group-section button {
+  display:flex!important;align-items:center!important;justify-content:center!important;box-sizing:border-box;
+  padding-block:0!important;line-height:20px!important;text-align:center;transform:none!important;
+}
+.group-redesign button.primary {min-height:48px;}
+.group-redesign button.review-button,.group-redesign .group-section button {min-height:44px;}
+.group-redesign button.review-button {background:#275b4d;color:white;}
+.group-redesign button.review-button.secondary {background:#e3eee7;color:#275b4d;}
+.group-redesign .group-body .group-row {display:flex;align-items:center!important;padding-block:8px!important;}
+.group-redesign .row-content {display:flex;flex-direction:column;justify-content:center;gap:2px;margin:0!important;transform:none!important;}
+.group-redesign .row-content > :is(text,uni-text),.group-redesign .avatar-choice > :is(text,uni-text) {margin:0!important;transform:none!important;}
+.group-redesign .avatar-choice {display:flex!important;align-items:center!important;justify-content:center;min-height:44px;padding-block:0!important;}
+.group-redesign button .gc-center-label {display:block;flex:none;line-height:20px!important;transform:none!important;padding:0!important;margin:0!important;}
+.group-redesign .group-invite + .fixed-actions .primary {padding-top:0!important;padding-bottom:0!important;}
+.group-redesign .group-tabs button {display:flex!important;flex-direction:column;align-items:center!important;justify-content:center!important;padding-block:0!important;gap:4px!important;}
+.group-redesign .group-tabs button > :is(text,uni-text) {transform:none!important;margin:0!important;line-height:18px!important;}
+</style>
+`
+  writeFileSync(file,source)
+}
+{
+  const file=join(fourthDir,'call-live.vue')
+  const source=readFileSync(file,'utf8')
+  writeFileSync(file,source+'\n<style scoped>\n.call-live .ctrl {display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0!important;gap:8px;line-height:18px;}\n.call-live .ctrl > :is(text,uni-text),.call-live .call-action > :is(text,uni-text) {display:block;line-height:18px;margin:0;padding:0;transform:none;text-align:center;}\n.call-live .call-action {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;}\n.call-live .accept,.call-live .end {display:flex;align-items:center;justify-content:center;padding:0;}\n</style>\n')
+}
