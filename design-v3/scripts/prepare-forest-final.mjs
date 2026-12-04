@@ -789,3 +789,37 @@ fourthPatch('moments.vue',[
 `
   writeFileSync(file,source)
 }
+
+
+ // Round 57: notification center only; preserve existing navigation and demo data.
+ {
+   const file=join(fourthDir,'app-sections.vue')
+   let source=readFileSync(file,'utf8')
+   const avatar='<ChatAvatar v-if="typeof row[2] === \'number\'" :label="row[0][0]" :color="colors[row[2]]" :size="43" />'
+   if(source.split(avatar).length!==2)throw Error('screen 65 notification avatar anchor mismatch')
+   source=source.replace(avatar,()=>'<view v-if="screen === 65" class="icon-tile gc-notice-icon"><DesignIcon :name="row[0] === \'新的好友申请\' ? \'user\' : row[0] === \'群组邀请\' ? \'group\' : row[0] === \'安全提醒\' ? \'shield\' : \'bell\'" color="#275b4d" /></view>\n        <ChatAvatar v-else-if="typeof row[2] === \'number\'" :label="row[0][0]" :color="colors[row[2]]" :size="43" />')
+   source += `
+<style scoped>
+.section.screen-65 {--ink:#20352f;--muted:#586a61;--blue:#275b4d;--accent:#275b4d;--pale:#e3eee7;--toolbar:#fdfdfa;--line:#dce2da;--nav:#fdfdfa;background:#f4f4ee;color:#20352f;font-size:14px;}
+.section.screen-65 .top {background:#fdfdfa;color:#20352f;border-bottom:1px solid #dce2da;font-size:17px;font-weight:600;}
+.section.screen-65 .top > :is(text,uni-text) {font-weight:600;line-height:25px;}
+.section.screen-65 .top .icon-button {min-width:44px;min-height:44px;}
+.section.screen-65 .list-body {padding:12px 16px 16px!important;box-sizing:border-box;}
+.section.screen-65 .section-label {display:flex;align-items:center;margin:0 0 8px!important;gap:8px;}
+.section.screen-65 .section-label > view {min-width:0;flex:1;}
+.section.screen-65 .section-label > view > :first-child {font-size:15px;line-height:22px;font-weight:500;}
+.section.screen-65 .section-label .muted {font-size:12px;line-height:18px;font-weight:400;}
+.section.screen-65 .section-label .link {color:#275b4d!important;font-size:13px;font-weight:500;min-width:44px;min-height:44px;padding:0 8px!important;display:flex;align-items:center;justify-content:center;border-radius:8px;background:#e3eee7;}
+.section.screen-65 .list-row {width:100%;min-height:64px;margin:0 0 8px!important;padding:10px 12px!important;gap:12px;border:0!important;border-radius:12px!important;background:#fff;box-sizing:border-box;}
+.section.screen-65 .gc-notice-icon {width:40px;height:40px;flex:0 0 40px;background:#e3eee7;border-radius:8px;display:flex;align-items:center;justify-content:center;}
+.section.screen-65 .gc-notice-icon :deep(.design-icon) {width:22px;height:22px;}
+.section.screen-65 .list-row .row-text {flex:1;min-width:0;gap:2px;}
+.section.screen-65 .list-row .row-text > :first-child {font-size:15px;line-height:22px;font-weight:500;color:#20352f;white-space:normal;overflow-wrap:anywhere;}
+.section.screen-65 .list-row .row-text .muted {font-size:12px;line-height:18px;font-weight:400;color:#586a61;white-space:normal;overflow-wrap:anywhere;}
+.section.screen-65 .row-arrow {width:16px;height:16px;flex:none;}
+.section.screen-65 .list-search {margin:0 0 8px!important;min-height:44px;}
+@media(max-width:359px){.section.screen-65 .list-body{padding-inline:12px!important}.section.screen-65 .list-row{gap:10px;padding-inline:10px!important}}
+</style>
+`
+   writeFileSync(file,source)
+ }
