@@ -823,3 +823,62 @@ fourthPatch('moments.vue',[
 `
    writeFileSync(file,source)
  }
+
+
+// Round 58: scoped account/settings polish; no server preference or revoke behavior changes.
+{
+  const file=join(fourthDir,'app-sections.vue')
+  let source=readFileSync(file,'utf8')
+  const once=(a,b)=>{if(source.split(a).length!==2)throw Error('round 58 anchor '+a);source=source.replace(a,()=>b)}
+  once('<view v-for="device in accountDevices" :key="device.device_id" class="list-row account-device">\n          <view class="icon-tile"><DesignIcon name="phone" :color="blue" /></view>', '<view v-for="device in accountDevices" :key="device.device_id" class="list-row account-device">\n          <view class="icon-tile"><DesignIcon name="shield" :color="blue" /></view>')
+  once('ID · {{ device.device_id.slice(-8) }} · 到期 {{ new Date(device.expires_at_ms).toLocaleString() }}</text>', 'ID · {{ device.device_id.slice(-8) }}</text><text class="muted gc-device-expiry">到期 {{ new Date(device.expires_at_ms).toISOString().slice(0,16).replace("T"," ") }} UTC</text>')
+  once('<text class="account-pref-value">{{ serverPrefs?.[row.key] ? \'开启\' : \'关闭\' }}</text>', '<view class="gc-pref-status"><text class="account-pref-value">{{ serverPrefs?.[row.key] ? \'开启\' : \'关闭\' }}</text><view class="gc-pref-switch" :class="{ active: serverPrefs?.[row.key] === true }" aria-hidden="true"><view /></view></view>')
+  once('明亮清晰的蓝白风格','明亮清晰的浅色风格')
+  once('class="choice theme-choice" @click=', 'class="choice theme-choice" :class="{ \'gc-theme-selected\': appearance === i }" :aria-pressed="appearance === i" @click=')
+  once(':aria-pressed="accent === color" @click="updatePreference(\'accent\', color)" />', ':aria-pressed="accent === color" :class="{ \'gc-accent-selected\': accent === color }" @click="updatePreference(\'accent\', color)"><text v-if="accent === color" class="gc-accent-check">✓</text></button>')
+  source += `
+<style scoped>
+.section:is(.screen-56,.screen-57,.screen-59,.screen-60,.screen-61){--ink:#20352f;--muted:#586a61;--blue:#275b4d;--pale:#e3eee7;--accent:#275b4d;--line:#dce2da;--toolbar:#fdfdfa;background:#f4f4ee;color:#20352f;font-size:14px;}
+.section:is(.screen-56,.screen-57,.screen-59,.screen-60,.screen-61) .body{padding:12px 16px 16px!important;box-sizing:border-box;}
+.section:is(.screen-56,.screen-57,.screen-59,.screen-60,.screen-61) .section-label{margin:0 0 4px!important;min-height:24px;align-items:center;}
+.section:is(.screen-56,.screen-57,.screen-59,.screen-60,.screen-61) .section-label > :first-child{font-size:15px;font-weight:500;line-height:22px;}
+.section:is(.screen-56,.screen-57,.screen-59,.screen-60,.screen-61) .muted{font-size:12px;line-height:18px;color:#586a61;font-weight:400;}
+.section.screen-56 .account-live,.section.screen-57 .account-live,.section.screen-59 .account-live,.section.screen-60 .account-live{gap:8px!important;}
+.section.screen-56 .account-live .edit-fields{margin:0!important;display:grid;gap:8px;}
+.section.screen-56 .account-live .edit-fields label{display:grid;grid-template-columns:84px minmax(0,1fr);align-items:center;gap:8px;padding:0!important;font-size:13px;font-weight:400;color:#20352f;}
+.section.screen-56 .account-live .edit-input{min-width:0;width:100%;min-height:44px;height:44px;border-radius:8px;box-sizing:border-box;}
+.section.screen-56 .account-live .primary,.section.screen-56 .account-live .secondary,.section.screen-57 .account-live .secondary{min-height:44px;color:#275b4d;background:#e3eee7;font-size:14px;font-weight:500;border-radius:8px;}
+.section.screen-56 .account-live .primary{background:#275b4d;color:#fff;}
+.section.screen-57 .account-device{min-height:64px;margin:0!important;padding:10px!important;gap:8px;border-radius:10px;}
+.section.screen-57 .account-device .row-text{min-width:0;flex:1;}
+.section.screen-57 .account-device .row-text > :first-child{font-size:15px;line-height:22px;font-weight:500;}
+.section.screen-57 .account-device .icon-tile{width:34px;height:34px;border-radius:8px;background:#e3eee7;}
+.section.screen-57 .account-device .icon-tile :deep(.design-icon){width:20px;height:20px;}
+.section.screen-57 .account-device .secondary{flex:none;width:auto;padding:0 10px!important;}
+.section.screen-57 .gc-device-expiry{overflow-wrap:anywhere;}
+.section:is(.screen-59,.screen-60) .account-live .account-pref{min-height:60px;margin:0!important;padding:10px 12px!important;gap:8px;border-radius:10px;}
+.section:is(.screen-59,.screen-60) .account-pref .row-text > :first-child{font-size:15px;line-height:22px;font-weight:500;color:#20352f;}
+.section:is(.screen-59,.screen-60) .gc-pref-status{display:flex;align-items:center;gap:6px;flex:none;}
+.section:is(.screen-59,.screen-60) .account-pref-value{font-size:12px;line-height:18px;font-weight:400;color:#586a61;}
+.section:is(.screen-59,.screen-60) .gc-pref-switch{width:36px;height:22px;border-radius:12px;box-sizing:border-box;padding:3px;background:#b9c5bd;display:flex;align-items:center;}
+.section:is(.screen-59,.screen-60) .gc-pref-switch.active{background:#275b4d;justify-content:flex-end;}
+.section:is(.screen-59,.screen-60) .gc-pref-switch > view{width:16px;height:16px;background:#fff;border-radius:50%;flex:none;}
+.section.screen-61 .theme-choice{min-height:76px;margin-bottom:8px!important;gap:12px;padding:10px 12px!important;border-radius:10px;background:#fff;}
+.section.screen-61 .theme-choice.gc-theme-selected{background:#e3eee7;box-shadow:inset 0 0 0 1px #275b4d;}
+.section.screen-61 .theme-choice .row-text > :first-child{font-size:15px;line-height:22px;font-weight:500;}
+.section.screen-61 .theme-mini{width:44px;height:54px;padding:8px;background:#e3eee7;}
+.section.screen-61 .theme-mini-dark{background:#20352f;}
+.section.screen-61 .theme-mini view{background:#b8cabc;}
+.section.screen-61 .theme-mini view:first-child{background:#275b4d;}
+.section.screen-61 .radio{border-color:#275b4d;color:#275b4d;}
+.section.screen-61 .radio.selected{background:#275b4d;color:#fff;}
+.section.screen-61 .accent-label{margin:18px 0 8px;font-size:15px;font-weight:500;}
+.section.screen-61 .swatches{min-height:70px;margin:0 0 12px!important;border-radius:10px;}
+.section.screen-61 .swatches button{display:flex;align-items:center;justify-content:center;width:34px;height:34px;border-radius:50%;flex:none;}
+.section.screen-61 .swatches button.gc-accent-selected{outline:2px solid #275b4d;outline-offset:3px;}
+.section.screen-61 .gc-accent-check{color:white;text-shadow:0 1px 2px #20352f;font-size:18px;font-weight:600;}
+@media(max-width:359px){.section:is(.screen-56,.screen-57,.screen-59,.screen-60,.screen-61) .body{padding-inline:12px!important}.section.screen-56 .account-live .edit-fields label{grid-template-columns:76px minmax(0,1fr)}.section:is(.screen-59,.screen-60) .gc-pref-status{gap:3px}}
+</style>
+`
+  writeFileSync(file,source)
+}
