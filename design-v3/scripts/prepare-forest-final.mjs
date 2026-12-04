@@ -743,3 +743,49 @@ fourthPatch('moments.vue',[
 .section.screen-45 .filters button,.section.screen-53 button.badge,.section.screen-54 button.primary,.section.screen-55 button.secondary {font-size:14px;font-weight:500;line-height:20px!important;}
 `+'\n</style>\n')
 }
+
+// Round 56: profile and call lists use the same compact visual language as group directory.
+{
+  const file=join(fourthDir,'app-sections.vue')
+  let source=readFileSync(file,'utf8')
+  const once=(before,after)=>{if(source.split(before).length!==2)throw Error('round 56 anchor '+before);source=source.replace(before,()=>after)}
+  once('<view class="section-label"><text>真实通话记录</text></view>','<view class="section-label gc-call-heading"><text>通话记录</text></view>')
+  once('<input class="call-history-search" v-model="query" placeholder="搜索账号" />','<view class="gc-call-search"><DesignIcon name="search" color="#586a61"/><input class="call-history-search" v-model="query" placeholder="搜索通话记录" /></view>')
+  once('<text v-if="!visibleCalls.length" class="muted">暂无通话记录</text>','<view v-if="!visibleCalls.length" class="gc-call-empty"><DesignIcon name="phone" color="#8a998f"/><text>暂无通话记录</text></view>')
+  once('color="#6e9fda" :size="74"','color="#487b68" :size="56"')
+  source += `
+<style scoped>
+.section.screen-53 .profile-body {padding:0 12px 12px;}
+.section.screen-53 .profile-header {padding:16px 14px 12px;margin:0 -12px 10px;}
+.section.screen-53 .profile-top {align-items:center;gap:12px;}
+.section.screen-53 .profile-top image {width:56px;height:56px;}
+.section.screen-53 .profile-top .row-text > :first-child {font-size:15px;line-height:22px;overflow-wrap:anywhere;}
+.section.screen-53 .profile-top .row-text .muted {font-size:12px;line-height:18px;}
+.section.screen-53 button.badge {align-self:flex-start;width:auto!important;min-height:44px;padding-inline:12px!important;font-size:13px;line-height:20px;border-radius:8px;margin-top:4px;}
+.section.screen-53 .profile-stats {margin-top:12px;}
+.section.screen-53 .profile-stats button {min-height:48px;gap:2px;}
+.section.screen-53 .profile-body .list-row {margin:0!important;min-height:54px;padding:8px 12px!important;border-radius:0!important;border-bottom:1px solid #edf0eb;gap:10px;}
+.section.screen-53 .profile-body .list-row .row-text > :first-child {font-size:15px;line-height:21px;font-weight:400;}
+.section.screen-53 .profile-body .list-row .muted {font-size:12px;line-height:17px;}
+.section.screen-53 .profile-body .icon-tile {width:30px;height:30px;border-radius:7px;background:#e8eee8;}
+.section.screen-53 .profile-body .row-arrow {width:16px;height:16px;}
+.section.screen-45 .account-live {gap:8px;padding:12px;box-sizing:border-box;}
+.section.screen-45 .account-live .gc-call-heading {margin:0!important;min-height:32px;align-items:center;display:flex;}
+.section.screen-45 .gc-call-heading > :is(text,uni-text) {font-size:16px;line-height:23px;font-weight:600;}
+.section.screen-45 .filters {gap:0;margin:0!important;background:#fff;border-radius:8px;padding:0 3px;}
+.section.screen-45 .filters button {flex:1;min-width:0;min-height:44px;margin:0!important;border-radius:0;background:transparent;color:#586a61;font-size:13px;font-weight:400;}
+.section.screen-45 .filters .active {background:#e3eee7;color:#275b4d;font-weight:500;border-radius:7px;}
+.section.screen-45 .gc-call-search {display:flex;align-items:center;gap:8px;padding:0 10px;background:#e8ede7;border-radius:8px;min-height:44px;}
+.section.screen-45 .gc-call-search :deep(.design-icon) {width:20px;height:20px;}
+.section.screen-45 .gc-call-search .call-history-search {flex:1;min-width:0;background:transparent;min-height:44px;padding:0;font-size:13px;line-height:20px;}
+.section.screen-45 .gc-call-empty {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-height:112px;color:#586a61;font-size:13px;}
+.section.screen-45 .gc-call-empty :deep(.design-icon) {width:24px;height:24px;}
+.section.screen-45 .account-live .call-history-item {min-height:56px;margin:0!important;border-radius:0;border-bottom:1px solid #edf0eb;}
+.section:is(.screen-45,.screen-53) .nav {padding:0;flex:0 0 56px;}
+.section:is(.screen-45,.screen-53) .nav button {font-size:11px;gap:3px!important;}
+.section:is(.screen-45,.screen-53) .nav button > * {transform:none!important;}
+.section:is(.screen-45,.screen-53) .nav :deep(.design-icon) {width:22px;height:22px;}
+</style>
+`
+  writeFileSync(file,source)
+}
