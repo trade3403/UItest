@@ -3,6 +3,9 @@ import { computed, nextTick, onUnmounted, ref, watch } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import ChatAvatar from '../components/ChatAvatar.vue'
 import DesignIcon from '../components/DesignIcon.vue'
+// #ifdef APP-PLUS
+import AppRtcMedia from '../components/AppRtcMedia.vue'
+// #endif
 import {
   currentAccount,
   getCall,
@@ -139,13 +142,18 @@ function toggleCamera() {
 <template>
   <view class="call-live" :class="{ video: showVideo }">
     <!-- 远端音频：永不 display:none，否则浏览器会禁音 -->
+    <!-- #ifdef H5 -->
     <audio id="gc-call-audio" class="remote-audio" autoplay />
+    <!-- #endif -->
+    <!-- #ifdef APP-PLUS -->
+    <AppRtcMedia />
+    <!-- #endif -->
     <view
       id="gc-call-remote"
       class="remote-host"
       :class="{ hidden: !showVideo || view.phase === 'incoming' || view.phase === 'outgoing' }"
     />
-    <view v-if="showVideo" id="gc-call-local" class="local-host" :class="{ hidden: view.phase === 'incoming' }" />
+    <view id="gc-call-local" class="local-host" :class="{ hidden: !showVideo || view.phase === 'incoming' }" />
 
     <view class="overlay">
       <view class="peer-block">
