@@ -140,7 +140,7 @@ function showInfo(title: string) {
 
 <template>
   <view class="screen auth light" :class="['auth-' + screen, { intro: screen < 3, 'credential-screen': credentialScreen || screen !== 7 }]">
-    <view v-if="[1,2,3,7].includes(screen)" class="gc-auth-safe-top" :style="{ height: statusInset + 'px' }" aria-hidden="true" />
+    <view v-if="[1,2,3,4,5,6,7].includes(screen)" class="gc-auth-safe-top" :style="{ height: statusInset + 'px' }" aria-hidden="true" />
     <view v-if="screen > 2" class="top">
       <button role="button" class="icon-button back" aria-label="返回" @click="back"><DesignIcon name="chevron" :color="screen !== 7 ? '#e3f5ed' : '#15253e'" /></button>
       <view v-if="screen !== 7" class="account-wordmark">
@@ -458,7 +458,7 @@ function showInfo(title: string) {
 
 <style scoped>
 /* Native account screens 01/02/03/07 only: respect status inset, keep content scrollable on short devices. */
-.screen.auth:is(.auth-1,.auth-2,.auth-3,.auth-7) .gc-auth-safe-top{flex:none;min-height:0;background:inherit;}
+.screen.auth:is(.auth-1,.auth-2,.auth-3,.auth-4,.auth-5,.auth-6,.auth-7) .gc-auth-safe-top{flex:none;min-height:0;background:inherit;}
 .screen.auth:is(.auth-1,.auth-2) .body{display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;padding:16px 20px 24px;box-sizing:border-box;}
 .screen.auth:is(.auth-1,.auth-2) .gc-intro-stack{flex:none;display:flex;flex-direction:column;align-items:center;width:100%;max-width:400px;margin:auto;gap:0;}
 .screen.auth:is(.auth-1,.auth-2) .gc-globe-stage{position:relative;width:100%;height:180px;max-width:400px;flex:none;overflow:hidden;}
@@ -474,7 +474,7 @@ function showInfo(title: string) {
 .screen.auth-1 .splash-foot{margin:28px 0 0;}
 .screen.auth-2 .welcome-actions{margin:24px 0 0;gap:8px;}
 .screen.auth-2 .tagline{margin-top:16px;}
-.screen.auth-3 .top{height:64px;min-height:64px;flex:none;padding-top:8px;}
+.screen.auth:is(.auth-3,.auth-4,.auth-5,.auth-6) .top{height:64px;min-height:64px;flex:none;padding-top:8px;}
 .screen.auth-7{--ink:#20352f;--muted:#586a61;--blue:#275b4d;--pale:#e3eee7;--toolbar:#fdfdfa;--nav:#fdfdfa;background:#f4f4ee;color:#20352f;}
 .screen.auth-7 .gc-auth-safe-top{background:#fdfdfa;}
 .screen.auth-7 .top{height:56px;min-height:56px;padding:0 16px;gap:10px;border-bottom:1px solid #dce2da;color:#20352f;}
