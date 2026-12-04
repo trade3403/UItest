@@ -640,11 +640,31 @@ fourthPatch('moments.vue',[
 {
   const file=join(fourthDir,'chat-groups.vue')
   let source=readFileSync(file,'utf8')
-  for(const label of ['新建群聊','创建群聊','提交入群申请','发送真实群邀请','按群 ID 申请加入']){
+  // Replace the already-generated quick actions and scattered row with a single list.
+  const quickStart=source.indexOf('<view class="group-quick">')
+  const emptyStart=source.indexOf('<view v-if="!groupRows.length" class="gc-group-empty">',quickStart)
+  if(quickStart<0||emptyStart<quickStart)throw Error('group list action region missing')
+  const previous=source.slice(quickStart,emptyStart)
+  for(const action of ['create','join','approvals','invitations']){
+    if(!previous.includes("go('"+action+"')"))throw Error('group list action missing '+action)
+  }
+  source=source.slice(0,quickStart)+`<view class="gc-group-actions">
+          <button class="gc-group-action" @click="go('create')"><DesignIcon name="group" color="#275b4d"/><text class="gc-center-label">创建群聊</text><DesignIcon class="gc-action-arrow" name="chevron" color="#8a998f"/></button>
+          <button v-if="socialConfigured" class="gc-group-action" @click="go('join')"><DesignIcon name="search" color="#275b4d"/><text class="gc-center-label">按群 ID 加入</text><DesignIcon class="gc-action-arrow" name="chevron" color="#8a998f"/></button>
+          <button v-if="socialConfigured" class="gc-group-action" @click="go('approvals')"><DesignIcon name="shield" color="#275b4d"/><text class="gc-center-label">入群审核</text><text class="gc-action-count">{{ joinIncoming.length }}</text><DesignIcon class="gc-action-arrow" name="chevron" color="#8a998f"/></button>
+          <button v-if="socialConfigured" class="gc-group-action" @click="go('invitations')"><DesignIcon name="bell" color="#275b4d"/><text class="gc-center-label">收到的邀请</text><text class="gc-action-count">{{ invitationRows.length }}</text><DesignIcon class="gc-action-arrow" name="chevron" color="#8a998f"/></button>
+        </view>
+        <view class="gc-group-list-heading"><text>我的群聊</text><text>{{ groupRows.length }} 个群聊</text></view>
+        `+source.slice(emptyStart)
+  source=source.replace(':color="item.color" :size="42"',':color="item.color" :size="40"')
+  // Target the actual post-design templates, not removed legacy labels.
+  for(const label of ['创建群聊','提交入群申请','发送真实群邀请','查看群成员']){
     const before='>'+label+'</button>'
     if(source.split(before).length!==2)throw Error('group center anchor '+label)
     source=source.replace(before,'><text class="gc-center-label">'+label+'</text></button>')
   }
+  const review=/>((?:同意|拒绝|加入))<\/button>/g
+  source=source.replace(review,'><text class="gc-center-label">$1</text></button>')
   source += `
 <style scoped>
 .group-redesign button.primary,.group-redesign button.review-button,.group-redesign .group-section button {
@@ -671,4 +691,55 @@ fourthPatch('moments.vue',[
   const file=join(fourthDir,'call-live.vue')
   const source=readFileSync(file,'utf8')
   writeFileSync(file,source+'\n<style scoped>\n.call-live .ctrl {display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0!important;gap:8px;line-height:18px;}\n.call-live .ctrl > :is(text,uni-text),.call-live .call-action > :is(text,uni-text) {display:block;line-height:18px;margin:0;padding:0;transform:none;text-align:center;}\n.call-live .call-action {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;}\n.call-live .accept,.call-live .end {display:flex;align-items:center;justify-content:center;padding:0;}\n</style>\n')
+}
+
+// Round 55: compact messaging-list typography; no decorative grid strip.
+{
+  const file=join(fourthDir,'chat-groups.vue')
+  const source=readFileSync(file,'utf8')
+  writeFileSync(file,source+'\n<style scoped>\n'+`
+.group-redesign {font-size:14px;line-height:20px;}
+.group-redesign .group-header {height:52px;min-height:52px;flex-basis:52px;}
+.group-redesign .group-header > :is(text,uni-text) {font-size:16px;line-height:23px;font-weight:600;}
+.group-redesign .group-header button :deep(.design-icon),.group-redesign .search-field :deep(.design-icon) {width:20px;height:20px;}
+.group-redesign .group-body.group-list {padding:10px 12px 16px;}
+.group-redesign .search-field {height:40px;min-height:40px;border-radius:8px;margin:0 0 10px;background:#e8ede7;}
+.group-redesign .search-field :is(input,uni-input) {font-size:13px;line-height:20px;}
+.group-redesign .gc-group-actions {background:#fff;border-radius:8px;overflow:hidden;}
+.group-redesign .gc-group-action {width:100%;height:48px;min-height:48px;box-sizing:border-box;display:flex!important;flex-direction:row;align-items:center!important;justify-content:flex-start;gap:10px;margin:0!important;padding:0 12px!important;border-radius:0;background:#fff;color:#20352f;text-align:left;font-size:14px;font-weight:400;line-height:20px;transform:none!important;}
+.group-redesign .gc-group-action + .gc-group-action {border-top:1px solid #edf0eb;}
+.group-redesign .gc-group-action .gc-center-label {flex:1;min-width:0;text-align:left;font-size:14px;line-height:20px;font-weight:400;}
+.group-redesign .gc-group-action :deep(.design-icon) {width:20px;height:20px;flex:none;}
+.group-redesign .gc-group-action .gc-action-count {font-size:12px;color:#586a61;line-height:18px;flex:none;}
+.group-redesign .gc-group-action .gc-action-arrow {width:16px;height:16px;}
+.group-redesign .gc-group-list-heading {display:flex;align-items:center;justify-content:space-between;gap:8px;padding:14px 2px 8px;color:#586a61;font-size:12px;line-height:18px;}
+.group-redesign .gc-group-empty {background:transparent;border-radius:0;padding:24px 12px;margin:0;text-align:center;}
+.group-redesign .gc-group-empty .title {font-size:14px;font-weight:400;line-height:20px;color:#586a61;}
+.group-redesign .gc-group-empty .hint {font-size:12px;line-height:18px;margin-top:4px;}
+.group-redesign .group-row {min-height:56px;padding:8px 10px!important;}
+.group-redesign .group-row .title {font-size:15px;line-height:22px;font-weight:500;}
+.group-redesign .group-row .hint {font-size:12px;line-height:18px;}
+.group-redesign .group-section .title {font-size:14px;line-height:20px;font-weight:500;}
+.group-redesign .group-section button,.group-redesign button.primary,.group-redesign button.review-button,.group-redesign button.group-create {font-size:14px;font-weight:500;line-height:20px!important;}
+.group-redesign button.group-create {display:flex;align-items:center;justify-content:center;padding-block:0!important;min-height:44px;}
+.group-redesign .tile {width:34px;height:34px;}
+.group-redesign .tile :deep(.design-icon) {width:20px;height:20px;}
+.group-redesign .group-avatar-image {width:40px;height:40px;}
+@media(max-width:359px){.group-redesign .group-body.group-list{padding-inline:10px}.group-redesign .gc-group-action{gap:8px;padding-inline:10px!important}}
+`+'\n</style>\n')
+}
+{
+  const file=join(fourthDir,'app-sections.vue')
+  const source=readFileSync(file,'utf8')
+  writeFileSync(file,source+'\n<style scoped>\n'+`
+.section.screen-45,.section.screen-52,.section.screen-53,.section.screen-54,.section.screen-55 {font-size:14px;line-height:20px;}
+.section.screen-53 .profile-top .row-text > :first-child {font-size:16px;line-height:23px;font-weight:500;}
+.section.screen-53 .profile-body .list-row .row-text > :first-child,.section.screen-45 .account-live .row-text > :first-child {font-size:15px;line-height:22px;font-weight:500;}
+.section.screen-53 .profile-body .list-row {min-height:56px;margin-bottom:6px;}
+.section.screen-53 .profile-stats button {font-size:16px;line-height:22px;}
+.section.screen-53 .profile-stats .muted,.section.screen-45 .muted {font-size:12px;line-height:18px;}
+.section.screen-53 .icon-tile,.section.screen-45 .icon-tile {width:34px;height:34px;}
+.section.screen-53 .icon-tile :deep(.design-icon),.section.screen-45 .icon-tile :deep(.design-icon) {width:20px;height:20px;}
+.section.screen-45 .filters button,.section.screen-53 button.badge,.section.screen-54 button.primary,.section.screen-55 button.secondary {font-size:14px;font-weight:500;line-height:20px!important;}
+`+'\n</style>\n')
 }
