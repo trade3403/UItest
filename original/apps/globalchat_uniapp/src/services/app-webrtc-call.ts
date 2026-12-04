@@ -7,8 +7,7 @@ import type { LiveCallView } from './webrtc-call'
 
 export type MediaCommand = { id:number; op:string; payload?:any }
 type Reply = { id:number; ok:boolean; value?:any }
-type MediaEvent = { kind:string; candidate?:RTCICECandidateInit; state?:string; mediaReady?:boolean }
-type RTCICECandidateInit = RTCIceCandidateInit
+type MediaEvent = { kind:string; candidate?:RTCIceCandidateInit; state?:string; mediaReady?:boolean }
 type Pending = { resolve:(value:any)=>void; reject:(reason:Error)=>void; timer:ReturnType<typeof setTimeout> }
 const blank=():LiveCallView=>({phase:'idle',callId:'',peer:'',media:'voice',muted:false,cameraOff:false,statusText:'',error:''})
 const pause=(ms:number)=>new Promise<void>(r=>setTimeout(r,ms))
@@ -75,7 +74,7 @@ export class AppWebrtcSession {
   async prepareMedia(_media:CallMedia):Promise<void>{}
   bindHosts(..._args:any[]):void{}
   private stopPolling(){if(this.timer)clearInterval(this.timer);this.timer=null}
-  private startPolling(){this.stopPolling();this.timer=setInterval(()=>void this.tick(),700);void this.tick()}
+  private startPolling(){this.stopPolling();this.timer=setInterval(()=>void this.tick(),700)}
   private async reset(){
     this.epoch++;this.stopPolling();this.role=null;this.after=0;this.offered=false;this.answered=false
     this.ready=false;this.peerReady=false;this.busy=false
