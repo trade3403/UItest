@@ -6,11 +6,54 @@ import { callAction, createCall, currentAccount, getCall, listCallSignals,
 import type { LiveCallView } from './webrtc-call'
 
 export type MediaCommand = { id:number; op:string; payload?:any }
-type Reply = { id:number; ok:boolean; value?:any }
+type Reply = { id:number; ok:boolean; value?:any; errorCode?:string }
 type MediaEvent = { kind:string; candidate?:RTCIceCandidateInit; state?:string; mediaReady?:boolean }
 type Pending = { resolve:(value:any)=>void; reject:(reason:Error)=>void; timer:ReturnType<typeof setTimeout> }
 const blank=():LiveCallView=>({phase:'idle',callId:'',peer:'',media:'voice',muted:false,cameraOff:false,statusText:'',error:''})
 const pause=(ms:number)=>new Promise<void>(r=>setTimeout(r,ms))
+declare const plus:any
+const captureErrors:Record<string,string>={
+  NotAllowedError:'摄像头或麦克风未授权，请检查系统权限',
+  PermissionDeniedError:'摄像头或麦克风未授权，请检查系统权限',
+  NotFoundError:'未检测到所需摄像头或麦克风',
+  NotReadableError:'摄像头或麦克风暂时不可用',
+  OverconstrainedError:'当前设备不支持请求的媒体参数',
+  SecurityError:'当前通话环境不能访问音视频设备',
+  AbortError:'媒体设备启动中断',
+  MediaTrackMissing:'音视频轨道未就绪',
+  UnknownMediaError:'无法使用音视频设备，请检查权限后重试'
+}
+function captureFailure(code:string,message:string):Error{
+  // Fixed category only. Never log SDP, credentials, device labels or media.
+  console.warn('GC_RTC_CAPTURE '+code)
+  return new Error(message)
+}
+async function ensureVideoPermission(media:CallMedia):Promise<void>{
+  if(media!=='video'||uni.getSystemInfoSync().platform!=='android')return
+  if(typeof plus==='undefined'||!plus.android||typeof plus.android.requestPermissions!=='function'){
+    throw captureFailure('AndroidPermissionApiUnavailable','无法检查摄像头权限，请在系统设置中确认')
+  }
+  // The platform presents its normal runtime permission dialog. No automatic grant.
+  await new Promise<void>((resolve,reject)=>{
+    let settled=false
+    const finish=(error?:Error)=>{
+      if(settled)return
+      settled=true;clearTimeout(timer)
+      if(error)reject(error);else resolve()
+    }
+    const timer=setTimeout(()=>finish(captureFailure('AndroidPermissionTimeout','请先完成摄像头权限授权，再重试视频通话')),20000)
+    try{
+      plus.android.requestPermissions(['android.permission.CAMERA','android.permission.RECORD_AUDIO'],(r:any)=>{
+        const granted=Array.isArray(r.granted)?r.granted:[]
+        if(granted.includes('android.permission.CAMERA')&&granted.includes('android.permission.RECORD_AUDIO')){
+          console.info('GC_RTC_CAPTURE AndroidPermissionGranted');finish();return
+        }
+        const permanent=Array.isArray(r.deniedAlways)&&r.deniedAlways.length>0
+        finish(captureFailure(permanent?'AndroidPermissionDeniedAlways':'AndroidPermissionDenied','请在系统设置允许摄像头和麦克风后重试'))
+      },()=>finish(captureFailure('AndroidPermissionRequestError','系统权限申请失败，请检查摄像头权限')))
+    }catch{finish(captureFailure('AndroidPermissionRequestError','系统权限申请失败，请检查摄像头权限'))}
+  })
+}
 
 export class AppWebrtcSession {
   private view=blank()
@@ -41,7 +84,8 @@ export class AppWebrtcSession {
   receiveReply(r:Reply){
     const p=this.pending.get(r.id);if(!p)return
     this.pending.delete(r.id);clearTimeout(p.timer)
-    r.ok?p.resolve(r.value):p.reject(new Error('无法使用音视频设备，请检查权限后重试'))
+    if(r.ok)p.resolve(r.value)
+    else{const code=r.errorCode&&Object.prototype.hasOwnProperty.call(captureErrors,r.errorCode)?r.errorCode:'UnknownMediaError';p.reject(captureFailure(code,captureErrors[code]))}
   }
   receiveMediaEvent(e:MediaEvent){
     if(!this.view.callId||!['connecting','active'].includes(this.view.phase))return
@@ -85,6 +129,7 @@ export class AppWebrtcSession {
     await this.reset();const epoch=this.epoch
     this.role='caller';this.patch({...blank(),peer,media,phase:'outgoing',statusText:'正在准备通话…'})
     try{
+      await ensureVideoPermission(media);if(epoch!==this.epoch)return
       await this.command('prepare',{media});if(epoch!==this.epoch)return
       this.ready=true
       const call=await createCall(peer,media)
@@ -102,6 +147,7 @@ export class AppWebrtcSession {
     if(this.view.phase!=='incoming'||!this.view.callId||this.busy)return
     const epoch=this.epoch,id=this.view.callId;this.busy=true
     try{
+      await ensureVideoPermission(this.view.media);if(epoch!==this.epoch)return
       await this.command('prepare',{media:this.view.media});if(epoch!==this.epoch)return
       this.ready=true;this.patch({phase:'connecting',statusText:'正在接通…',error:''})
       await callAction(id,'accept');if(epoch!==this.epoch)return

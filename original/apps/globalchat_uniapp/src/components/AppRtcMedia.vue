@@ -105,7 +105,11 @@ export default {
       if(!cmd||!cmd.id)return
       owner=instance
       try{instance.callMethod('mediaReply',{id:cmd.id,ok:true,value:await execute(cmd)})}
-      catch{instance.callMethod('mediaReply',{id:cmd.id,ok:false})}
+      catch(error){
+        const allowed=['NotAllowedError','PermissionDeniedError','NotFoundError','NotReadableError','OverconstrainedError','SecurityError','AbortError']
+        const errorCode=allowed.includes(error?.name)?error.name:(error?.message==='missing track'?'MediaTrackMissing':'UnknownMediaError')
+        instance.callMethod('mediaReply',{id:cmd.id,ok:false,errorCode})
+      }
     }
   },
   beforeDestroy(){clearMedia();owner=null},
