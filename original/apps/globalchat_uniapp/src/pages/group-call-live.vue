@@ -24,7 +24,7 @@ let groupId='',account='',epoch=0,closed=false,busy=false,after=0,lastBeat=0
 let timer:ReturnType<typeof setInterval>|null=null
 let activeRoom='',localId='',nextId=0
 let invitedRoomId=''
-let minimizedNavigation=false, ownsPage=false
+let minimizedNavigation=false, ownsPage=false, lastStats=0
 async function minimize(){
   if(closed||phase.value!=='joined'||minimizedNavigation||!ownsPage)return
   minimizedNavigation=true
@@ -137,7 +137,7 @@ async function start(){
     activeRoom=result.id;localId=result.participant_id;room.value=result
     outgoingWaiting.value=!existing&&result.participants.length===1
     after=0;lastBeat=Date.now();phase.value='joined'
-    Object.assign(retainedGroupCall,{roomId:activeRoom,groupId,account,media:kind,startedAt:Date.now(),minimized:false,mediaConnected:0})
+    Object.assign(retainedGroupCall,{roomId:activeRoom,groupId,account,media:kind,startedAt:Date.now(),minimized:false,mediaConnected:0,audioIn:0,audioOut:0,videoIn:0,videoOut:0})
     // Permission dialogs may interrupt onShow/onHide delivery. Reconcile the actual current route.
     const pages=getCurrentPages()
     const top=pages[pages.length-1]
@@ -206,6 +206,14 @@ async function tick(){
       const next=queuedIce[0]
       if(remote.has(next.peer))await sendGroupRtcSignal(id,next.peer,'ice',{candidate:next.candidate},next.requestId)
       queuedIce.shift()
+    }
+    if(alive()&&retainedGroupCall.minimized&&Date.now()-lastStats>=4000){
+      lastStats=Date.now()
+      const stats=await command('stats')
+      if(alive()&&retainedGroupCall.roomId===id&&Array.isArray(stats)){
+        for(const key of ['audioIn','audioOut','videoIn','videoOut'] as const)
+          retainedGroupCall[key]=stats.reduce((sum,row)=>sum+(Number(row[key])||0),0)
+      }
     }
   }catch(e){if(alive())error.value=socialErrorText(e)}
   finally{busy=false}
