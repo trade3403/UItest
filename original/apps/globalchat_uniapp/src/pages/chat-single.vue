@@ -56,12 +56,16 @@ function floatTime(){
   return [Math.floor(sec/60),sec%60].map(n=>String(n).padStart(2,'0')).join(':')
 }
 function floatTouchStart(e:any){
-  const p=e.touches?.[0];if(!p)return
-  floatDrag={x:p.clientX,y:p.clientY,left:floatLeft.value,top:floatTop.value,moved:false}
+  const p=e.touches?.[0]||e.changedTouches?.[0];if(!p)return
+  const x=Number(p.clientX??p.pageX),y=Number(p.clientY??p.pageY)
+  if(!Number.isFinite(x)||!Number.isFinite(y))return
+  floatDrag={x,y,left:floatLeft.value,top:floatTop.value,moved:false}
 }
 function floatTouchMove(e:any){
-  const p=e.touches?.[0],d=floatDrag;if(!p||!d)return
-  const dx=p.clientX-d.x,dy=p.clientY-d.y
+  const p=e.touches?.[0]||e.changedTouches?.[0],d=floatDrag;if(!p||!d)return
+  const x=Number(p.clientX??p.pageX),y=Number(p.clientY??p.pageY)
+  if(!Number.isFinite(x)||!Number.isFinite(y))return
+  const dx=x-d.x,dy=y-d.y
   if(!d.moved&&Math.hypot(dx,dy)<7)return
   d.moved=true;floatLeft.value=d.left+dx;floatTop.value=d.top+dy;clampFloat()
 }
