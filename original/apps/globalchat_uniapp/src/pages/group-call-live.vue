@@ -6,7 +6,7 @@ import { createGroupCall, currentAccount, discoverGroupCalls, getGroupCall,
   groupCallAction, newClientRequestId, receiveGroupRtcSignals, sendGroupRtcSignal,
   socialErrorText, type CallMedia, type GroupCallRoom } from '../services/social-client'
 import { setActiveCallRoute } from '../services/webrtc-call'
-import { retainedGroupCall, clearRetainedGroupCall, ownsRetainedGroupCall, restoreRetainedGroupCall } from '../services/retained-group-call'
+import { retainedGroupCall, clearRetainedGroupCall, ownsRetainedGroupCall, restoreRetainedGroupCall, bindRetainedRecorder } from '../services/retained-group-call'
 import { createGroupCallAlert, type GroupAlertState } from '../services/group-call-alert'
 
 declare const plus: any
@@ -162,6 +162,7 @@ async function start(){
     if(closed||e!==epoch){if(result.participant_id)await groupCallAction(result.id,'leave').catch(()=>{});return}
     if(!result.participant_id||result.group_id!==groupId||result.state!=='active')throw new Error('群通话身份验证失败')
     activeRoom=result.id;localId=result.participant_id;room.value=result
+    bindRetainedRecorder(activeRoom,command)
     outgoingWaiting.value=!existing&&result.participants.length===1
     after=0;lastBeat=Date.now();phase.value='joined'
     Object.assign(retainedGroupCall,{roomId:activeRoom,groupId,account,media:kind,startedAt:Date.now(),minimized:false,mediaConnected:0,audioIn:0,audioOut:0,videoIn:0,videoOut:0,previewSrc:'',previewSeq:0,previewAt:0})
