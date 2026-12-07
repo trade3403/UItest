@@ -106,7 +106,7 @@ async function execute(cmd){
     }
     recorder.onerror=()=>{r.failed=true}
     recorder.start(250);recording=r
-    r.timer=setTimeout(()=>{if(recording===r&&recorder.state!=='inactive')recorder.stop()},60000)
+    r.timer=setTimeout(()=>{if(recording===r&&recorder.state!=='inactive')recorder.stop()},10000)
     return true
   }
   if(cmd.op==='record-cancel'){cancelRecording();return true}
@@ -118,8 +118,31 @@ async function execute(cmd){
     })
     if(recording!==r||r.cancelled||r.failed)throw new Error('recording cancelled')
     recording=null
-    const mime=r.recorder.mimeType.startsWith('audio/mp4')?'audio/mp4':'audio/webm'
-    const blob=new Blob(r.chunks,{type:mime})
+    // Normalize recorded Opus/AAC to PCM WAV for native Android players.
+    // Decode the recorded bytes only; never open another microphone or stop the live track.
+    const raw=new Blob(r.chunks,{type:r.recorder.mimeType})
+    const AudioCtx=window.AudioContext||window.webkitAudioContext
+    if(!AudioCtx)throw new Error('audio decoder unavailable')
+    const ctx=new AudioCtx()
+    let blob
+    try{
+      const decoded=await ctx.decodeAudioData(await raw.arrayBuffer())
+      const rate=16000, count=Math.floor(decoded.duration*rate)
+      if(count<1||count>rate*10)throw new Error('recording duration unsupported')
+      const pcm=new ArrayBuffer(44+count*2),v=new DataView(pcm)
+      const ascii=(off,str)=>{for(let i=0;i<str.length;i++)v.setUint8(off+i,str.charCodeAt(i))}
+      ascii(0,'RIFF');v.setUint32(4,36+count*2,true);ascii(8,'WAVE');ascii(12,'fmt ')
+      v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true)
+      v.setUint32(28,rate*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);ascii(36,'data');v.setUint32(40,count*2,true)
+      const source=decoded.getChannelData(0)
+      for(let i=0;i<count;i++){
+        const p=i*decoded.sampleRate/rate,j=Math.floor(p),f=p-j
+        const x=Math.max(-1,Math.min(1,(source[j]||0)*(1-f)+(source[Math.min(j+1,source.length-1)]||0)*f))
+        v.setInt16(44+i*2,x<0?x*32768:x*32767,true)
+      }
+      blob=new Blob([pcm],{type:'audio/wav'})
+    }finally{await ctx.close()}
+    const mime='audio/wav'
     if(!blob.size||blob.size>350000)throw new Error('invalid recording size')
     const src=await new Promise((resolve,reject)=>{
       const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob)
