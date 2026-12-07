@@ -25,6 +25,33 @@ let timer:ReturnType<typeof setInterval>|null=null
 let activeRoom='',localId='',nextId=0
 let invitedRoomId=''
 let minimizedNavigation=false, ownsPage=false, lastStats=0
+let previewTimer:ReturnType<typeof setInterval>|null=null,previewBusy=false,previewEpoch=0
+function stopPreview(){
+  previewEpoch++
+  if(previewTimer)clearInterval(previewTimer)
+  previewTimer=null
+  retainedGroupCall.previewSrc='';retainedGroupCall.previewAt=0
+}
+async function samplePreview(){
+  if(previewBusy||busy||closed||!ownsPage||phase.value!=='joined'||!retainedGroupCall.minimized||media.value!=='video'||currentAccount()!==account)return
+  previewBusy=true
+  const e=previewEpoch,id=activeRoom
+  try{
+    const result=await command('preview')
+    if(closed||e!==previewEpoch||!retainedGroupCall.minimized||retainedGroupCall.roomId!==id||currentAccount()!==account)return
+    if(result?.unchanged)return
+    if(typeof result?.src==='string'&&result.src.startsWith('data:image/jpeg;base64,')&&result.src.length<=100000){
+      retainedGroupCall.previewSrc=result.src;retainedGroupCall.previewSeq++;retainedGroupCall.previewAt=Date.now()
+    }else{retainedGroupCall.previewSrc='';retainedGroupCall.previewAt=0}
+  }catch{if(e===previewEpoch){retainedGroupCall.previewSrc='';retainedGroupCall.previewAt=0}}
+  finally{previewBusy=false}
+}
+function startPreview(){
+  if(previewTimer||media.value!=='video')return
+  previewTimer=setInterval(()=>void samplePreview(),400)
+  void samplePreview()
+}
+watch(()=>retainedGroupCall.minimized,v=>{if(!ownsPage)return;if(v)startPreview();else stopPreview()})
 async function minimize(){
   if(closed||phase.value!=='joined'||minimizedNavigation||!ownsPage)return
   minimizedNavigation=true
@@ -137,7 +164,7 @@ async function start(){
     activeRoom=result.id;localId=result.participant_id;room.value=result
     outgoingWaiting.value=!existing&&result.participants.length===1
     after=0;lastBeat=Date.now();phase.value='joined'
-    Object.assign(retainedGroupCall,{roomId:activeRoom,groupId,account,media:kind,startedAt:Date.now(),minimized:false,mediaConnected:0,audioIn:0,audioOut:0,videoIn:0,videoOut:0})
+    Object.assign(retainedGroupCall,{roomId:activeRoom,groupId,account,media:kind,startedAt:Date.now(),minimized:false,mediaConnected:0,audioIn:0,audioOut:0,videoIn:0,videoOut:0,previewSrc:'',previewSeq:0,previewAt:0})
     // Permission dialogs may interrupt onShow/onHide delivery. Reconcile the actual current route.
     const pages=getCurrentPages()
     const top=pages[pages.length-1]
@@ -222,6 +249,7 @@ async function stop(navigate=true){
   if(closed)return
   alert.stop();outgoingWaiting.value=false
   closed=true;epoch++;if(timer)clearInterval(timer);timer=null
+  stopPreview()
   const id=activeRoom;clearRetainedGroupCall(id);activeRoom='';phase.value='ended'
   connected.value=[];peers.clear();queuedIce.splice(0)
   try{await command('close').catch(()=>{})}
@@ -261,6 +289,7 @@ onHide(()=>{pageVisible.value=false;alert.stop()})
 onUnload(()=>{
   pageVisible.value=false;alert.stop()
   if(!ownsPage)return
+  stopPreview()
   clearRetainedGroupCall(activeRoom)
   setActiveCallRoute(false)
   if(!closed){
