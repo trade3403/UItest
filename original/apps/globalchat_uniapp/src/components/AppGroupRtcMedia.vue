@@ -13,6 +13,14 @@ export default {
 <script module="media" lang="renderjs">
 let local=null, owner=null, generation=0, videoWanted=false
 const peers=new Map()
+let recording=null
+function cancelRecording(){
+  const r=recording;recording=null
+  if(!r)return
+  clearTimeout(r.timer);r.cancelled=true
+  if(r.recorder.state!=='inactive')try{r.recorder.stop()}catch{}
+}
+
 let previewCanvas=null, previewPeer='', previewTime=-1
 const emit=value=>{if(owner)owner.callMethod('mediaEvent',value)}
 function removeEl(el){if(el){el.pause();el.srcObject=null;el.remove()}}
@@ -23,6 +31,7 @@ function removePeer(id){
   p.pc.close();removeEl(p.audio);removeEl(p.video)
 }
 function close(){
+  cancelRecording()
   generation++
   previewCanvas=null;previewPeer='';previewTime=-1
   for(const id of Array.from(peers.keys()))removePeer(id)
@@ -81,6 +90,42 @@ async function execute(cmd){
   if(cmd.op==='mute'){local?.getAudioTracks().forEach(t=>t.enabled=!data.off);return true}
   if(cmd.op==='camera'){local?.getVideoTracks().forEach(t=>t.enabled=!data.off);return true}
   if(cmd.op==='remove'){removePeer(data.peer);return true}
+  if(cmd.op==='record-start'){
+    if(recording||!local||typeof MediaRecorder==='undefined')throw new Error('recording unavailable')
+    const track=local.getAudioTracks().find(t=>t.readyState==='live'&&t.enabled)
+    if(!track)throw new Error('microphone muted')
+    const mime=['audio/webm;codecs=opus','audio/webm','audio/mp4'].find(m=>MediaRecorder.isTypeSupported(m))
+    if(!mime)throw new Error('unsupported recording format')
+    const recorder=new MediaRecorder(new MediaStream([track]),{mimeType:mime,audioBitsPerSecond:32000})
+    const r={recorder,chunks:[],bytes:0,cancelled:false,failed:false,started:Date.now(),timer:null}
+    recorder.ondataavailable=e=>{
+      if(r.cancelled||!e.data.size)return
+      r.bytes+=e.data.size
+      if(r.bytes>350000){r.failed=true;cancelRecording();return}
+      r.chunks.push(e.data)
+    }
+    recorder.onerror=()=>{r.failed=true}
+    recorder.start(250);recording=r
+    r.timer=setTimeout(()=>{if(recording===r&&recorder.state!=='inactive')recorder.stop()},60000)
+    return true
+  }
+  if(cmd.op==='record-cancel'){cancelRecording();return true}
+  if(cmd.op==='record-finish'){
+    const r=recording;if(!r||r.cancelled||r.failed)throw new Error('recording unavailable')
+    clearTimeout(r.timer)
+    if(r.recorder.state!=='inactive')await new Promise((resolve,reject)=>{
+      r.recorder.onstop=resolve;r.recorder.onerror=reject;r.recorder.stop()
+    })
+    if(recording!==r||r.cancelled||r.failed)throw new Error('recording cancelled')
+    recording=null
+    const mime=r.recorder.mimeType.startsWith('audio/mp4')?'audio/mp4':'audio/webm'
+    const blob=new Blob(r.chunks,{type:mime})
+    if(!blob.size||blob.size>350000)throw new Error('invalid recording size')
+    const src=await new Promise((resolve,reject)=>{
+      const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(blob)
+    })
+    return {src,mime,bytes:blob.size,duration:Date.now()-r.started}
+  }
   if(cmd.op==='preview'){
     const entry=Array.from(peers.entries()).find(([id,p])=>p.video&&p.video.readyState>=2&&p.video.videoWidth>0&&p.remote.getVideoTracks().some(t=>t.readyState==='live'))
     if(!videoWanted||!entry)return null
