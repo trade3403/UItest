@@ -1,13 +1,17 @@
 <script lang="ts">
 import { currentAccount, socialConfigured } from './services/social-client'
-import { startIncomingCallWatcher } from './services/incoming-calls'
+import { startIncomingCallWatcher, setIncomingCallForeground } from './services/incoming-calls'
 
 export default {
   onLaunch() {
     if (socialConfigured && currentAccount()) startIncomingCallWatcher()
   },
   onShow() {
+    setIncomingCallForeground(true)
     if (socialConfigured && currentAccount()) startIncomingCallWatcher()
+  },
+  onHide() {
+    setIncomingCallForeground(false)
   },
 }
 </script>
