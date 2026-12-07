@@ -81,8 +81,12 @@ async function refreshHome() {
   finally { loading.value = false }
 }
 function openRealRoom(room: RealRoom) {
+  if (room.group && !/^[a-f0-9]{32}$/.test(room.target)) {
+    uni.showToast({ title: '群组无效，请刷新群组列表', icon: 'none' })
+    return
+  }
   uni.navigateTo({
-    url: '/pages/chat-single?' + (room.group ? 'group=' : 'contact=') + encodeURIComponent(room.target),
+    url: (room.group ? '/pages/chat-single-baseline?group=' : '/pages/chat-single?contact=') + encodeURIComponent(room.target),
   })
 }
 onShow(() => {
