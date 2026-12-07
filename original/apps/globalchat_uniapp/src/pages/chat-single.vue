@@ -231,7 +231,12 @@ const actions = ['语音通话', '视频通话', '聊天设置']
 async function openThreadAction(index: number) {
   if (index === 2) return showActions()
   if (group.value) {
-    uni.navigateTo({ url: screenUrl(51) + '&contact=' + encodeURIComponent(contact.value) })
+    if (!socialConfigured || !currentAccount()) {
+      uni.showToast({ title: '请先登录真实账号', icon: 'none' })
+      return
+    }
+    uni.navigateTo({ url: '/pages/group-call-live?group=' + encodeURIComponent(group.value.id)
+      + '&media=' + (index === 0 ? 'voice' : 'video') })
     return
   }
   if (!socialConfigured || !currentAccount()) {
