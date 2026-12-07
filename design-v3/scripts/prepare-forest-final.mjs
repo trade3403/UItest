@@ -383,7 +383,11 @@ const baselinePath=join(process.argv[2],'src/pages/chat-single-baseline.vue')
 let baseline=readFileSync(baselinePath,'utf8')
 function baselineReplace(a,b){if(baseline.split(a).length!==2)throw Error('group thread anchor mismatch: '+a);baseline=baseline.replace(a,()=>b)}
 baselineReplace('<scroll-view class="messages" scroll-y :show-scrollbar="false" :scroll-into-view="scrollTarget" :aria-label="socialConfigured ? \'真实聊天记录\' : \'模拟聊天记录\'">','<view class="messages gc-group-thread-scroll" :scrollTarget="scrollTarget" :change:scrollTarget="groupThreadScroll.jump" :aria-label="socialConfigured ? \'真实聊天记录\' : \'模拟聊天记录\'">')
-baselineReplace('</scroll-view>','</view>')
+// Close only the message container; the conversation chooser has its own scroll-view.
+const messageStart=baseline.indexOf('<view class="messages gc-group-thread-scroll"')
+const messageEnd=baseline.indexOf('</scroll-view>',messageStart)
+if(messageStart<0||messageEnd<0)throw Error('group message container closing anchor missing')
+baseline=baseline.slice(0,messageEnd)+'</view>'+baseline.slice(messageEnd+'</scroll-view>'.length)
 baselineReplace("const blue = '#247DFA'","const blue = '#275b4d'")
 baselineReplace("const ink = '#243955'","const ink = '#20352f'")
 baselineReplace("const avatar = '#e79b9d'","const avatar = '#487b68'")
