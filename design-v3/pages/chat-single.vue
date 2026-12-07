@@ -175,9 +175,12 @@ async function onBrowserFile(kind: 'album' | 'camera' | 'file', file: File) {
   } catch (error) { toastError(error) }
 }
 let poller: ReturnType<typeof setInterval> | undefined
+let routeReady = false
+let redirectingGroup = false
 let pendingMessageId = ''
 let pendingMessageText = ''
 async function refreshRealMessages() {
+  if (!routeReady || redirectingGroup) return
   loggedIn.value = !!currentAccount()
   if (!socialConfigured || !loggedIn.value || loading.value) return
   loading.value = true
@@ -195,6 +198,7 @@ async function refreshRealMessages() {
 }
 function stopPolling() { if (poller) clearInterval(poller); poller = undefined }
 onShow(() => {
+  if (!routeReady || redirectingGroup) return
   void refreshRealMessages()
   stopPolling()
   if (socialConfigured) poller = setInterval(() => { void refreshRealMessages() }, 5000)
@@ -222,12 +226,19 @@ function shortTime(ms: number): string {
 }
 onLoad(options => {
   if (options?.group) {
+    redirectingGroup = true
+    if (socialConfigured && !/^[a-f0-9]{32}$/.test(options.group)) {
+      uni.showToast({ title: '群组无效，请从我的群组重新进入', icon: 'none' })
+      uni.redirectTo({ url: '/pages/chat-groups?mode=list' })
+      return
+    }
     uni.redirectTo({ url: '/pages/chat-single-baseline?group=' + encodeURIComponent(options.group) })
     return
   }
   showcase.value = options?.preview === '1' && !socialConfigured && !options?.group
   if (showcase.value) contact.value = '林知遥'
   if (options?.contact) contact.value = options.contact
+  routeReady = true
   // Microphone permissions must be initiated by an explicit user gesture.
   if (options?.state === 'voice') {
     uni.showToast({ title: '点击麦克风开始录音', icon: 'none' })
