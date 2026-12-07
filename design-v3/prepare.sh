@@ -7,6 +7,8 @@ mkdir -p "$runtime/src"
 cp "$baseline"/{package.json,package-lock.json,index.html,tsconfig.json,vite.config.ts} "$runtime/"
 cp -a "$baseline/src/." "$runtime/src/"
 cp "$baseline/src/pages/chat-single.vue" "$runtime/src/pages/chat-single-baseline.vue"
+# Retained group calls must return to the real conversation, not the design demonstration.
+sed -i "s@/pages/chat-single?group=@/pages/chat-single-baseline?group=@g" "$runtime/src/pages/group-call-live.vue"
 node - "$runtime/src/pages.json" <<'JS'
 const fs = require('node:fs')
 const path = process.argv[2]
