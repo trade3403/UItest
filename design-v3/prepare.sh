@@ -9,6 +9,7 @@ cp -a "$baseline/src/." "$runtime/src/"
 cp "$baseline/src/pages/chat-single.vue" "$runtime/src/pages/chat-single-baseline.vue"
 # Retained group calls must return to the real conversation, not the design demonstration.
 sed -i "s@/pages/chat-single?group=@/pages/chat-single-baseline?group=@g" "$runtime/src/pages/group-call-live.vue"
+sed -i "s@/pages/chat-single?\x27+@/pages/chat-single-baseline?\x27+@g" "$runtime/src/pages/chat-single-baseline.vue"
 node - "$runtime/src/pages.json" <<'JS'
 const fs = require('node:fs')
 const path = process.argv[2]
