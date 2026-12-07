@@ -163,9 +163,12 @@ async function onBrowserFile(kind: 'album' | 'camera' | 'file', file: File) {
   } catch (error) { toastError(error) }
 }
 let poller: ReturnType<typeof setInterval> | undefined
+let routeReady = false
+let invalidGroupRoute = false
 let pendingMessageId = ''
 let pendingMessageText = ''
 async function refreshRealMessages() {
+  if (!routeReady || invalidGroupRoute) return
   loggedIn.value = !!currentAccount()
   if (!socialConfigured || !loggedIn.value || loading.value) return
   loading.value = true
@@ -183,6 +186,7 @@ async function refreshRealMessages() {
 }
 function stopPolling() { if (poller) clearInterval(poller); poller = undefined }
 onShow(() => {
+  if (!routeReady || invalidGroupRoute) return
   void refreshRealMessages()
   stopPolling()
   if (socialConfigured) poller = setInterval(() => { void refreshRealMessages() }, 5000)
@@ -209,11 +213,18 @@ function shortTime(ms: number): string {
 onLoad(options => {
   if (options?.contact) contact.value = options.contact
   if (options?.group) {
-    group.value = findGroup(options.group)
     if (/^[a-f0-9]{32}$/.test(options.group)) {
       group.value = { id: options.group, name: '群聊', note: '真实群聊', count: 0, color: '#589cdd' }
+    } else if (socialConfigured) {
+      invalidGroupRoute = true
+      uni.showToast({ title: '群组无效，请从我的群组重新进入', icon: 'none' })
+      uni.redirectTo({ url: '/pages/chat-groups?mode=list' })
+      return
+    } else {
+      group.value = findGroup(options.group)
     }
   }
+  routeReady = true
   // Microphone permissions must be initiated by an explicit user gesture.
   if (options?.state === 'voice') {
     uni.showToast({ title: '点击麦克风开始录音', icon: 'none' })
@@ -233,6 +244,10 @@ async function openThreadAction(index: number) {
   if (group.value) {
     if (!socialConfigured || !currentAccount()) {
       uni.showToast({ title: '请先登录真实账号', icon: 'none' })
+      return
+    }
+    if (invalidGroupRoute || !/^[a-f0-9]{32}$/.test(group.value.id)) {
+      uni.showToast({ title: '群组无效，请从我的群组重新进入', icon: 'none' })
       return
     }
     uni.navigateTo({ url: '/pages/group-call-live?group=' + encodeURIComponent(group.value.id)
