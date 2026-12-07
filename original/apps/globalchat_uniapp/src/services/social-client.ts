@@ -552,3 +552,39 @@ export async function loadAccountPreferences(): Promise<AccountPreferences> {
 export async function saveAccountPreferences(value: AccountPreferences): Promise<AccountPreferences> {
   return request('POST','/api/v1/account/preferences',value)
 }
+
+
+/** Independent authenticated group RTC control plane, not the private-call API. */
+export interface GroupCallParticipant { id: string; username: string }
+export interface GroupCallRoom {
+  id: string; group_id: string; creator: string; media: CallMedia; state: 'active'|'ended'
+  participants: GroupCallParticipant[]; participant_id: string|null
+  max_participants: number; heartbeat_interval_ms: number
+}
+export interface GroupRtcSignal {
+  id: number; sender_id: string; kind: SignalKind; payload: { sdp?: string; candidate?: string }
+}
+export async function discoverGroupCalls(groupId: string): Promise<GroupCallRoom[]> {
+  validateGroup(groupId)
+  return (await request<{calls:GroupCallRoom[]}>('GET','/api/v1/groups/'+groupId+'/calls')).calls
+}
+export async function createGroupCall(groupId: string, media: CallMedia, requestId: string): Promise<GroupCallRoom> {
+  validateGroup(groupId)
+  return request('POST','/api/v1/group-calls',{group_id:groupId,media,request_id:requestId})
+}
+export async function getGroupCall(id: string): Promise<GroupCallRoom> {
+  validateCallId(id)
+  return request('GET','/api/v1/group-calls/'+id)
+}
+export async function groupCallAction(id: string, action: 'join'|'leave'|'heartbeat'): Promise<GroupCallRoom> {
+  validateCallId(id)
+  return request('POST','/api/v1/group-calls/'+id+'/'+action,{})
+}
+export async function sendGroupRtcSignal(id: string, recipient: string, kind: SignalKind, payload: GroupRtcSignal['payload'], requestId: string): Promise<{id:number}> {
+  validateCallId(id); validateCallId(recipient)
+  return request('POST','/api/v1/group-calls/'+id+'/signals',{recipient_id:recipient,kind,payload,request_id:requestId})
+}
+export async function receiveGroupRtcSignals(id: string, after: number): Promise<{signals:GroupRtcSignal[];next_after:number}> {
+  validateCallId(id)
+  return request('GET','/api/v1/group-calls/'+id+'/signals?after='+Math.max(0,Math.floor(after)))
+}
