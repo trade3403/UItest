@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
-import { onLoad, onUnload } from '@dcloudio/uni-app'
+import { onLoad, onReady, onUnload } from '@dcloudio/uni-app'
 import AppGroupRtcMedia from '../components/AppGroupRtcMedia.vue'
 import { createGroupCall, currentAccount, discoverGroupCalls, getGroupCall,
   groupCallAction, newClientRequestId, receiveGroupRtcSignals, sendGroupRtcSignal,
@@ -21,6 +21,7 @@ const readyCount=computed(()=>connected.value.filter(id=>members.value.some(p=>p
 let groupId='',account='',epoch=0,closed=false,busy=false,after=0,lastBeat=0
 let timer:ReturnType<typeof setInterval>|null=null
 let activeRoom='',localId='',nextId=0
+let invitedRoomId='',autoJoin=false
 let tail:Promise<unknown>=Promise.resolve()
 const peers=new Set<string>(),offered=new Set<string>(),answered=new Set<string>()
 const queuedIce:{peer:string;candidate:string;requestId:string}[]=[]
@@ -75,7 +76,10 @@ async function permissions(kind:CallMedia){
 }
 async function discover(){
   const rooms=await discoverGroupCalls(groupId)
-  if(!closed&&phase.value==='ready')room.value=rooms.find(r=>r.state==='active')||null
+  if(!closed&&phase.value==='ready'){
+    room.value=rooms.find(r=>r.state==='active'&&(!invitedRoomId||r.id===invitedRoomId))||null
+    if(invitedRoomId&&!room.value){phase.value='ended';error.value='该群通话已结束'}
+  }
 }
 async function start(){
   if(closed||phase.value!=='ready'||busy)return
@@ -86,7 +90,8 @@ async function start(){
   const e=++epoch
   let joined:GroupCallRoom|null=null
   try{
-    const existing=(await discoverGroupCalls(groupId)).find(r=>r.state==='active')
+    const existing=(await discoverGroupCalls(groupId)).find(r=>r.state==='active'&&(!invitedRoomId||r.id===invitedRoomId))
+    if(invitedRoomId&&!existing){phase.value='ended';error.value='该群通话已结束';return}
     const kind=existing?.media||requested.value
     requested.value=kind;room.value=existing||null
     await nextTick()
@@ -190,9 +195,16 @@ onLoad(options=>{
   account=currentAccount()
   groupId=String(options?.group||'')
   requested.value=options?.media==='video'?'video':'voice'
+  invitedRoomId=String(options?.room||'')
+  autoJoin=options?.accept==='1'&&/^[a-f0-9]{32}$/.test(invitedRoomId)
+  if(invitedRoomId&&!/^[a-f0-9]{32}$/.test(invitedRoomId)){phase.value='ended';error.value='无效群通话邀请';return}
   if(!account||!/^[a-f0-9]{32}$/.test(groupId)){error.value='请登录并选择真实群组';return}
   setActiveCallRoute(true)
-  timer=setInterval(()=>void tick(),1000);void tick()
+  timer=setInterval(()=>void tick(),1000)
+  if(!autoJoin)void tick()
+})
+onReady(()=>{
+  if(autoJoin&&phase.value==='ready'&&groupId&&account&&!closed)void start()
 })
 onUnload(()=>{
   setActiveCallRoute(false)
