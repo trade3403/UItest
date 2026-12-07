@@ -421,10 +421,10 @@ async function finishRecording() {
     let voice:PickedAttachment|null=null
     if(mode==='shared'){
       const result=await retainedRecordCommand('record-finish')
-      if(!result||!['audio/webm','audio/mp4'].includes(result.mime)||typeof result.src!=='string'||result.src.length>500000||!/^data:audio\/(webm|mp4);base64,/.test(result.src))throw new Error('通话录音格式无效')
+      if(!result||!['audio/wav'].includes(result.mime)||typeof result.src!=='string'||result.src.length>500000||!/^data:audio\/wav;base64,/.test(result.src))throw new Error('通话录音格式无效')
       const bytes=uni.base64ToArrayBuffer(result.src.split(',')[1])
       if(!bytes.byteLength||bytes.byteLength!==result.bytes||bytes.byteLength>350000)throw new Error('通话录音大小无效')
-      voice={kind:'voice',filename:'call-voice-'+Date.now()+(result.mime==='audio/mp4'?'.m4a':'.webm'),contentType:result.mime,bytes}
+      voice={kind:'voice',filename:'call-voice-'+Date.now()+'.wav',contentType:result.mime,bytes}
     }else if(mode==='native')voice=await finishVoiceCapture()
     if(epoch!==recordEpoch)return
     recordMode=null;recording.value=false
