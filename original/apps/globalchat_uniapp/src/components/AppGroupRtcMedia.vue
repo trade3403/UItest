@@ -13,6 +13,7 @@ export default {
 <script module="media" lang="renderjs">
 let local=null, owner=null, generation=0, videoWanted=false
 const peers=new Map()
+let previewCanvas=null, previewPeer='', previewTime=-1
 const emit=value=>{if(owner)owner.callMethod('mediaEvent',value)}
 function removeEl(el){if(el){el.pause();el.srcObject=null;el.remove()}}
 function removePeer(id){
@@ -23,6 +24,7 @@ function removePeer(id){
 }
 function close(){
   generation++
+  previewCanvas=null;previewPeer='';previewTime=-1
   for(const id of Array.from(peers.keys()))removePeer(id)
   if(local)local.getTracks().forEach(t=>t.stop())
   local=null;removeEl(document.getElementById('gc-group-local-video'))
@@ -79,6 +81,22 @@ async function execute(cmd){
   if(cmd.op==='mute'){local?.getAudioTracks().forEach(t=>t.enabled=!data.off);return true}
   if(cmd.op==='camera'){local?.getVideoTracks().forEach(t=>t.enabled=!data.off);return true}
   if(cmd.op==='remove'){removePeer(data.peer);return true}
+  if(cmd.op==='preview'){
+    const entry=Array.from(peers.entries()).find(([id,p])=>p.video&&p.video.readyState>=2&&p.video.videoWidth>0&&p.remote.getVideoTracks().some(t=>t.readyState==='live'))
+    if(!videoWanted||!entry)return null
+    const [id,p]=entry,el=p.video
+    if(previewPeer===id&&previewTime===el.currentTime)return {unchanged:true}
+    const canvas=previewCanvas||(previewCanvas=document.createElement('canvas'))
+    canvas.width=160;canvas.height=200
+    const ctx=canvas.getContext('2d');if(!ctx)return null
+    const scale=Math.max(160/el.videoWidth,200/el.videoHeight)
+    const w=el.videoWidth*scale,h=el.videoHeight*scale
+    ctx.drawImage(el,(160-w)/2,(200-h)/2,w,h)
+    const src=canvas.toDataURL('image/jpeg',0.65)
+    if(src.length>100000)return null
+    previewPeer=id;previewTime=el.currentTime
+    return {src,mediaTime:el.currentTime}
+  }
   if(cmd.op==='stats'){
     const result=[]
     for(const [id,p] of peers){
