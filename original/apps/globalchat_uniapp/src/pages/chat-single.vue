@@ -22,6 +22,7 @@ import {
 } from '../services/voice-recorder'
 import { startIncomingCallWatcher } from '../services/incoming-calls'
 import { liveCall } from '../services/webrtc-call'
+import { retainedGroupCall, ownsRetainedGroupCall, restoreRetainedGroupCall } from '../services/retained-group-call'
 
 const blue = '#247DFA'
 const ink = '#243955'
@@ -241,6 +242,7 @@ const actions = ['语音通话', '视频通话', '聊天设置']
 
 async function openThreadAction(index: number) {
   if (index === 2) return showActions()
+  if (ownsRetainedGroupCall()) { restoreRetainedGroupCall(); return }
   if (group.value) {
     if (!socialConfigured || !currentAccount()) {
       uni.showToast({ title: '请先登录真实账号', icon: 'none' })
@@ -374,6 +376,7 @@ function showActions() {
       </button>
     </view>
 
+    <button v-if="ownsRetainedGroupCall() && retainedGroupCall.minimized" id="gc-group-call-restore" class="retained-call-banner" @click="restoreRetainedGroupCall"><text>群{{ retainedGroupCall.media==='video'?'视频':'语音' }}通话中 · {{ retainedGroupCall.mediaConnected }} 人已连接</text><text>返回通话</text></button>
     <scroll-view class="messages" scroll-y :show-scrollbar="false" :scroll-into-view="scrollTarget" :aria-label="socialConfigured ? '真实聊天记录' : '模拟聊天记录'">
       <template v-if="socialConfigured">
         <view v-if="!loggedIn" class="date">
@@ -479,6 +482,8 @@ function showActions() {
 </template>
 
 <style scoped lang="scss">
+.retained-call-banner{display:flex;align-items:center;justify-content:space-between;flex-shrink:0;min-height:44px;margin:4px 12px;padding:0 12px;background:#275b4d;color:white;font-size:13px;border-radius:10px;line-height:20px}
+
 .thread {
   --toolbar: #fff;
   position: relative;
