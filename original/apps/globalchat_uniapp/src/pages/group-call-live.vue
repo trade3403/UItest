@@ -24,7 +24,7 @@ let timer:ReturnType<typeof setInterval>|null=null
 let activeRoom='',localId='',nextId=0
 let invitedRoomId=''
 const incomingMode=ref(false),incomingName=ref(''),incomingCaller=ref('')
-const pageVisible=ref(false),outgoingWaiting=ref(false)
+const pageVisible=ref(true),outgoingWaiting=ref(false)
 const alertState=ref<GroupAlertState>('idle')
 const alert=createGroupCallAlert(state=>{alertState.value=state})
 const alertKind=computed(()=>{
@@ -124,6 +124,10 @@ async function start(){
     activeRoom=result.id;localId=result.participant_id;room.value=result
     outgoingWaiting.value=!existing&&result.participants.length===1
     after=0;lastBeat=Date.now();phase.value='joined'
+    // Permission dialogs may interrupt onShow/onHide delivery. Reconcile the actual current route.
+    const pages=getCurrentPages()
+    const top=pages[pages.length-1]
+    if(top?.route==='pages/group-call-live')pageVisible.value=true
   }catch(e){
     if(joined?.participant_id)await groupCallAction(joined.id,'leave').catch(()=>{})
     if(!closed){await command('close').catch(()=>{});phase.value='ready';error.value=socialErrorText(e)}
@@ -216,8 +220,12 @@ onLoad(options=>{
   requested.value=options?.media==='video'?'video':'voice'
   invitedRoomId=String(options?.room||'')
   incomingMode.value=!!invitedRoomId&&options?.incoming==='1'
-  incomingName.value=String(options?.name||'群聊').slice(0,120)
-  incomingCaller.value=String(options?.caller||'').slice(0,32)
+  const decodeRouteText=(value:unknown,fallback:string)=>{
+    const raw=String(value||fallback)
+    try{return decodeURIComponent(raw)}catch{return raw}
+  }
+  incomingName.value=decodeRouteText(options?.name,'群聊').slice(0,120)
+  incomingCaller.value=decodeRouteText(options?.caller,'').slice(0,32)
   if(invitedRoomId&&!/^[a-f0-9]{32}$/.test(invitedRoomId)){phase.value='ended';error.value='无效群通话邀请';return}
   if(!account||!/^[a-f0-9]{32}$/.test(groupId)){phase.value='ended';error.value='请登录并选择真实群组';return}
   setActiveCallRoute(true)
