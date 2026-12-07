@@ -79,9 +79,9 @@ async function discover(){
 }
 async function start(){
   if(closed||phase.value!=='ready'||busy)return
-  // #ifndef APP-PLUS
-  error.value='当前版本群通话仅支持 Android APP 实验对接';return
-  // #endif
+  if(typeof plus==='undefined'||uni.getSystemInfoSync().platform!=='android'){
+    error.value='当前版本群通话仅支持 Android APP 实验对接';return
+  }
   phase.value='starting';error.value='';busy=true
   const e=++epoch
   let joined:GroupCallRoom|null=null
@@ -94,10 +94,13 @@ async function start(){
     if(closed||e!==epoch)return
     await command('prepare',{media:kind})
     if(closed||e!==epoch)return
-    joined=existing?await groupCallAction(existing.id,'join'):await createGroupCall(groupId,kind,newClientRequestId())
-    if(closed||e!==epoch){if(joined.participant_id)await groupCallAction(joined.id,'leave').catch(()=>{});return}
-    if(!joined.participant_id||joined.group_id!==groupId||joined.state!=='active')throw new Error('群通话身份验证失败')
-    activeRoom=joined.id;localId=joined.participant_id;room.value=joined
+    const result:GroupCallRoom=existing
+      ? await groupCallAction(existing.id,'join')
+      : await createGroupCall(groupId,kind,newClientRequestId())
+    joined=result
+    if(closed||e!==epoch){if(result.participant_id)await groupCallAction(result.id,'leave').catch(()=>{});return}
+    if(!result.participant_id||result.group_id!==groupId||result.state!=='active')throw new Error('群通话身份验证失败')
+    activeRoom=result.id;localId=result.participant_id;room.value=result
     after=0;lastBeat=Date.now();phase.value='joined'
   }catch(e){
     if(joined?.participant_id)await groupCallAction(joined.id,'leave').catch(()=>{})
