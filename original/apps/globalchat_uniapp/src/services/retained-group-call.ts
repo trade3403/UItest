@@ -35,7 +35,7 @@ export function unbindRetainedRecorder(roomId:string){
 }
 export async function retainedRecordCommand(op:'record-start'|'record-finish'|'record-cancel'){
   const owner=recorderOwner
-  if(!owner||!ownsRetainedGroupCall()||owner.roomId!==retainedGroupCall.roomId||!retainedGroupCall.minimized)throw new Error('通话录音不可用')
+  if(!owner||!ownsRetainedGroupCall()||owner.roomId!==retainedGroupCall.roomId||(op!=='record-cancel'&&!retainedGroupCall.minimized))throw new Error('通话录音不可用')
   const result=await owner.command(op)
   if(recorderOwner!==owner||!ownsRetainedGroupCall())throw new Error('通话已结束')
   return result
