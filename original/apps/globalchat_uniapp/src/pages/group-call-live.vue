@@ -218,7 +218,7 @@ onUnload(()=>{
       </view>
     </view>
     <view class="controls">
-      <button v-if="phase==='ready'" id="gc-group-call-join" :disabled="busy" @click="start">{{ room?'加入通话':'发起通话' }}</button>
+      <button v-if="phase==='ready'" id="gc-group-call-join" @click="start">{{ room?'加入通话':'发起通话' }}</button>
       <template v-if="phase==='joined'">
         <button id="gc-group-call-mute" @click="toggleMute">{{ muted?'取消静音':'静音' }}</button>
         <button v-if="media==='video'" id="gc-group-call-camera" @click="toggleCamera">{{ cameraOff?'打开摄像头':'关闭摄像头' }}</button>
