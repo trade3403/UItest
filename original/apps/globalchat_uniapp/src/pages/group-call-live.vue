@@ -1,11 +1,12 @@
 <script setup lang="ts">
-import { computed, nextTick, ref } from 'vue'
-import { onLoad, onUnload } from '@dcloudio/uni-app'
+import { computed, nextTick, ref, watch } from 'vue'
+import { onLoad, onShow, onHide, onUnload } from '@dcloudio/uni-app'
 import AppGroupRtcMedia from '../components/AppGroupRtcMedia.vue'
 import { createGroupCall, currentAccount, discoverGroupCalls, getGroupCall,
   groupCallAction, newClientRequestId, receiveGroupRtcSignals, sendGroupRtcSignal,
   socialErrorText, type CallMedia, type GroupCallRoom } from '../services/social-client'
 import { setActiveCallRoute } from '../services/webrtc-call'
+import { createGroupCallAlert, type GroupAlertState } from '../services/group-call-alert'
 
 declare const plus: any
 const bridge=ref<InstanceType<typeof AppGroupRtcMedia>|null>(null)
@@ -23,6 +24,16 @@ let timer:ReturnType<typeof setInterval>|null=null
 let activeRoom='',localId='',nextId=0
 let invitedRoomId=''
 const incomingMode=ref(false),incomingName=ref(''),incomingCaller=ref('')
+const pageVisible=ref(false),outgoingWaiting=ref(false)
+const alertState=ref<GroupAlertState>('idle')
+const alert=createGroupCallAlert(state=>{alertState.value=state})
+const alertKind=computed(()=>{
+  if(!pageVisible.value||!room.value||room.value.state!=='active')return ''
+  if(phase.value==='ready'&&incomingMode.value)return 'incoming'
+  if(phase.value==='joined'&&outgoingWaiting.value&&room.value.participants.length===1)return 'ringback'
+  return ''
+})
+watch(alertKind,kind=>{if(kind)alert.start(kind);else alert.stop()},{flush:'sync'})
 let tail:Promise<unknown>=Promise.resolve()
 const peers=new Set<string>(),offered=new Set<string>(),answered=new Set<string>()
 const queuedIce:{peer:string;candidate:string;requestId:string}[]=[]
@@ -90,6 +101,7 @@ async function start(){
   if(typeof plus==='undefined'||uni.getSystemInfoSync().platform!=='android'){
     error.value='当前版本群通话仅支持 Android APP 实验对接';return
   }
+  alert.stop()
   phase.value='starting';error.value='';busy=true
   const e=++epoch
   let joined:GroupCallRoom|null=null
@@ -110,6 +122,7 @@ async function start(){
     if(closed||e!==epoch){if(result.participant_id)await groupCallAction(result.id,'leave').catch(()=>{});return}
     if(!result.participant_id||result.group_id!==groupId||result.state!=='active')throw new Error('群通话身份验证失败')
     activeRoom=result.id;localId=result.participant_id;room.value=result
+    outgoingWaiting.value=!existing&&result.participants.length===1
     after=0;lastBeat=Date.now();phase.value='joined'
   }catch(e){
     if(joined?.participant_id)await groupCallAction(joined.id,'leave').catch(()=>{})
@@ -130,6 +143,7 @@ async function tick(){
     if(!alive())return
     if(heartbeat)lastBeat=Date.now()
     if(latest.state!=='active'||latest.participant_id!==localId){void stop(false);return}
+    if(latest.participants.length>1)outgoingWaiting.value=false
     room.value=latest
     const remote=new Set(latest.participants.filter(p=>p.id!==localId).map(p=>p.id))
     for(const p of [...peers]){
@@ -180,6 +194,7 @@ async function tick(){
 }
 async function stop(navigate=true){
   if(closed)return
+  alert.stop();outgoingWaiting.value=false
   closed=true;epoch++;if(timer)clearInterval(timer);timer=null
   const id=activeRoom;activeRoom='';phase.value='ended'
   connected.value=[];peers.clear();queuedIce.splice(0)
@@ -204,12 +219,15 @@ onLoad(options=>{
   incomingName.value=String(options?.name||'群聊').slice(0,120)
   incomingCaller.value=String(options?.caller||'').slice(0,32)
   if(invitedRoomId&&!/^[a-f0-9]{32}$/.test(invitedRoomId)){phase.value='ended';error.value='无效群通话邀请';return}
-  if(!account||!/^[a-f0-9]{32}$/.test(groupId)){error.value='请登录并选择真实群组';return}
+  if(!account||!/^[a-f0-9]{32}$/.test(groupId)){phase.value='ended';error.value='请登录并选择真实群组';return}
   setActiveCallRoute(true)
   timer=setInterval(()=>void tick(),1000)
   void tick()
 })
+onShow(()=>{pageVisible.value=true})
+onHide(()=>{pageVisible.value=false;alert.stop()})
 onUnload(()=>{
+  pageVisible.value=false;alert.stop()
   setActiveCallRoute(false)
   if(!closed){
     closed=true;epoch++;if(timer)clearInterval(timer);timer=null
@@ -232,6 +250,8 @@ onUnload(()=>{
     </view>
     <text class="status" id="gc-group-call-status">{{ phase==='joined' ? (readyCount ? '媒体已连接 · '+readyCount+' 人' : '等待群成员连接') : phase==='starting'?'正在连接…':phase==='ended'?'通话已结束':room?'群内有正在进行的通话':'发起群通话' }}</text>
     <text v-if="error" class="error">{{ error }}</text>
+    <text v-if="alertKind && alertState==='silent'" class="status">当前设备铃声静音</text>
+    <text v-if="alertKind && alertState==='error'" class="error">提示音播放失败，请检查设备音频设置</text>
     <view v-if="media==='video'" id="gc-group-local" class="local-preview" />
     <view id="gc-group-remotes" class="remote-preview" :class="{hidden:media!=='video'}" />
     <view class="members">
