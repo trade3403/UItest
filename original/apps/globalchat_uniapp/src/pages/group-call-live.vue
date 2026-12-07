@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, nextTick, ref } from 'vue'
-import { onLoad, onReady, onUnload } from '@dcloudio/uni-app'
+import { onLoad, onUnload } from '@dcloudio/uni-app'
 import AppGroupRtcMedia from '../components/AppGroupRtcMedia.vue'
 import { createGroupCall, currentAccount, discoverGroupCalls, getGroupCall,
   groupCallAction, newClientRequestId, receiveGroupRtcSignals, sendGroupRtcSignal,
@@ -21,7 +21,8 @@ const readyCount=computed(()=>connected.value.filter(id=>members.value.some(p=>p
 let groupId='',account='',epoch=0,closed=false,busy=false,after=0,lastBeat=0
 let timer:ReturnType<typeof setInterval>|null=null
 let activeRoom='',localId='',nextId=0
-let invitedRoomId='',autoJoin=false
+let invitedRoomId=''
+const incomingMode=ref(false),incomingName=ref(''),incomingCaller=ref('')
 let tail:Promise<unknown>=Promise.resolve()
 const peers=new Set<string>(),offered=new Set<string>(),answered=new Set<string>()
 const queuedIce:{peer:string;candidate:string;requestId:string}[]=[]
@@ -78,7 +79,10 @@ async function discover(){
   const rooms=await discoverGroupCalls(groupId)
   if(!closed&&phase.value==='ready'){
     room.value=rooms.find(r=>r.state==='active'&&(!invitedRoomId||r.id===invitedRoomId))||null
-    if(invitedRoomId&&!room.value){phase.value='ended';error.value='该群通话已结束'}
+    if(invitedRoomId&&!room.value){
+      phase.value='ended';error.value='该群通话已结束'
+      if(incomingMode.value)uni.navigateBack({fail:()=>{}})
+    }
   }
 }
 async function start(){
@@ -196,15 +200,14 @@ onLoad(options=>{
   groupId=String(options?.group||'')
   requested.value=options?.media==='video'?'video':'voice'
   invitedRoomId=String(options?.room||'')
-  autoJoin=options?.accept==='1'&&/^[a-f0-9]{32}$/.test(invitedRoomId)
+  incomingMode.value=!!invitedRoomId&&options?.incoming==='1'
+  incomingName.value=String(options?.name||'群聊').slice(0,120)
+  incomingCaller.value=String(options?.caller||'').slice(0,32)
   if(invitedRoomId&&!/^[a-f0-9]{32}$/.test(invitedRoomId)){phase.value='ended';error.value='无效群通话邀请';return}
   if(!account||!/^[a-f0-9]{32}$/.test(groupId)){error.value='请登录并选择真实群组';return}
   setActiveCallRoute(true)
   timer=setInterval(()=>void tick(),1000)
-  if(!autoJoin)void tick()
-})
-onReady(()=>{
-  if(autoJoin&&phase.value==='ready'&&groupId&&account&&!closed)void start()
+  void tick()
 })
 onUnload(()=>{
   setActiveCallRoute(false)
@@ -222,7 +225,11 @@ onUnload(()=>{
     <!-- #ifdef APP-PLUS -->
     <AppGroupRtcMedia ref="bridge" @reply="onReply" @event="onEvent" />
     <!-- #endif -->
-    <view class="heading"><text>群{{ media==='video'?'视频':'语音' }}通话</text></view>
+    <view class="heading"><text>群{{ media==='video'?'视频':'语音' }}{{ incomingMode && phase==='ready'?'来电':'通话' }}</text></view>
+    <view v-if="incomingMode && phase==='ready'" class="incoming-info">
+      <text id="gc-group-incoming-name">{{ incomingName }}</text>
+      <text id="gc-group-incoming-caller">{{ incomingCaller }} 邀请你加入群{{ media==='video'?'视频':'语音' }}通话</text>
+    </view>
     <text class="status" id="gc-group-call-status">{{ phase==='joined' ? (readyCount ? '媒体已连接 · '+readyCount+' 人' : '等待群成员连接') : phase==='starting'?'正在连接…':phase==='ended'?'通话已结束':room?'群内有正在进行的通话':'发起群通话' }}</text>
     <text v-if="error" class="error">{{ error }}</text>
     <view v-if="media==='video'" id="gc-group-local" class="local-preview" />
@@ -233,19 +240,20 @@ onUnload(()=>{
       </view>
     </view>
     <view class="controls">
-      <button v-if="phase==='ready'" id="gc-group-call-join" @click="start">{{ room?'加入通话':'发起通话' }}</button>
+      <button v-if="phase==='ready'" id="gc-group-call-join" :disabled="incomingMode&&!room" @click="start">{{ incomingMode?'接听':room?'加入通话':'发起通话' }}</button>
+      <button v-if="incomingMode&&phase==='ready'" id="gc-group-call-later" @click="stop(true)">稍后加入</button>
       <template v-if="phase==='joined'">
         <button id="gc-group-call-mute" @click="toggleMute">{{ muted?'取消静音':'静音' }}</button>
         <button v-if="media==='video'" id="gc-group-call-camera" @click="toggleCamera">{{ cameraOff?'打开摄像头':'关闭摄像头' }}</button>
       </template>
-      <button class="end" id="gc-group-call-end" @click="stop(true)">{{ phase==='joined'?'退出通话':'返回' }}</button>
+      <button class="end" id="gc-group-call-end" @click="stop(true)">{{ phase==='joined'?'退出通话':incomingMode&&phase==='ready'?'拒绝':'返回' }}</button>
     </view>
   </view>
 </template>
 <style scoped>
 .group-call{min-height:100vh;box-sizing:border-box;background:#111713;color:#fdfdfa;padding:24px 16px;display:flex;flex-direction:column;gap:14px}
 .heading{text-align:center;font-size:20px;font-weight:600;padding:12px}.status{text-align:center;font-size:15px;color:#c4dbcb}
-.error{color:#ffb4a9;font-size:13px;text-align:center}
+.error{color:#ffb4a9;font-size:13px;text-align:center}.incoming-info{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:16px}
 .local-preview{height:128px;max-width:160px;background:#27372e;border-radius:12px;overflow:hidden}
 .remote-preview{min-height:180px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;background:#27372e;border-radius:12px;overflow:hidden}
 .hidden{display:none}.members{flex:1;display:flex;flex-wrap:wrap;gap:8px}.member{padding:12px;background:#263a30;border-radius:10px;display:flex;flex-direction:column;gap:6px}
