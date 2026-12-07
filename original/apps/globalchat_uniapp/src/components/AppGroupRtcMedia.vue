@@ -1,0 +1,128 @@
+<template><view class="group-rtc-bridge" :command="command" :change:command="media.run" /></template>
+<script lang="ts">
+export default {
+  emits: ['reply','event'],
+  data(){return {command:null as any}},
+  methods:{
+    sendCommand(cmd:any){this.command=cmd},
+    mediaReply(reply:any){this.$emit('reply',reply)},
+    mediaEvent(event:any){this.$emit('event',event)}
+  }
+}
+</script>
+<script module="media" lang="renderjs">
+let local=null, owner=null, generation=0, videoWanted=false
+const peers=new Map()
+const emit=value=>{if(owner)owner.callMethod('mediaEvent',value)}
+function removeEl(el){if(el){el.pause();el.srcObject=null;el.remove()}}
+function removePeer(id){
+  const p=peers.get(id);if(!p)return
+  peers.delete(id)
+  p.pc.ontrack=null;p.pc.onicecandidate=null;p.pc.onconnectionstatechange=null
+  p.pc.close();removeEl(p.audio);removeEl(p.video)
+}
+function close(){
+  generation++
+  for(const id of Array.from(peers.keys()))removePeer(id)
+  if(local)local.getTracks().forEach(t=>t.stop())
+  local=null;removeEl(document.getElementById('gc-group-local-video'))
+}
+function video(host,id,stream){
+  let el=document.getElementById(id)
+  if(!el){
+    const node=document.getElementById(host);if(!node)return null
+    el=document.createElement('video');el.id=id;el.autoplay=true;el.playsInline=true;el.muted=true
+    el.style.cssText='width:100%;height:100%;min-height:100px;object-fit:cover'
+    node.appendChild(el)
+  }
+  el.srcObject=stream;void el.play().catch(()=>emit({kind:'playback-error'}));return el
+}
+function report(id,p){
+  if(peers.get(id)!==p)return
+  const mediaReady=p.remote.getAudioTracks().some(t=>t.readyState==='live')&&(!videoWanted||p.remote.getVideoTracks().some(t=>t.readyState==='live'))
+  emit({kind:'connection',peer:id,state:p.pc.connectionState,mediaReady})
+}
+function ensurePeer(id){
+  if(peers.has(id))return peers.get(id)
+  if(!local)throw new Error('media not prepared')
+  const pc=new RTCPeerConnection({iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'}]})
+  const p={pc,remote:new MediaStream(),ice:[],audio:null,video:null}
+  peers.set(id,p);local.getTracks().forEach(t=>pc.addTrack(t,local))
+  pc.onicecandidate=e=>{if(e.candidate&&peers.get(id)===p)emit({kind:'ice',peer:id,candidate:e.candidate.toJSON()})}
+  pc.onconnectionstatechange=()=>report(id,p)
+  pc.ontrack=e=>{
+    if(peers.get(id)!==p)return
+    if(!p.remote.getTrackById(e.track.id))p.remote.addTrack(e.track)
+    e.track.onunmute=()=>report(id,p)
+    if(!p.audio){
+      p.audio=document.createElement('audio');p.audio.autoplay=true;p.audio.setAttribute('playsinline','true')
+      p.audio.style.cssText='position:fixed;width:1px;height:1px;opacity:.01;pointer-events:none'
+      document.body.appendChild(p.audio)
+    }
+    p.audio.srcObject=p.remote;void p.audio.play().catch(()=>emit({kind:'playback-error'}))
+    if(videoWanted)p.video=video('gc-group-remotes','gc-group-video-'+id,p.remote)
+    report(id,p)
+  }
+  return p
+}
+async function execute(cmd){
+  const data=cmd.payload||{}
+  if(cmd.op==='close'){close();return true}
+  if(cmd.op==='prepare'){
+    close();const g=generation;videoWanted=data.media==='video'
+    const stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true},video:videoWanted?{facingMode:'user'}:false})
+    if(g!==generation||!stream.getAudioTracks().length||(videoWanted&&!stream.getVideoTracks().length)){
+      stream.getTracks().forEach(t=>t.stop());throw new Error('media unavailable')
+    }
+    local=stream;if(videoWanted)video('gc-group-local','gc-group-local-video',local);return true
+  }
+  if(cmd.op==='mute'){local?.getAudioTracks().forEach(t=>t.enabled=!data.off);return true}
+  if(cmd.op==='camera'){local?.getVideoTracks().forEach(t=>t.enabled=!data.off);return true}
+  if(cmd.op==='remove'){removePeer(data.peer);return true}
+  if(cmd.op==='stats'){
+    const result=[]
+    for(const [id,p] of peers){
+      let audioIn=0,audioOut=0,videoIn=0,videoOut=0,decoded=0,encoded=0
+      const reports=await p.pc.getStats()
+      reports.forEach(r=>{
+        const k=r.kind||r.mediaType
+        if(r.type==='inbound-rtp'&&k==='audio')audioIn+=r.bytesReceived||0
+        if(r.type==='outbound-rtp'&&k==='audio')audioOut+=r.bytesSent||0
+        if(r.type==='inbound-rtp'&&k==='video'){videoIn+=r.bytesReceived||0;decoded+=r.framesDecoded||0}
+        if(r.type==='outbound-rtp'&&k==='video'){videoOut+=r.bytesSent||0;encoded+=r.framesEncoded||0}
+      })
+      result.push({peer:id,audioIn,audioOut,videoIn,videoOut,decoded,encoded})
+    }
+    return result
+  }
+  if(!/^[a-f0-9]{32}$/.test(data.peer||''))throw new Error('invalid peer')
+  const p=ensurePeer(data.peer)
+  switch(cmd.op){
+    case 'peer':return true
+    case 'offer':await p.pc.setLocalDescription(await p.pc.createOffer());return {sdp:p.pc.localDescription.sdp}
+    case 'answer':await p.pc.setLocalDescription(await p.pc.createAnswer());return {sdp:p.pc.localDescription.sdp}
+    case 'remote':
+      await p.pc.setRemoteDescription(data.description)
+      for(const ice of p.ice.splice(0))await p.pc.addIceCandidate(ice)
+      return true
+    case 'ice':
+      if(!p.pc.remoteDescription)p.ice.push(data.candidate)
+      else await p.pc.addIceCandidate(data.candidate)
+      return true
+    default:throw new Error('unknown group media command')
+  }
+}
+export default {
+  methods:{
+    async run(cmd,old,instance){
+      if(!cmd||!cmd.id)return
+      owner=instance
+      try{instance.callMethod('mediaReply',{id:cmd.id,ok:true,value:await execute(cmd)})}
+      catch(e){instance.callMethod('mediaReply',{id:cmd.id,ok:false,errorCode:['NotAllowedError','NotReadableError','NotFoundError'].includes(e?.name)?e.name:'GroupMediaError'})}
+    }
+  },
+  beforeDestroy(){close();owner=null},
+  beforeUnmount(){close();owner=null}
+}
+</script>
+<style scoped>.group-rtc-bridge{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none}</style>
