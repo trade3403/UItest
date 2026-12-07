@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { screenUrl } from '../screen-data'
 import { nextTick, ref } from 'vue'
-import { onLoad, onShow, onHide, onUnload } from '@dcloudio/uni-app'
+import { onLoad, onShow, onHide, onUnload, onBackPress } from '@dcloudio/uni-app'
 import ChatComposerPanel, { type ComposerPanel } from '../components/ChatComposerPanel.vue'
 import ChatAvatar from '../components/ChatAvatar.vue'
 import DesignIcon from '../components/DesignIcon.vue'
@@ -9,7 +9,7 @@ import { findGroup } from '../group-data'
 import PhoneStatus from '../components/PhoneStatus.vue'
 import {
   socialConfigured, currentAccount, socialErrorText, loadPrivateHistory,
-  loadGroupHistory, sendPrivateMessage, sendGroupMessage, loadGroups,
+  loadGroupHistory, sendPrivateMessage, sendGroupMessage, loadGroups, loadFriends,
   uploadChatAttachment, downloadChatAttachment, type ChatAttachment,
   type ChatMessage,
 } from '../services/social-client'
@@ -346,7 +346,38 @@ async function openThreadAction(index: number) {
 }
 
 function openAuthLogin() { uni.navigateTo({ url: '/pages/account-access?screen=3' }) }
+const switchOpen=ref(false)
+const switchBusy=ref(false)
+const switchRows=ref<{key:string;title:string;target:string;group:boolean}[]>([])
+async function openCallConversations(){
+  if(!ownsRetainedGroupCall()||!retainedGroupCall.minimized||switchBusy.value)return
+  switchOpen.value=true;switchBusy.value=true
+  const account=currentAccount()
+  try{
+    const [friends,groups]=await Promise.all([loadFriends(),loadGroups()])
+    if(account!==currentAccount()||!ownsRetainedGroupCall())return
+    switchRows.value=[
+      ...friends.map(f=>({key:'u:'+f.username,title:f.username,target:f.username,group:false})),
+      ...groups.map(g=>({key:'g:'+g.id,title:g.name,target:g.id,group:true})),
+    ]
+  }catch(e){toastError(e)}finally{switchBusy.value=false}
+}
+function switchCallConversation(row:{target:string;group:boolean}){
+  if(!ownsRetainedGroupCall()||!retainedGroupCall.minimized||recordBusy.value||sending.value)return
+  switchOpen.value=false
+  if(row.group?group.value?.id===row.target:!group.value&&contact.value===row.target)return
+  cancelActiveRecording()
+  // Replace only the chat above the retained call, not the call itself.
+  uni.redirectTo({url:'/pages/chat-single?'+(row.group?'group=':'contact=')+encodeURIComponent(row.target),fail:()=>uni.showToast({title:'切换会话失败',icon:'none'})})
+}
+onBackPress(()=>{
+  if(!ownsRetainedGroupCall()||!retainedGroupCall.minimized)return false
+  if(switchOpen.value)switchOpen.value=false
+  else void openCallConversations()
+  return true
+})
 function back() {
+  if(ownsRetainedGroupCall()&&retainedGroupCall.minimized){void openCallConversations();return}
   if (getCurrentPages().length > 1) uni.navigateBack()
   else uni.reLaunch({ url: '/pages/chat-home' })
 }
@@ -472,6 +503,7 @@ function showActions() {
     </view>
 
     <button v-if="ownsRetainedGroupCall() && retainedGroupCall.minimized" id="gc-group-call-restore" class="retained-call-banner" :class="{'voice-float':retainedGroupCall.media==='voice','video-float':retainedGroupCall.media==='video'}" :style="{left:floatLeft+'px',top:floatTop+'px'}" @touchstart="floatTouchStart" @touchmove.stop.prevent="floatTouchMove" @touchend="floatTouchEnd" @touchcancel="floatTouchEnd" @click="floatRestore"><template v-if="retainedGroupCall.media==='video'"><image v-if="previewFresh()" id="gc-group-video-preview" class="float-preview" :src="retainedGroupCall.previewSrc" mode="aspectFill" @load="previewLoaded" @error="previewFailed"/><view v-else class="float-preview float-placeholder">等待视频画面</view><text class="float-caption">视频 · {{ floatTime() }}</text></template><template v-else><text>群语音通话中</text><text id="gc-group-float-time">{{ floatTime() }}</text></template></button>
+    <view v-if="switchOpen && ownsRetainedGroupCall()" class="call-switch-list" id="gc-call-conversations"><view class="call-switch-heading"><text>切换聊天 · 通话保持中</text><button id="gc-call-switch-close" @click="switchOpen=false">关闭</button></view><scroll-view scroll-y class="call-switch-scroll"><text v-if="switchBusy">加载会话…</text><button v-for="row in switchRows" :key="row.key" :id="'gc-call-switch-'+row.key.replace(':','-')" @click="switchCallConversation(row)">{{ row.group?'群聊 · ':'好友 · ' }}{{ row.title }}</button><text v-if="!switchBusy && !switchRows.length">暂无好友或群组</text></scroll-view></view>
     <scroll-view class="messages" scroll-y :show-scrollbar="false" :scroll-into-view="scrollTarget" :aria-label="socialConfigured ? '真实聊天记录' : '模拟聊天记录'">
       <template v-if="socialConfigured">
         <view v-if="!loggedIn" class="date">
@@ -765,4 +797,8 @@ button {
 .real-media-file .file-meta { min-width: 0; overflow-wrap: anywhere; }
 .retry-media { display: flex; align-items: center; justify-content: space-between; padding: 9px 12px; background: #fff4da; color: #8a5a10; font-size: 12px; }
 .retry-media button { padding: 5px 10px; border-radius: 7px; background: #2563eb; color: white; }
+</style>
+
+<style scoped>
+.call-switch-list{position:fixed;inset:70px 12px 70px;z-index:900;background:#fff;border:1px solid #dce2da;border-radius:14px;box-shadow:0 4px 24px #0003;display:flex;flex-direction:column;padding:12px}.call-switch-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:15px;font-weight:600}.call-switch-heading button{margin:0;font-size:13px;min-height:44px}.call-switch-scroll{flex:1;min-height:0}.call-switch-scroll button{display:block;width:100%;text-align:left;min-height:48px;margin:4px 0;font-size:14px;background:#f4f7f5;color:#20352f}
 </style>
