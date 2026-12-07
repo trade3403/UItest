@@ -41,9 +41,20 @@ export function createGroupCallAlert(report: (state: GroupAlertState) => void) {
       const AudioManager = plus.android.importClass('android.media.AudioManager')
       const manager = activity.getSystemService('audio')
       plus.android.importClass(manager)
+      // Android bridge values may be boxed or represented as strings.
+      // Use documented Android constants and explicit numeric conversion.
+      const ringStream = 2 // AudioManager.STREAM_RING
+      const normalMode = 2 // AudioManager.RINGER_MODE_NORMAL
+      const canRing = () => {
+        const mode = Number(manager.getRingerMode())
+        const volume = Number(manager.getStreamVolume(ringStream))
+        if (!Number.isInteger(mode) || mode < 0 || mode > 2 || !Number.isFinite(volume) || volume < 0) {
+          throw new Error('invalid Android audio state')
+        }
+        return mode === normalMode && volume > 0
+      }
       // Respect silent and vibrate modes for BOTH directions.
-      if (manager.getRingerMode() !== AudioManager.RINGER_MODE_NORMAL ||
-        manager.getStreamVolume(AudioManager.STREAM_RING) <= 0) {
+      if (!canRing()) {
         setState('silent'); return
       }
       if (next === 'incoming') {
@@ -59,8 +70,7 @@ export function createGroupCallAlert(report: (state: GroupAlertState) => void) {
         const check = () => {
           try {
             if (!ringtone || kind !== next) return
-            if (manager.getRingerMode() !== AudioManager.RINGER_MODE_NORMAL ||
-              manager.getStreamVolume(AudioManager.STREAM_RING) <= 0) {
+            if (!canRing()) {
               ringtone.stop(); setState('silent'); return
             }
             if (!ringtone.isPlaying()) ringtone.play()
@@ -71,13 +81,12 @@ export function createGroupCallAlert(report: (state: GroupAlertState) => void) {
         timer = setInterval(check, 1200)
       } else {
         const ToneGenerator = plus.android.importClass('android.media.ToneGenerator')
-        tone = new ToneGenerator(AudioManager.STREAM_RING, 65)
+        tone = new ToneGenerator(ringStream, 65)
         plus.android.importClass(tone)
         const play = () => {
           try {
             if (!tone || kind !== next) return
-            if (manager.getRingerMode() !== AudioManager.RINGER_MODE_NORMAL ||
-              manager.getStreamVolume(AudioManager.STREAM_RING) <= 0) {
+            if (!canRing()) {
               tone.stopTone(); setState('silent'); return
             }
             setState(tone.startTone(ToneGenerator.TONE_SUP_RINGTONE, 1800) ? 'playing' : 'error')
