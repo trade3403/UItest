@@ -24,6 +24,57 @@ import { startIncomingCallWatcher } from '../services/incoming-calls'
 import { liveCall } from '../services/webrtc-call'
 import { retainedGroupCall, ownsRetainedGroupCall, restoreRetainedGroupCall } from '../services/retained-group-call'
 
+// Keep the original retained page as media owner; this overlay is UI only.
+const floatClock=ref(Date.now())
+const floatLeft=ref(0),floatTop=ref(100)
+const floatWidth=132,floatHeight=54,floatInset=12
+let floatTimer:ReturnType<typeof setInterval>|undefined
+let floatDrag:{x:number;y:number;left:number;top:number;moved:boolean}|null=null
+let suppressFloatClickUntil=0
+function floatBounds(){
+  const w=uni.getSystemInfoSync()
+  return {maxX:Math.max(floatInset,w.windowWidth-floatWidth-floatInset),maxY:Math.max(floatInset,w.windowHeight-floatHeight-floatInset)}
+}
+function clampFloat(){
+  const b=floatBounds()
+  floatLeft.value=Math.max(floatInset,Math.min(b.maxX,floatLeft.value))
+  floatTop.value=Math.max(floatInset,Math.min(b.maxY,floatTop.value))
+}
+function showFloat(){
+  if(floatTimer)clearInterval(floatTimer)
+  floatClock.value=Date.now()
+  if(!floatLeft.value)floatLeft.value=floatBounds().maxX
+  clampFloat()
+  floatTimer=setInterval(()=>{floatClock.value=Date.now();clampFloat()},1000)
+}
+function hideFloat(){
+  if(floatTimer)clearInterval(floatTimer)
+  floatTimer=undefined;floatDrag=null
+}
+function floatTime(){
+  const sec=Math.max(0,Math.floor((floatClock.value-retainedGroupCall.startedAt)/1000))
+  return [Math.floor(sec/60),sec%60].map(n=>String(n).padStart(2,'0')).join(':')
+}
+function floatTouchStart(e:any){
+  const p=e.touches?.[0];if(!p)return
+  floatDrag={x:p.clientX,y:p.clientY,left:floatLeft.value,top:floatTop.value,moved:false}
+}
+function floatTouchMove(e:any){
+  const p=e.touches?.[0],d=floatDrag;if(!p||!d)return
+  const dx=p.clientX-d.x,dy=p.clientY-d.y
+  if(!d.moved&&Math.hypot(dx,dy)<7)return
+  d.moved=true;floatLeft.value=d.left+dx;floatTop.value=d.top+dy;clampFloat()
+}
+function floatTouchEnd(){
+  const d=floatDrag;floatDrag=null
+  if(!d?.moved)return
+  const b=floatBounds();floatLeft.value=floatLeft.value<(b.maxX+floatInset)/2?floatInset:b.maxX
+  suppressFloatClickUntil=Date.now()+450
+}
+function floatRestore(){
+  if(Date.now()<suppressFloatClickUntil)return
+  restoreRetainedGroupCall()
+}
 const blue = '#247DFA'
 const ink = '#243955'
 const avatar = '#e79b9d'
@@ -187,6 +238,7 @@ async function refreshRealMessages() {
 }
 function stopPolling() { if (poller) clearInterval(poller); poller = undefined }
 onShow(() => {
+  showFloat()
   if (!routeReady || invalidGroupRoute) return
   void refreshRealMessages()
   stopPolling()
@@ -194,12 +246,14 @@ onShow(() => {
   if (socialConfigured && currentAccount()) startIncomingCallWatcher()
 })
 onHide(() => {
+  hideFloat()
   stopPolling()
   mediaAudio?.stop()
   activeAudio.value = ''
   if (recording.value) { cancelVoiceCapture(); recording.value = false }
 })
 onUnload(() => {
+  hideFloat()
   stopPolling()
   mediaAudio?.destroy()
   mediaAudio = null
@@ -376,7 +430,7 @@ function showActions() {
       </button>
     </view>
 
-    <button v-if="ownsRetainedGroupCall() && retainedGroupCall.minimized" id="gc-group-call-restore" class="retained-call-banner" @click="restoreRetainedGroupCall"><text>群{{ retainedGroupCall.media==='video'?'视频':'语音' }}通话中 · {{ retainedGroupCall.mediaConnected }} 人已连接</text><text>返回通话</text></button>
+    <button v-if="ownsRetainedGroupCall() && retainedGroupCall.minimized" id="gc-group-call-restore" class="retained-call-banner" :class="{'voice-float':retainedGroupCall.media==='voice'}" :style="retainedGroupCall.media==='voice'?{left:floatLeft+'px',top:floatTop+'px'}:{}" @touchstart="floatTouchStart" @touchmove.stop.prevent="floatTouchMove" @touchend="floatTouchEnd" @touchcancel="floatTouchEnd" @click="floatRestore"><text>群{{ retainedGroupCall.media==='video'?'视频':'语音' }}通话中</text><text id="gc-group-float-time">{{ retainedGroupCall.media==='voice'?floatTime():'返回通话' }}</text></button>
     <scroll-view class="messages" scroll-y :show-scrollbar="false" :scroll-into-view="scrollTarget" :aria-label="socialConfigured ? '真实聊天记录' : '模拟聊天记录'">
       <template v-if="socialConfigured">
         <view v-if="!loggedIn" class="date">
@@ -482,6 +536,7 @@ function showActions() {
 </template>
 
 <style scoped lang="scss">
+.retained-call-banner.voice-float{position:fixed;z-index:1000;width:132px;height:54px;margin:0;padding:5px 8px;display:flex;flex-direction:column;justify-content:center;gap:1px;box-shadow:0 4px 16px #0003;touch-action:none;box-sizing:border-box;border-radius:14px}
 .retained-call-banner{display:flex;align-items:center;justify-content:space-between;flex-shrink:0;min-height:44px;margin:4px 12px;padding:0 12px;background:#275b4d;color:white;font-size:13px;border-radius:10px;line-height:20px}
 
 .thread {
