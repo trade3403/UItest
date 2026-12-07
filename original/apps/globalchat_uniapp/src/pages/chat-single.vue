@@ -22,7 +22,7 @@ import {
 } from '../services/voice-recorder'
 import { startIncomingCallWatcher } from '../services/incoming-calls'
 import { liveCall } from '../services/webrtc-call'
-import { retainedGroupCall, ownsRetainedGroupCall, restoreRetainedGroupCall } from '../services/retained-group-call'
+import { retainedGroupCall, ownsRetainedGroupCall, restoreRetainedGroupCall, retainedRecordCommand } from '../services/retained-group-call'
 
 // Keep the original retained page as media owner; this overlay is UI only.
 const floatClock=ref(Date.now())
@@ -95,6 +95,15 @@ const panel = ref<ComposerPanel | null>(null)
 const contact = ref('张婷')
 const group = ref<ReturnType<typeof findGroup>>()
 const recording = ref(false)
+const recordBusy=ref(false)
+let recordMode:'native'|'shared'|null=null
+let recordEpoch=0
+function cancelActiveRecording(){
+  recordEpoch++
+  const mode=recordMode;recordMode=null;recording.value=false
+  if(mode==='shared')void retainedRecordCommand('record-cancel').catch(()=>{})
+  else if(mode==='native')cancelVoiceCapture()
+}
 const messageMenu = ref(false)
 const messageActions = ['表情回应', '收藏', '复制', '转发']
 const loggedIn = ref(!!currentAccount())
@@ -259,14 +268,14 @@ onHide(() => {
   stopPolling()
   mediaAudio?.stop()
   activeAudio.value = ''
-  if (recording.value) { cancelVoiceCapture(); recording.value = false }
+  cancelActiveRecording()
 })
 onUnload(() => {
   hideFloat()
   stopPolling()
   mediaAudio?.destroy()
   mediaAudio = null
-  cancelVoiceCapture()
+  cancelActiveRecording()
   for (const url of Object.values(localMedia.value)) releaseTemporaryMedia(url)
   localMedia.value = {}
 })
@@ -386,23 +395,46 @@ async function startRecording() {
     uni.showToast({ title: '请先连接服务端并登录', icon: 'none' })
     return
   }
+  if(recordBusy.value||recording.value||sending.value)return
+  recordBusy.value=true
+  const epoch=++recordEpoch
+  const mode=ownsRetainedGroupCall()?'shared':'native'
+  recordMode=mode
   try {
-    await startVoiceCapture()
+    if(mode==='shared')await retainedRecordCommand('record-start')
+    else await startVoiceCapture()
+    if(epoch!==recordEpoch){
+      if(mode==='shared')await retainedRecordCommand('record-cancel').catch(()=>{})
+      else cancelVoiceCapture()
+      return
+    }
     panel.value = null
     recording.value = true
-  } catch (error) { toastError(error) }
+  } catch (error) { recordMode=null;toastError(error) }
+  finally{recordBusy.value=false}
 }
 async function finishRecording() {
-  if (!recording.value) return
-  recording.value = false
+  if (!recording.value||recordBusy.value) return
+  recordBusy.value=true
+  const mode=recordMode,epoch=recordEpoch
   try {
-    const voice = await finishVoiceCapture()
+    let voice:PickedAttachment|null=null
+    if(mode==='shared'){
+      const result=await retainedRecordCommand('record-finish')
+      if(!result||!['audio/webm','audio/mp4'].includes(result.mime)||typeof result.src!=='string'||result.src.length>500000||!/^data:audio\/(webm|mp4);base64,/.test(result.src))throw new Error('通话录音格式无效')
+      const bytes=uni.base64ToArrayBuffer(result.src.split(',')[1])
+      if(!bytes.byteLength||bytes.byteLength!==result.bytes||bytes.byteLength>350000)throw new Error('通话录音大小无效')
+      voice={kind:'voice',filename:'call-voice-'+Date.now()+(result.mime==='audio/mp4'?'.m4a':'.webm'),contentType:result.mime,bytes}
+    }else if(mode==='native')voice=await finishVoiceCapture()
+    if(epoch!==recordEpoch)return
+    recordMode=null;recording.value=false
     if (voice) await sendMedia(voice)
-  } catch (error) { toastError(error) }
+  } catch (error) {
+    cancelActiveRecording();toastError(error)
+  } finally {recordBusy.value=false}
 }
 function cancelRecording() {
-  cancelVoiceCapture()
-  recording.value = false
+  cancelActiveRecording()
 }
 
 function handleAction(action: string) {
@@ -511,11 +543,11 @@ function showActions() {
     <view v-if="recording" class="recording">
       <text>正在真实录音 · 点击发送 / 取消</text>
       <view class="record-meter"><text v-for="i in 12" :key="i" /></view>
-      <button aria-label="完成录音并发送语音" :disabled="sending" @click="finishRecording"><DesignIcon name="mic" color="white" /></button>
-      <button class="cancel-record" aria-label="取消录音" @click="cancelRecording">取消</button>
+      <button id="gc-voice-record-send" aria-label="完成录音并发送语音" :disabled="sending||recordBusy" @click="finishRecording"><DesignIcon name="mic" color="white" /></button>
+      <button id="gc-voice-record-cancel" class="cancel-record" aria-label="取消录音" @click="cancelRecording">取消</button>
     </view>
     <view v-else class="composer" :class="{ expanded: panel }">
-      <button aria-label="开始真实语音录制" :disabled="sending" @click="startRecording"><DesignIcon name="mic" :color="ink" /></button>
+      <button id="gc-voice-record-start" aria-label="开始真实语音录制" :disabled="sending||recordBusy" @click="startRecording"><DesignIcon name="mic" :color="ink" /></button>
       <view class="input-shell">
         <input v-model="draft" aria-label="输入消息" placeholder="输入消息…" placeholder-style="color: #8a9bb2"
           confirm-type="send" @confirm="send" @focus="panel = null">
