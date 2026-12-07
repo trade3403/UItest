@@ -27,13 +27,18 @@ import { retainedGroupCall, ownsRetainedGroupCall, restoreRetainedGroupCall } fr
 // Keep the original retained page as media owner; this overlay is UI only.
 const floatClock=ref(Date.now())
 const floatLeft=ref(0),floatTop=ref(100)
-const floatWidth=132,floatHeight=54,floatInset=12
+const floatWidth=132,floatInset=12
+const previewLoads=ref(0),previewErrors=ref(0)
+function floatHeight(){return retainedGroupCall.media==='video'?184:54}
+function previewFresh(){return !!retainedGroupCall.previewSrc&&floatClock.value-retainedGroupCall.previewAt<2500}
+function previewLoaded(){previewLoads.value++}
+function previewFailed(){previewErrors.value++}
 let floatTimer:ReturnType<typeof setInterval>|undefined
 let floatDrag:{x:number;y:number;left:number;top:number;moved:boolean}|null=null
 let suppressFloatClickUntil=0
 function floatBounds(){
   const w=uni.getSystemInfoSync()
-  return {maxX:Math.max(floatInset,w.windowWidth-floatWidth-floatInset),maxY:Math.max(floatInset,w.windowHeight-floatHeight-floatInset)}
+  return {maxX:Math.max(floatInset,w.windowWidth-floatWidth-floatInset),maxY:Math.max(floatInset,w.windowHeight-floatHeight()-floatInset)}
 }
 function clampFloat(){
   const b=floatBounds()
@@ -434,7 +439,7 @@ function showActions() {
       </button>
     </view>
 
-    <button v-if="ownsRetainedGroupCall() && retainedGroupCall.minimized" id="gc-group-call-restore" class="retained-call-banner" :class="{'voice-float':retainedGroupCall.media==='voice'}" :style="retainedGroupCall.media==='voice'?{left:floatLeft+'px',top:floatTop+'px'}:{}" @touchstart="floatTouchStart" @touchmove.stop.prevent="floatTouchMove" @touchend="floatTouchEnd" @touchcancel="floatTouchEnd" @click="floatRestore"><text>群{{ retainedGroupCall.media==='video'?'视频':'语音' }}通话中</text><text id="gc-group-float-time">{{ retainedGroupCall.media==='voice'?floatTime():'返回通话' }}</text></button>
+    <button v-if="ownsRetainedGroupCall() && retainedGroupCall.minimized" id="gc-group-call-restore" class="retained-call-banner" :class="{'voice-float':retainedGroupCall.media==='voice','video-float':retainedGroupCall.media==='video'}" :style="{left:floatLeft+'px',top:floatTop+'px'}" @touchstart="floatTouchStart" @touchmove.stop.prevent="floatTouchMove" @touchend="floatTouchEnd" @touchcancel="floatTouchEnd" @click="floatRestore"><template v-if="retainedGroupCall.media==='video'"><image v-if="previewFresh()" id="gc-group-video-preview" class="float-preview" :src="retainedGroupCall.previewSrc" mode="aspectFill" @load="previewLoaded" @error="previewFailed"/><view v-else class="float-preview float-placeholder">等待视频画面</view><text class="float-caption">视频 · {{ floatTime() }}</text></template><template v-else><text>群语音通话中</text><text id="gc-group-float-time">{{ floatTime() }}</text></template></button>
     <scroll-view class="messages" scroll-y :show-scrollbar="false" :scroll-into-view="scrollTarget" :aria-label="socialConfigured ? '真实聊天记录' : '模拟聊天记录'">
       <template v-if="socialConfigured">
         <view v-if="!loggedIn" class="date">
@@ -540,6 +545,8 @@ function showActions() {
 </template>
 
 <style scoped lang="scss">
+.retained-call-banner.video-float{position:fixed;z-index:1000;width:132px;height:184px;margin:0;padding:0;display:flex;flex-direction:column;justify-content:center;gap:0;box-shadow:0 4px 16px #0003;touch-action:none;box-sizing:border-box;border-radius:14px;overflow:hidden;background:#17231f}
+.float-preview{width:132px;height:154px;flex-shrink:0;pointer-events:none;background:#263a30}.float-placeholder{display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px}.float-caption{height:30px;line-height:30px;color:white;font-size:12px;pointer-events:none}
 .retained-call-banner.voice-float{position:fixed;z-index:1000;width:132px;height:54px;margin:0;padding:5px 8px;display:flex;flex-direction:column;justify-content:center;gap:1px;box-shadow:0 4px 16px #0003;touch-action:none;box-sizing:border-box;border-radius:14px}
 .retained-call-banner{display:flex;align-items:center;justify-content:space-between;flex-shrink:0;min-height:44px;margin:4px 12px;padding:0 12px;background:#275b4d;color:white;font-size:13px;border-radius:10px;line-height:20px}
 
