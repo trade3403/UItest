@@ -6,6 +6,7 @@ import { createGroupCall, currentAccount, discoverGroupCalls, getGroupCall,
   groupCallAction, newClientRequestId, receiveGroupRtcSignals, sendGroupRtcSignal,
   socialErrorText, type CallMedia, type GroupCallRoom } from '../services/social-client'
 import { setActiveCallRoute } from '../services/webrtc-call'
+import { retainedGroupCall, clearRetainedGroupCall, ownsRetainedGroupCall, restoreRetainedGroupCall } from '../services/retained-group-call'
 import { createGroupCallAlert, type GroupAlertState } from '../services/group-call-alert'
 
 declare const plus: any
@@ -23,6 +24,18 @@ let groupId='',account='',epoch=0,closed=false,busy=false,after=0,lastBeat=0
 let timer:ReturnType<typeof setInterval>|null=null
 let activeRoom='',localId='',nextId=0
 let invitedRoomId=''
+let minimizedNavigation=false, ownsPage=false
+async function minimize(){
+  if(closed||phase.value!=='joined'||minimizedNavigation||!ownsPage)return
+  minimizedNavigation=true
+  retainedGroupCall.minimized=true
+  // Push the chat above the live call rather than unloading its renderjs WebRTC owner.
+  uni.navigateTo({url:'/pages/chat-single?group='+encodeURIComponent(groupId),
+    fail:()=>{retainedGroupCall.minimized=false;uni.showToast({title:'暂时无法缩小通话',icon:'none'})},
+    complete:()=>{minimizedNavigation=false}
+  })
+}
+watch(readyCount,n=>{if(ownsPage&&retainedGroupCall.roomId===activeRoom)retainedGroupCall.mediaConnected=n})
 const incomingMode=ref(false),incomingName=ref(''),incomingCaller=ref('')
 const pageVisible=ref(true),outgoingWaiting=ref(false)
 const alertState=ref<GroupAlertState>('idle')
@@ -124,6 +137,7 @@ async function start(){
     activeRoom=result.id;localId=result.participant_id;room.value=result
     outgoingWaiting.value=!existing&&result.participants.length===1
     after=0;lastBeat=Date.now();phase.value='joined'
+    Object.assign(retainedGroupCall,{roomId:activeRoom,groupId,account,media:kind,startedAt:Date.now(),minimized:false,mediaConnected:0})
     // Permission dialogs may interrupt onShow/onHide delivery. Reconcile the actual current route.
     const pages=getCurrentPages()
     const top=pages[pages.length-1]
@@ -200,12 +214,12 @@ async function stop(navigate=true){
   if(closed)return
   alert.stop();outgoingWaiting.value=false
   closed=true;epoch++;if(timer)clearInterval(timer);timer=null
-  const id=activeRoom;activeRoom='';phase.value='ended'
+  const id=activeRoom;clearRetainedGroupCall(id);activeRoom='';phase.value='ended'
   connected.value=[];peers.clear();queuedIce.splice(0)
   try{await command('close').catch(()=>{})}
   finally{
     if(id&&currentAccount()===account)await groupCallAction(id,'leave').catch(()=>{})
-    if(navigate)uni.navigateBack()
+    if(navigate&&pageVisible.value)uni.navigateBack()
   }
 }
 async function toggleMute(){
@@ -216,6 +230,7 @@ async function toggleCamera(){
 }
 onLoad(options=>{
   account=currentAccount()
+  if(ownsRetainedGroupCall()){phase.value='ended';error.value='已有进行中的群通话';uni.navigateBack({success:()=>restoreRetainedGroupCall()});return}
   groupId=String(options?.group||'')
   requested.value=options?.media==='video'?'video':'voice'
   invitedRoomId=String(options?.room||'')
@@ -228,14 +243,17 @@ onLoad(options=>{
   incomingCaller.value=decodeRouteText(options?.caller,'').slice(0,32)
   if(invitedRoomId&&!/^[a-f0-9]{32}$/.test(invitedRoomId)){phase.value='ended';error.value='无效群通话邀请';return}
   if(!account||!/^[a-f0-9]{32}$/.test(groupId)){phase.value='ended';error.value='请登录并选择真实群组';return}
+  ownsPage=true
   setActiveCallRoute(true)
   timer=setInterval(()=>void tick(),1000)
   void tick()
 })
-onShow(()=>{pageVisible.value=true})
+onShow(()=>{pageVisible.value=true;if(ownsPage&&retainedGroupCall.roomId===activeRoom)retainedGroupCall.minimized=false})
 onHide(()=>{pageVisible.value=false;alert.stop()})
 onUnload(()=>{
   pageVisible.value=false;alert.stop()
+  if(!ownsPage)return
+  clearRetainedGroupCall(activeRoom)
   setActiveCallRoute(false)
   if(!closed){
     closed=true;epoch++;if(timer)clearInterval(timer);timer=null
@@ -251,7 +269,7 @@ onUnload(()=>{
     <!-- #ifdef APP-PLUS -->
     <AppGroupRtcMedia ref="bridge" @reply="onReply" @event="onEvent" />
     <!-- #endif -->
-    <view class="heading"><text>群{{ media==='video'?'视频':'语音' }}{{ incomingMode && phase==='ready'?'来电':'通话' }}</text></view>
+    <view class="heading"><button v-if="phase==='joined'" id="gc-group-call-minimize" class="minimize" @click="minimize" aria-label="缩小通话">缩小</button><text>群{{ media==='video'?'视频':'语音' }}{{ incomingMode && phase==='ready'?'来电':'通话' }}</text></view>
     <view v-if="incomingMode && phase==='ready'" class="incoming-info">
       <text id="gc-group-incoming-name">{{ incomingName }}</text>
       <text id="gc-group-incoming-caller">{{ incomingCaller }} 邀请你加入群{{ media==='video'?'视频':'语音' }}通话</text>
@@ -280,7 +298,7 @@ onUnload(()=>{
 </template>
 <style scoped>
 .group-call{min-height:100vh;box-sizing:border-box;background:#111713;color:#fdfdfa;padding:24px 16px;display:flex;flex-direction:column;gap:14px}
-.heading{text-align:center;font-size:20px;font-weight:600;padding:12px}.status{text-align:center;font-size:15px;color:#c4dbcb}
+.minimize{position:absolute;left:16px;top:24px;font-size:13px;background:#275b4d;color:white;border-radius:10px;line-height:32px;padding:0 10px}.heading{text-align:center;font-size:20px;font-weight:600;padding:12px}.status{text-align:center;font-size:15px;color:#c4dbcb}
 .error{color:#ffb4a9;font-size:13px;text-align:center}.incoming-info{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:16px}
 .local-preview{height:128px;max-width:160px;background:#27372e;border-radius:12px;overflow:hidden}
 .remote-preview{min-height:180px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;background:#27372e;border-radius:12px;overflow:hidden}
