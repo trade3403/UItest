@@ -3,6 +3,7 @@ import { join } from 'node:path'
 
 const edits = {
   "chat-groups.vue": [
+    ["@click=\"navigate('/pages/chat-single?group='+item.id)\"","@click=\"navigate('/pages/chat-single-baseline?group='+encodeURIComponent(item.id))\""],
     [
       "  <view class=\"groups\">\n    <PhoneStatus />\n",
       "  <view class=\"groups group-redesign\">\n\n"
