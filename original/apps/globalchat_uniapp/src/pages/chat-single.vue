@@ -370,7 +370,9 @@ function switchCallConversation(row:{target:string;group:boolean}){
   // Replace only the chat above the retained call, not the call itself.
   uni.redirectTo({url:'/pages/chat-single?'+(row.group?'group=':'contact=')+encodeURIComponent(row.target),fail:()=>uni.showToast({title:'切换会话失败',icon:'none'})})
 }
-onBackPress(()=>{
+onBackPress(event=>{
+  // Programmatic navigateBack restores the retained media owner; intercept hardware back only.
+  if(event.from==='navigateBack')return false
   if(!ownsRetainedGroupCall()||!retainedGroupCall.minimized)return false
   if(switchOpen.value)switchOpen.value=false
   else void openCallConversations()
