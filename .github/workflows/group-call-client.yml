@@ -1,0 +1,38 @@
+name: Group call client build
+on:
+  push:
+    branches: [feat/globalchat-group-call-client-20261207]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: group-call-client-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  group-call-client:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prepare actual designed APP source
+        run: bash design-v3/prepare.sh
+      - name: Install pinned dependencies
+        working-directory: design-v3/.app
+        run: npm ci --no-audit --no-fund
+      - name: Typecheck group client
+        working-directory: design-v3/.app
+        run: npm run typecheck
+      - name: Compile Android APP source
+        working-directory: design-v3/.app
+        run: npm run build:app
+      - name: Verify independent group route in APP build
+        working-directory: design-v3/.app
+        run: |
+          node -e "const p=require('./src/pages.json');if(!p.pages.some(x=>x.path==='pages/group-call-live'))process.exit(1)"
+          test -d dist/build/app
+          echo 'GROUP_CALL_CLIENT_BUILD app_compile=true physical_transport_verified=false'
