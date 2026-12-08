@@ -305,7 +305,7 @@ onUnload(()=>{
 </script>
 
 <template>
-  <view class="group-call" :class="{ 'multi-call': phase==='joined' && members.length>2, 'video-call': media==='video' }">
+  <view class="group-call" :class="{ 'multi-call': phase==='joined' && members.length>2, 'video-call': media==='video', 'screen50-layout': media==='video' && phase==='joined' && members.length<=2 && readyCount>0 }">
     <!-- #ifdef APP-PLUS -->
     <AppGroupRtcMedia ref="bridge" @reply="onReply" @event="onEvent" />
     <!-- #endif -->
@@ -339,11 +339,11 @@ onUnload(()=>{
     <view class="controls">
       <view v-if="phase==='joined'" class="call-actions">
         <button id="gc-group-call-mute" :aria-pressed="muted" @click="toggleMute"><view class="action-circle" :class="{enabled:muted}"><DesignIcon name="mic" color="#dce8fa" /></view><text>{{ muted?'取消静音':'静音' }}</text></button>
-        <button v-if="media==='video'" id="gc-group-call-camera" :aria-pressed="cameraOff" @click="toggleCamera"><view class="action-circle" :class="{enabled:cameraOff}"><DesignIcon name="camera" color="#dce8fa" /></view><text>{{ cameraOff?'打开摄像头':'关闭摄像头' }}</text></button>
+        <button v-if="media==='video'" id="gc-group-call-camera" :aria-pressed="cameraOff" @click="toggleCamera"><view class="action-circle" :class="{enabled:cameraOff}"><DesignIcon name="video" color="#dce8fa" /></view><text>{{ cameraOff?'打开摄像头':'摄像头' }}</text></button>
       </view>
       <view class="hangup">
         <button v-if="phase==='ready'" id="gc-group-call-join" :disabled="incomingMode&&!room" @click="start"><view class="accept action-circle"><DesignIcon name="phone" color="#fff" /></view><text>{{ incomingMode?'接听':room?'加入通话':'发起通话' }}</text></button>
-        <button id="gc-group-call-end" @click="stop(true)"><view class="end action-circle"><DesignIcon name="phone" color="#fff" /></view><text>{{ phase==='joined'?'退出通话':incomingMode&&phase==='ready'?'拒绝':'返回' }}</text></button>
+        <button id="gc-group-call-end" :aria-label="phase===\'joined\'?\'退出通话\':incomingMode&&phase===\'ready\'?\'拒绝\':\'返回\'" @click="stop(true)"><view class="end action-circle"><DesignIcon name="phone" color="#fff" /></view><text>{{ phase==='joined'?'退出通话':incomingMode&&phase==='ready'?'拒绝':'返回' }}</text></button>
       </view>
       <button v-if="incomingMode&&phase==='ready'" id="gc-group-call-later" class="later" @click="stop(true)">稍后加入</button>
     </view>
@@ -374,4 +374,24 @@ onUnload(()=>{
 .caller{background:#31574a;border-radius:18px;min-height:82px;padding:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;overflow:hidden}.member-state{font-size:11px;color:#d1e4da}
 .multi-call{background:#f4f4ee;color:#20352f}.multi-call .status,.multi-call .members,.multi-call .controls button{color:#586a61}.multi-call .minimize{color:#275b4d}.multi-call .action-circle{background:#275b4d}.multi-call .hangup .end{background:#ff4b69}.multi-call .caller{background:#e3eee7}.multi-call .member-state{color:#586a61}
 @media(max-width:359px){.call-body{padding-inline:12px}.voice-ring{width:128px;height:128px}.controls{gap:8px}.hangup .action-circle{width:60px;height:60px}}
+
+/* Screen 50: connected two-person video layout from the checked-in design.
+ * Preserve actual camera frames, peer identity, connection status and call owner.
+ * Keep the existing group grid and incoming/voice layouts unchanged. */
+.screen50-layout{position:relative;background:#0d182f;color:#dce8fa}
+.screen50-layout .heading{flex:0 0 9%;height:auto;color:#dce8fa;font-size:16px}
+.screen50-layout .call-body{position:absolute;top:10.3%;left:0;right:0;bottom:25%;padding:0 5.65%;gap:5px}
+.screen50-layout .media-stage{flex:none;height:84.08%;margin:0 0 18px;border-radius:22px;background:#142e4b;overflow:visible}
+.screen50-layout .remote-preview{border-radius:22px;overflow:hidden}
+.screen50-layout .local-preview{right:16px;bottom:-17px;width:78px;height:117px;border-radius:16px;background:#527897;box-shadow:none}
+.screen50-layout .status,.screen50-layout .members{color:#afc1dc}
+.screen50-layout .controls{position:absolute;bottom:max(4px,env(safe-area-inset-bottom));left:0;right:0;width:100%;max-width:none;height:20.6%;padding:0 0 2px;gap:8px;justify-content:space-between;box-sizing:border-box}
+.screen50-layout .call-actions{width:100%;gap:0;justify-content:space-evenly}
+.screen50-layout .controls button{color:#afc1dc;font-size:11px;line-height:18px;gap:8px}
+.screen50-layout .action-circle{width:56px;height:56px;background:#243655}
+.screen50-layout .action-circle.enabled{background:#45698d}
+.screen50-layout .hangup .end{width:68px;height:68px;background:#ff4264}
+.screen50-layout .hangup #gc-group-call-end>text{position:absolute;opacity:0;pointer-events:none}
+.screen50-layout .hangup .end :deep(.design-icon){transform:none}
+@media(max-height:680px){.screen50-layout .controls{height:23%;gap:4px}.screen50-layout .action-circle{width:48px;height:48px}.screen50-layout .hangup .end{width:58px;height:58px}.screen50-layout .media-stage{height:80%}.screen50-layout .local-preview{width:64px;height:96px}}
 </style>
