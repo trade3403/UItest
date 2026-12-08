@@ -27,7 +27,7 @@ function removeEl(el){if(el){el.pause();el.srcObject=null;el.remove()}}
 function removePeer(id){
   const p=peers.get(id);if(!p)return
   peers.delete(id)
-  p.pc.ontrack=null;p.pc.onicecandidate=null;p.pc.onconnectionstatechange=null
+  p.pc.ontrack=null;p.pc.onicecandidate=null;p.pc.onconnectionstatechange=null;p.pc.oniceconnectionstatechange=null
   p.pc.close();removeEl(p.audio);removeEl(p.video)
 }
 function close(){
@@ -51,7 +51,7 @@ function video(host,id,stream){
 function report(id,p){
   if(peers.get(id)!==p)return
   const mediaReady=p.remote.getAudioTracks().some(t=>t.readyState==='live')&&(!videoWanted||p.remote.getVideoTracks().some(t=>t.readyState==='live'))
-  emit({kind:'connection',peer:id,state:p.pc.connectionState,mediaReady})
+  emit({kind:'connection',peer:id,state:p.pc.connectionState,iceState:p.pc.iceConnectionState,mediaReady})
 }
 function ensurePeer(id){
   if(peers.has(id))return peers.get(id)
@@ -61,6 +61,7 @@ function ensurePeer(id){
   peers.set(id,p);local.getTracks().forEach(t=>pc.addTrack(t,local))
   pc.onicecandidate=e=>{if(e.candidate&&peers.get(id)===p)emit({kind:'ice',peer:id,candidate:e.candidate.toJSON()})}
   pc.onconnectionstatechange=()=>report(id,p)
+  pc.oniceconnectionstatechange=()=>report(id,p)
   pc.ontrack=e=>{
     if(peers.get(id)!==p)return
     if(!p.remote.getTrackById(e.track.id))p.remote.addTrack(e.track)
@@ -185,15 +186,27 @@ async function execute(cmd){
   const p=ensurePeer(data.peer)
   switch(cmd.op){
     case 'peer':return true
-    case 'offer':await p.pc.setLocalDescription(await p.pc.createOffer());return {sdp:p.pc.localDescription.sdp}
+    case 'offer':
+      if(p.pc.signalingState==='have-local-offer'){
+        if(!data.restart)return {sdp:p.pc.localDescription.sdp}
+        await p.pc.setLocalDescription({type:'rollback'})
+      }
+      if(p.pc.signalingState!=='stable')throw new Error('peer negotiation busy')
+      await p.pc.setLocalDescription(await p.pc.createOffer(data.restart?{iceRestart:true}:{}))
+      return {sdp:p.pc.localDescription.sdp}
+    case 'state':return {state:p.pc.connectionState,iceState:p.pc.iceConnectionState,signalingState:p.pc.signalingState}
     case 'answer':await p.pc.setLocalDescription(await p.pc.createAnswer());return {sdp:p.pc.localDescription.sdp}
     case 'remote':
-      await p.pc.setRemoteDescription(data.description)
-      for(const ice of p.ice.splice(0))await p.pc.addIceCandidate(ice)
+      if(data.description.type==='answer'&&p.pc.signalingState==='stable')return false
+      if(p.pc.remoteDescription?.sdp!==data.description.sdp||p.pc.remoteDescription?.type!==data.description.type)
+        await p.pc.setRemoteDescription(data.description)
+      for(const ice of p.ice.splice(0)){
+        try{await p.pc.addIceCandidate(ice)}catch(e){if(e?.name!=='OperationError')throw e}
+      }
       return true
     case 'ice':
       if(!p.pc.remoteDescription)p.ice.push(data.candidate)
-      else await p.pc.addIceCandidate(data.candidate)
+      else try{await p.pc.addIceCandidate(data.candidate)}catch(e){if(e?.name!=='OperationError')throw e}
       return true
     default:throw new Error('unknown group media command')
   }

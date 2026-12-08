@@ -77,7 +77,10 @@ const alertKind=computed(()=>{
 })
 watch(alertKind,kind=>{if(kind)alert.start(kind);else alert.stop()},{flush:'sync'})
 let tail:Promise<unknown>=Promise.resolve()
-const peers=new Set<string>(),offered=new Set<string>(),answered=new Set<string>()
+const peers=new Set<string>(),offered=new Set<string>()
+const lastOffer=new Map<string,{sdp:string;requestId:string;sentAt:number;pending:boolean}>()
+const lastAnswer=new Map<string,{offer:string;sdp:string;requestId:string}>()
+const disconnectedAt=new Map<string,number>(),lastRestart=new Map<string,number>()
 const queuedIce:{peer:string;candidate:string;requestId:string}[]=[]
 type Reply={id:number;ok:boolean;value?:any;errorCode?:string}
 const pending=new Map<number,{resolve:(v:any)=>void;reject:(e:Error)=>void;timer:ReturnType<typeof setTimeout>}>()
@@ -107,9 +110,16 @@ function onEvent(e:any){
   }
   if(e.kind==='connection'&&peers.has(e.peer)){
     const ids=new Set(connected.value)
-    if(e.state==='connected'&&e.mediaReady)ids.add(e.peer);else ids.delete(e.peer)
+    const healthy=e.state==='connected'&&e.mediaReady&&e.iceState!=='failed'&&e.iceState!=='disconnected'
+    if(healthy){ids.add(e.peer);disconnectedAt.delete(e.peer);if(error.value==='正在恢复成员媒体连接')error.value=''}
+    else{
+      ids.delete(e.peer)
+      if(e.state==='disconnected'||e.state==='failed'||e.iceState==='disconnected'||e.iceState==='failed'){
+        if(!disconnectedAt.has(e.peer))disconnectedAt.set(e.peer,Date.now())
+        error.value='正在恢复成员媒体连接'
+      }
+    }
     connected.value=[...ids]
-    if(e.state==='failed')error.value='成员媒体连接失败'
   }
   if(e.kind==='playback-error')error.value='音视频播放启动失败'
 }
@@ -196,7 +206,8 @@ async function tick(){
     const remote=new Set(latest.participants.filter(p=>p.id!==localId).map(p=>p.id))
     for(const p of [...peers]){
       if(!remote.has(p)){
-        peers.delete(p);offered.delete(p);answered.delete(p)
+        peers.delete(p);offered.delete(p);lastOffer.delete(p);lastAnswer.delete(p);disconnectedAt.delete(p);lastRestart.delete(p)
+        for(let i=queuedIce.length-1;i>=0;i--)if(queuedIce[i].peer===p)queuedIce.splice(i,1)
         connected.value=connected.value.filter(x=>x!==p)
         await command('remove',{peer:p})
       }
@@ -205,11 +216,28 @@ async function tick(){
       if(!alive())return
       if(!peers.has(p)){peers.add(p);await command('peer',{peer:p})}
       // Deterministic offerer prevents both peers creating competing initial offers.
-      if(localId<p&&!offered.has(p)){
-        const offer=await command('offer',{peer:p})
-        if(!alive())return
-        await sendGroupRtcSignal(id,p,'offer',{sdp:offer.sdp},newClientRequestId())
-        offered.add(p)
+      if(localId<p){
+        const now=Date.now(),previous=lastOffer.get(p)
+        const state=offered.has(p)?await command('state',{peer:p}):null
+        const unhealthy=state&&(state.state==='disconnected'||state.state==='failed'||state.iceState==='disconnected'||state.iceState==='failed')
+        if(unhealthy&&!disconnectedAt.has(p))disconnectedAt.set(p,now)
+        const down=disconnectedAt.get(p)
+        const retry=offered.has(p)&&((down!==undefined&&now-down>=4000)||(previous?.pending&&now-previous.sentAt>=12000))&&now-(lastRestart.get(p)||0)>=12000
+        let offer=previous
+        if(!offer||retry){
+          if(retry){
+            lastRestart.set(p,now)
+            for(let i=queuedIce.length-1;i>=0;i--)if(queuedIce[i].peer===p)queuedIce.splice(i,1)
+          }
+          const result=await command('offer',{peer:p,restart:!!retry})
+          if(!alive())return
+          offer={sdp:result.sdp,requestId:newClientRequestId(),sentAt:0,pending:true}
+          lastOffer.set(p,offer)
+        }
+        if(!offer.sentAt){
+          await sendGroupRtcSignal(id,p,'offer',{sdp:offer.sdp},offer.requestId)
+          offer.sentAt=Date.now();offered.add(p)
+        }
       }
     }
     const incoming=await receiveGroupRtcSignals(id,after)
@@ -217,14 +245,20 @@ async function tick(){
       if(!alive())return
       const p=signal.sender_id
       if(remote.has(p)){
-        if(signal.kind==='offer'&&p<localId&&!answered.has(p)&&signal.payload.sdp){
-          await command('remote',{peer:p,description:{type:'offer',sdp:signal.payload.sdp}})
-          const answer=await command('answer',{peer:p})
-          if(!alive())return
-          await sendGroupRtcSignal(id,p,'answer',{sdp:answer.sdp},newClientRequestId())
-          answered.add(p)
+        if(signal.kind==='offer'&&p<localId&&signal.payload.sdp){
+          let answer=lastAnswer.get(p)
+          if(!answer||answer.offer!==signal.payload.sdp){
+            await command('remote',{peer:p,description:{type:'offer',sdp:signal.payload.sdp}})
+            const result=await command('answer',{peer:p})
+            if(!alive())return
+            answer={offer:signal.payload.sdp,sdp:result.sdp,requestId:newClientRequestId()}
+            lastAnswer.set(p,answer)
+          }
+          await sendGroupRtcSignal(id,p,'answer',{sdp:answer.sdp},answer.requestId)
         }else if(signal.kind==='answer'&&localId<p&&signal.payload.sdp){
-          await command('remote',{peer:p,description:{type:'answer',sdp:signal.payload.sdp}})
+          const applied=await command('remote',{peer:p,description:{type:'answer',sdp:signal.payload.sdp}})
+          const offer=lastOffer.get(p)
+          if(applied&&offer)offer.pending=false
         }else if(signal.kind==='ice'&&signal.payload.candidate){
           await command('ice',{peer:p,candidate:JSON.parse(signal.payload.candidate)})
         }
@@ -254,7 +288,7 @@ async function stop(navigate=true){
   closed=true;epoch++;if(timer)clearInterval(timer);timer=null
   stopPreview()
   const id=activeRoom;clearRetainedGroupCall(id);activeRoom='';phase.value='ended'
-  connected.value=[];peers.clear();queuedIce.splice(0)
+  connected.value=[];peers.clear();offered.clear();lastOffer.clear();lastAnswer.clear();disconnectedAt.clear();lastRestart.clear();queuedIce.splice(0)
   try{await command('close').catch(()=>{})}
   finally{
     if(id&&currentAccount()===account)await groupCallAction(id,'leave').catch(()=>{})
