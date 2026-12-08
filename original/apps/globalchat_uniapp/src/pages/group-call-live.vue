@@ -2,6 +2,8 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import { onLoad, onShow, onHide, onUnload } from '@dcloudio/uni-app'
 import AppGroupRtcMedia from '../components/AppGroupRtcMedia.vue'
+import DesignIcon from '../components/DesignIcon.vue'
+import ChatAvatar from '../components/ChatAvatar.vue'
 import { createGroupCall, currentAccount, discoverGroupCalls, getGroupCall,
   groupCallAction, newClientRequestId, receiveGroupRtcSignals, sendGroupRtcSignal,
   socialErrorText, type CallMedia, type GroupCallRoom } from '../services/social-client'
@@ -303,44 +305,73 @@ onUnload(()=>{
 </script>
 
 <template>
-  <view class="group-call">
+  <view class="group-call" :class="{ 'multi-call': phase==='joined' && members.length>2, 'video-call': media==='video' }">
     <!-- #ifdef APP-PLUS -->
     <AppGroupRtcMedia ref="bridge" @reply="onReply" @event="onEvent" />
     <!-- #endif -->
-    <view class="heading"><button v-if="phase==='joined'" id="gc-group-call-minimize" class="minimize" @click="minimize" aria-label="缩小通话">缩小</button><text>群{{ media==='video'?'视频':'语音' }}{{ incomingMode && phase==='ready'?'来电':'通话' }}</text></view>
-    <view v-if="incomingMode && phase==='ready'" class="incoming-info">
-      <text id="gc-group-incoming-name">{{ incomingName }}</text>
-      <text id="gc-group-incoming-caller">{{ incomingCaller }} 邀请你加入群{{ media==='video'?'视频':'语音' }}通话</text>
+    <view class="heading">
+      <button v-if="phase==='joined'" id="gc-group-call-minimize" class="minimize" @click="minimize" aria-label="缩小通话"><view class="minimize-glyph"><view /></view></button>
+      <text>GlobalChat 通话</text>
+      <view class="heading-space" />
     </view>
-    <text class="status" id="gc-group-call-status">{{ phase==='joined' ? (readyCount ? '媒体已连接 · '+readyCount+' 人' : '等待群成员连接') : phase==='starting'?'正在连接…':phase==='ended'?'通话已结束':room?'群内有正在进行的通话':'发起群通话' }}</text>
-    <text v-if="error" class="error">{{ error }}</text>
-    <text v-if="alertKind && alertState==='silent'" class="status">当前设备铃声静音</text>
-    <text v-if="alertKind && alertState==='error'" class="error">提示音播放失败，请检查设备音频设置</text>
-    <view v-if="media==='video'" id="gc-group-local" class="local-preview" />
-    <view id="gc-group-remotes" class="remote-preview" :class="{hidden:media!=='video'}" />
-    <view class="members">
-      <view v-for="p in members" :key="p.id" class="member">
-        <text>{{ p.username }}</text><text>{{ p.id===room?.participant_id?'我':connected.includes(p.id)?'已连接':'等待连接' }}</text>
+    <view class="call-body">
+      <view v-if="incomingMode && phase==='ready'" class="incoming-info">
+        <text id="gc-group-incoming-name">{{ incomingName }}</text>
+        <text id="gc-group-incoming-caller">{{ incomingCaller }} 邀请你加入群{{ media==='video'?'视频':'语音' }}通话</text>
       </view>
+      <view class="media-stage" :class="{ 'voice-stage': media!=='video', 'waiting-stage': phase!=='joined' || !readyCount }">
+        <view id="gc-group-remotes" class="remote-preview" :class="{hidden:media!=='video', 'single-peer': members.length<=2}" />
+        <view v-if="media==='video'" id="gc-group-local" class="local-preview" />
+        <view v-if="media!=='video' || phase!=='joined' || !readyCount" class="call-identity">
+          <view v-if="members.length<=2 || phase!=='joined'" class="voice-ring"><ChatAvatar :label="(incomingName || incomingCaller || '群').slice(0,1)" color="#487b68" :size="115" /></view>
+          <text class="caller-name">{{ incomingName || (media==='video'?'群视频通话':'群语音通话') }}</text>
+        </view>
+        <view v-if="media!=='video' && phase==='joined' && members.length>2" class="call-grid">
+          <view v-for="p in members" :key="p.id" class="caller"><ChatAvatar :label="p.username.slice(0,1)" color="#487b68" :size="58" /><text>{{ p.username }}</text><text class="member-state">{{ p.id===room?.participant_id?'我':connected.includes(p.id)?'已连接':'等待连接' }}</text></view>
+        </view>
+      </view>
+      <text class="status" id="gc-group-call-status">{{ phase==='joined' ? (readyCount ? '媒体已连接 · '+readyCount+' 人' : '等待群成员连接') : phase==='starting'?'正在连接…':phase==='ended'?'通话已结束':room?'群内有正在进行的通话':'发起群通话' }}</text>
+      <text v-if="error" class="error">{{ error }}</text>
+      <text v-if="alertKind && alertState==='silent'" class="status">当前设备铃声静音</text>
+      <text v-if="alertKind && alertState==='error'" class="error">提示音播放失败，请检查设备音频设置</text>
+      <view v-if="phase==='joined' && media==='video'" class="members"><text v-for="p in members" :key="p.id">{{ p.username }}{{ p.id===room?.participant_id?'（我）':'' }}</text></view>
     </view>
     <view class="controls">
-      <button v-if="phase==='ready'" id="gc-group-call-join" :disabled="incomingMode&&!room" @click="start">{{ incomingMode?'接听':room?'加入通话':'发起通话' }}</button>
-      <button v-if="incomingMode&&phase==='ready'" id="gc-group-call-later" @click="stop(true)">稍后加入</button>
-      <template v-if="phase==='joined'">
-        <button id="gc-group-call-mute" @click="toggleMute">{{ muted?'取消静音':'静音' }}</button>
-        <button v-if="media==='video'" id="gc-group-call-camera" @click="toggleCamera">{{ cameraOff?'打开摄像头':'关闭摄像头' }}</button>
-      </template>
-      <button class="end" id="gc-group-call-end" @click="stop(true)">{{ phase==='joined'?'退出通话':incomingMode&&phase==='ready'?'拒绝':'返回' }}</button>
+      <view v-if="phase==='joined'" class="call-actions">
+        <button id="gc-group-call-mute" :aria-pressed="muted" @click="toggleMute"><view class="action-circle" :class="{enabled:muted}"><DesignIcon name="mic" color="#dce8fa" /></view><text>{{ muted?'取消静音':'静音' }}</text></button>
+        <button v-if="media==='video'" id="gc-group-call-camera" :aria-pressed="cameraOff" @click="toggleCamera"><view class="action-circle" :class="{enabled:cameraOff}"><DesignIcon name="camera" color="#dce8fa" /></view><text>{{ cameraOff?'打开摄像头':'关闭摄像头' }}</text></button>
+      </view>
+      <view class="hangup">
+        <button v-if="phase==='ready'" id="gc-group-call-join" :disabled="incomingMode&&!room" @click="start"><view class="accept action-circle"><DesignIcon name="phone" color="#fff" /></view><text>{{ incomingMode?'接听':room?'加入通话':'发起通话' }}</text></button>
+        <button id="gc-group-call-end" @click="stop(true)"><view class="end action-circle"><DesignIcon name="phone" color="#fff" /></view><text>{{ phase==='joined'?'退出通话':incomingMode&&phase==='ready'?'拒绝':'返回' }}</text></button>
+      </view>
+      <button v-if="incomingMode&&phase==='ready'" id="gc-group-call-later" class="later" @click="stop(true)">稍后加入</button>
     </view>
   </view>
 </template>
 <style scoped>
-.group-call{min-height:100vh;box-sizing:border-box;background:#111713;color:#fdfdfa;padding:24px 16px;display:flex;flex-direction:column;gap:14px}
-.minimize{position:absolute;left:16px;top:24px;font-size:13px;background:#275b4d;color:white;border-radius:10px;line-height:32px;padding:0 10px}.heading{text-align:center;font-size:20px;font-weight:600;padding:12px}.status{text-align:center;font-size:15px;color:#c4dbcb}
-.error{color:#ffb4a9;font-size:13px;text-align:center}.incoming-info{display:flex;flex-direction:column;align-items:center;gap:8px;font-size:16px}
-.local-preview{height:128px;max-width:160px;background:#27372e;border-radius:12px;overflow:hidden}
-.remote-preview{min-height:180px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;background:#27372e;border-radius:12px;overflow:hidden}
-.hidden{display:none}.members{flex:1;display:flex;flex-wrap:wrap;gap:8px}.member{padding:12px;background:#263a30;border-radius:10px;display:flex;flex-direction:column;gap:6px}
-.member text:last-child{font-size:12px;color:#c4dbcb}.controls{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto;padding-bottom:env(safe-area-inset-bottom)}
-.controls button{flex:1;background:#275b4d;color:#fff;font-size:14px;border-radius:12px;min-height:44px}.controls .end{background:#b7353c}
+.group-call{height:100vh;height:100dvh;box-sizing:border-box;background:#132c25;color:#fff;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom);display:flex;flex-direction:column;overflow:hidden;font-size:14px}
+.heading{flex:0 0 52px;display:flex;align-items:center;justify-content:center;position:relative;font-size:17px;font-weight:600;padding:0 16px}
+.heading-space,.minimize{width:44px;height:44px;flex:none}.heading-space{position:absolute;right:16px}.minimize{position:absolute;left:12px;display:flex;align-items:center;justify-content:center;background:transparent;padding:0;color:#fff}
+.minimize-glyph{width:19px;height:15px;border:1.5px solid currentColor;border-radius:3px;position:relative}.minimize-glyph view{position:absolute;bottom:2px;right:2px;width:7px;height:5px;background:currentColor;border-radius:1px}
+.call-body{flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;padding:0 22px;gap:8px}
+.media-stage{position:relative;width:100%;flex:1;min-height:0;border-radius:22px;background:#25473b;margin-top:12px;margin-bottom:8px;overflow:hidden}
+.remote-preview{position:absolute;inset:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:8px;overflow:hidden}
+.remote-preview.single-peer{grid-template-columns:minmax(0,1fr)}.remote-preview.hidden{visibility:hidden;pointer-events:none}
+.local-preview{position:absolute;right:12px;bottom:12px;width:78px;height:117px;background:#487b68;border-radius:16px;overflow:hidden;z-index:2}
+.call-identity{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;pointer-events:none}
+.voice-stage{background:transparent}.voice-ring{width:144px;height:144px;border-radius:50%;background:#31574a;display:flex;align-items:center;justify-content:center}
+.caller-name{font-size:21px;font-weight:650;text-align:center}.incoming-info{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font-size:16px;padding-top:8px}
+.status{font-size:13px;color:#d1e4da;text-align:center;line-height:20px}.error{color:#ffb4a9;font-size:13px;text-align:center}
+.members{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;font-size:11px;color:#d1e4da;max-height:40px;overflow:auto}
+.controls{width:min(94%,334px);align-self:center;flex:none;display:flex;flex-direction:column;gap:12px;padding:12px 0 10px}
+.call-actions,.hangup{display:flex;align-items:center;justify-content:center;gap:28px}
+.controls button{background:transparent;color:#d1e4da;font-size:11px;line-height:18px;padding:0;margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;min-width:72px}
+.action-circle{width:56px;height:56px;display:flex;align-items:center;justify-content:center;border-radius:50%;background:#31574a}
+.action-circle.enabled{background:#487b68}.hangup .action-circle{width:68px;height:68px}.hangup .accept{background:#1ebc82}.hangup .end{background:#ff4b69}.hangup .end :deep(.design-icon){transform:rotate(135deg)}
+.controls .later{font-size:13px;min-height:36px}.group-call button::after{border:none}
+.call-grid{position:absolute;inset:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-content:start;overflow:auto}
+.caller{background:#31574a;border-radius:18px;min-height:82px;padding:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;overflow:hidden}.member-state{font-size:11px;color:#d1e4da}
+.multi-call{background:#f4f4ee;color:#20352f}.multi-call .status,.multi-call .members,.multi-call .controls button{color:#586a61}.multi-call .minimize{color:#275b4d}.multi-call .action-circle{background:#275b4d}.multi-call .hangup .end{background:#ff4b69}.multi-call .caller{background:#e3eee7}.multi-call .member-state{color:#586a61}
+@media(max-width:359px){.call-body{padding-inline:12px}.voice-ring{width:128px;height:128px}.controls{gap:8px}.hangup .action-circle{width:60px;height:60px}}
 </style>
