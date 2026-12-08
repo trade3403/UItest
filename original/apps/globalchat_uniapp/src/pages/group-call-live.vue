@@ -343,7 +343,7 @@ onUnload(()=>{
       </view>
       <view class="hangup">
         <button v-if="phase==='ready'" id="gc-group-call-join" :disabled="incomingMode&&!room" @click="start"><view class="accept action-circle"><DesignIcon name="phone" color="#fff" /></view><text>{{ incomingMode?'接听':room?'加入通话':'发起通话' }}</text></button>
-        <button id="gc-group-call-end" :aria-label="phase===\'joined\'?\'退出通话\':incomingMode&&phase===\'ready\'?\'拒绝\':\'返回\'" @click="stop(true)"><view class="end action-circle"><DesignIcon name="phone" color="#fff" /></view><text>{{ phase==='joined'?'退出通话':incomingMode&&phase==='ready'?'拒绝':'返回' }}</text></button>
+        <button id="gc-group-call-end" :aria-label="phase==='joined'?'退出通话':incomingMode&&phase==='ready'?'拒绝':'返回'" @click="stop(true)"><view class="end action-circle"><DesignIcon name="phone" color="#fff" /></view><text>{{ phase==='joined'?'退出通话':incomingMode&&phase==='ready'?'拒绝':'返回' }}</text></button>
       </view>
       <button v-if="incomingMode&&phase==='ready'" id="gc-group-call-later" class="later" @click="stop(true)">稍后加入</button>
     </view>
