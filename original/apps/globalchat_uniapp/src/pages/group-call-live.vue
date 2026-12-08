@@ -10,6 +10,7 @@ import { createGroupCall, currentAccount, discoverGroupCalls, getGroupCall,
 import { setActiveCallRoute } from '../services/webrtc-call'
 import { retainedGroupCall, clearRetainedGroupCall, ownsRetainedGroupCall, restoreRetainedGroupCall, bindRetainedRecorder } from '../services/retained-group-call'
 import { createGroupCallAlert, type GroupAlertState } from '../services/group-call-alert'
+import { nativePipSupported, enterNativePip, isNativePip } from '../services/android-picture-in-picture'
 
 declare const plus: any
 const bridge=ref<InstanceType<typeof AppGroupRtcMedia>|null>(null)
@@ -27,6 +28,19 @@ let timer:ReturnType<typeof setInterval>|null=null
 let activeRoom='',localId='',nextId=0
 let invitedRoomId=''
 let minimizedNavigation=false, ownsPage=false, lastStats=0
+const nativePip=ref(false),pipAvailable=ref(false)
+let pipTimer:ReturnType<typeof setInterval>|null=null
+function refreshPip(){nativePip.value=isNativePip()}
+function stopPipWatcher(){if(pipTimer)clearInterval(pipTimer);pipTimer=null;nativePip.value=false}
+async function enterSystemPip(){
+  if(closed||!ownsPage||phase.value!=='joined'||media.value!=='video'||!readyCount.value||nativePip.value)return
+  if(!nativePipSupported()){uni.showToast({title:'当前设备不支持系统画中画',icon:'none'});return}
+  const id=activeRoom
+  const entered=await enterNativePip()
+  if(closed||activeRoom!==id)return
+  refreshPip()
+  if(!entered&&!nativePip.value)uni.showToast({title:'系统画中画不可用，请检查权限或安装包',icon:'none'})
+}
 let previewTimer:ReturnType<typeof setInterval>|null=null,previewBusy=false,previewEpoch=0
 function stopPreview(){
   previewEpoch++
@@ -287,6 +301,7 @@ async function stop(navigate=true){
   alert.stop();outgoingWaiting.value=false
   closed=true;epoch++;if(timer)clearInterval(timer);timer=null
   stopPreview()
+  stopPipWatcher()
   const id=activeRoom;clearRetainedGroupCall(id);activeRoom='';phase.value='ended'
   connected.value=[];peers.clear();offered.clear();lastOffer.clear();lastAnswer.clear();disconnectedAt.clear();lastRestart.clear();queuedIce.splice(0)
   try{await command('close').catch(()=>{})}
@@ -317,6 +332,8 @@ onLoad(options=>{
   if(invitedRoomId&&!/^[a-f0-9]{32}$/.test(invitedRoomId)){phase.value='ended';error.value='无效群通话邀请';return}
   if(!account||!/^[a-f0-9]{32}$/.test(groupId)){phase.value='ended';error.value='请登录并选择真实群组';return}
   ownsPage=true
+  pipAvailable.value=nativePipSupported()
+  pipTimer=setInterval(refreshPip,500)
   setActiveCallRoute(true)
   timer=setInterval(()=>void tick(),1000)
   void tick()
@@ -327,6 +344,7 @@ onUnload(()=>{
   pageVisible.value=false;alert.stop()
   if(!ownsPage)return
   stopPreview()
+  stopPipWatcher()
   clearRetainedGroupCall(activeRoom)
   setActiveCallRoute(false)
   if(!closed){
@@ -339,14 +357,15 @@ onUnload(()=>{
 </script>
 
 <template>
-  <view class="group-call" :class="{ 'multi-call': phase==='joined' && members.length>2, 'video-call': media==='video', 'screen50-layout': media==='video' && phase==='joined' && members.length<=2 && readyCount>0 }">
+  <view class="group-call" :class="{ 'multi-call': phase==='joined' && members.length>2, 'video-call': media==='video', 'native-pip':nativePip, 'screen50-layout': media==='video' && phase==='joined' && members.length<=2 && readyCount>0 }">
     <!-- #ifdef APP-PLUS -->
     <AppGroupRtcMedia ref="bridge" @reply="onReply" @event="onEvent" />
     <!-- #endif -->
     <view class="heading">
       <button v-if="phase==='joined'" id="gc-group-call-minimize" class="minimize" @click="minimize" aria-label="缩小通话"><view class="minimize-glyph"><view /></view></button>
       <text>GlobalChat 通话</text>
-      <view class="heading-space" />
+      <button v-if="pipAvailable && phase==='joined' && media==='video' && readyCount>0" id="gc-group-call-native-pip" class="pip-button" @click="enterSystemPip" aria-label="系统画中画">画中画</button>
+      <view v-else class="heading-space" />
     </view>
     <view class="call-body">
       <view v-if="incomingMode && phase==='ready'" class="incoming-info">
@@ -428,4 +447,11 @@ onUnload(()=>{
 .screen50-layout .hangup #gc-group-call-end>text{position:absolute;opacity:0;pointer-events:none}
 .screen50-layout .hangup .end :deep(.design-icon){transform:none}
 @media(max-height:680px){.screen50-layout .controls{height:23%;gap:4px}.screen50-layout .action-circle{width:48px;height:48px}.screen50-layout .hangup .end{width:58px;height:58px}.screen50-layout .media-stage{height:80%}.screen50-layout .local-preview{width:64px;height:96px}}
+/* Native Activity PiP: only the existing remote video surface, no fake overlay. */
+.pip-button{position:absolute;right:12px;background:transparent;color:inherit;font-size:12px;min-width:56px;height:44px;line-height:44px;padding:0 4px}
+.group-call.native-pip{padding:0;background:#111;display:flex}
+.group-call.native-pip .heading,.group-call.native-pip .controls,.group-call.native-pip .status,.group-call.native-pip .members,.group-call.native-pip .incoming-info,.group-call.native-pip .error,.group-call.native-pip .local-preview,.group-call.native-pip .call-identity{display:none!important}
+.group-call.native-pip .call-body{padding:0;gap:0;flex:1;min-height:0}
+.group-call.native-pip .media-stage{margin:0;border-radius:0;width:100%;height:100%;flex:1}
+.group-call.native-pip .remote-preview{inset:0;border-radius:0;gap:0}
 </style>
