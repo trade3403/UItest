@@ -395,7 +395,6 @@ baseline=baseline.replaceAll('#3796f6','#275b4d').replaceAll('#589cdd','#487b68'
 baselineReplace("return Number.isFinite(d.getTime()) ? d.toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }) : ''","return Number.isFinite(d.getTime()) ? String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0') : ''")
 baselineReplace('<text class="message-time">{{ shortTime(item.created_at_ms) }}</text>\n          </view>','<text class="message-time">{{ shortTime(item.created_at_ms) }}</text>\n          </view>\n          <ChatAvatar v-if="item.sender_id === currentAccount()" label="我" color="#275b4d" :size="36" />')
 baselineReplace('color="#487b68" :size="32" />','color="#487b68" :size="36" />')
-baselineReplace('<script setup lang="ts">','<script setup lang="ts">\n// Uni-App renderjs provides this module in the view layer; declaration is type-only.\ndeclare const groupThreadScroll: { jump: (target: string) => void }')
 baseline += `
 <script module="groupThreadScroll" lang="renderjs">
 export default {methods:{jump(target){if(!target)return;const row=document.getElementById(target);if(!row)return;const box=row.closest('.gc-group-thread-scroll');if(box)box.scrollTop+=row.getBoundingClientRect().bottom-box.getBoundingClientRect().bottom}}}
