@@ -9,7 +9,7 @@ import { findGroup } from '../group-data'
 import PhoneStatus from '../components/PhoneStatus.vue'
 import {
   socialConfigured, currentAccount, socialErrorText, loadPrivateHistory,
-  loadGroupHistory, sendPrivateMessage, sendGroupMessage, loadGroups, loadFriends,
+  loadGroupHistory, sendPrivateMessage, sendGroupMessage, loadGroups, loadFriends, saveFavorite,
   uploadChatAttachment, downloadChatAttachment, type ChatAttachment,
   type ChatMessage,
 } from '../services/social-client'
@@ -106,6 +106,28 @@ function cancelActiveRecording(){
 }
 const messageMenu = ref(false)
 const messageActions = ['表情回应', '收藏', '复制', '转发']
+const selectedMessage = ref<ChatMessage | null>(null)
+let selectedAccount = ''
+let selectedConversation = ''
+const favoriteBusy = ref(false)
+function conversationKey() { return group.value ? 'group:'+group.value.id : 'dm:'+contact.value }
+function closeMessageMenu() {
+  messageMenu.value = false
+  selectedMessage.value = null
+  selectedAccount = ''
+  selectedConversation = ''
+}
+function selectLiveMessage(item: ChatMessage) {
+  if (!currentAccount() || !liveMessages.value.some(row => row.server_msg_id === item.server_msg_id)) return
+  selectedMessage.value = item
+  selectedAccount = currentAccount()
+  selectedConversation = conversationKey()
+  messageMenu.value = true
+}
+function availableMessageActions() {
+  if (!socialConfigured) return messageActions
+  return selectedMessage.value?.body ? ['收藏','复制'] : ['收藏']
+}
 const loggedIn = ref(!!currentAccount())
 const liveMessages = ref<ChatMessage[]>([])
 const loading = ref(false)
@@ -264,6 +286,7 @@ onShow(() => {
   if (socialConfigured && currentAccount()) startIncomingCallWatcher()
 })
 onHide(() => {
+  closeMessageMenu()
   hideFloat()
   stopPolling()
   mediaAudio?.stop()
@@ -271,6 +294,7 @@ onHide(() => {
   cancelActiveRecording()
 })
 onUnload(() => {
+  closeMessageMenu()
   hideFloat()
   stopPolling()
   mediaAudio?.destroy()
@@ -302,7 +326,7 @@ onLoad(options => {
   if (options?.state === 'voice') {
     uni.showToast({ title: '点击麦克风开始录音', icon: 'none' })
   }
-  messageMenu.value = options?.state === 'actions'
+  messageMenu.value = !socialConfigured && options?.state === 'actions'
   const value = options?.panel
   if (value === 'recent' || value === 'favorites' || value === 'gif' || value === 'store' || value === 'attachments') panel.value = value
 })
@@ -470,8 +494,31 @@ function cancelRecording() {
   cancelActiveRecording()
 }
 
-function handleAction(action: string) {
-  messageMenu.value = false
+async function handleAction(action: string) {
+  if (socialConfigured) {
+    const item = selectedMessage.value
+    const account = selectedAccount
+    const conversation = selectedConversation
+    const groupId = group.value?.id
+    closeMessageMenu()
+    if (!item || !account || account !== currentAccount() || conversation !== conversationKey() ||
+        !liveMessages.value.some(row => row.server_msg_id === item.server_msg_id)) {
+      return uni.showToast({title:'请重新选择真实消息',icon:'none'})
+    }
+    if (action === '复制' && item.body) {
+      uni.setClipboardData({data:item.body,fail:()=>uni.showToast({title:'复制失败',icon:'none'})})
+    } else if (action === '收藏' && !favoriteBusy.value) {
+      favoriteBusy.value = true
+      try {
+        await saveFavorite({kind:groupId?'group':'dm',reference_id:String(item.server_msg_id),...(groupId?{group_id:groupId}:{})})
+        if (currentAccount() === account) uni.showToast({title:'已收藏到服务器',icon:'success'})
+      } catch (error) {
+        if (currentAccount() === account) toastError(error)
+      } finally { favoriteBusy.value = false }
+    }
+    return
+  }
+  closeMessageMenu()
   if (action === '转发') openTool('forward')
   else if (action === '表情回应') panel.value = 'recent'
   else if (action === '复制') uni.setClipboardData({data:'好的，下午确认方案。'})
@@ -512,7 +559,7 @@ function showActions() {
           <button @click="openAuthLogin()">请先登录真实账号</button>
         </view>
         <view v-for="item in liveMessages" :id="'live-'+item.server_msg_id" :key="item.server_msg_id"
-          class="message-row" :class="item.sender_id === currentAccount() ? 'outgoing sent' : 'incoming sent'">
+          class="message-row" @longpress="selectLiveMessage(item)" @contextmenu.prevent="selectLiveMessage(item)" :class="item.sender_id === currentAccount() ? 'outgoing sent' : 'incoming sent'">
           <ChatAvatar v-if="item.sender_id !== currentAccount()" :label="item.sender_id[0]" color="#589cdd" :size="32" />
           <view class="bubble" :class="item.sender_id === currentAccount() ? 'reply' : 'first'">
             <text v-if="group && item.sender_id !== currentAccount()" class="presence">{{ item.sender_id }}</text>
@@ -597,13 +644,13 @@ function showActions() {
     </view>
     <ChatComposerPanel v-if="panel" :panel="panel" @change="panel = $event"
       @select="draft += $event" @attachment="chooseMedia" @browser-file="onBrowserFile" />
-    <view v-if="messageMenu" class="message-actions" @click.self="messageMenu = false">
+    <view v-if="messageMenu" class="message-actions" @click.self="closeMessageMenu">
       <view class="message-actions-inner">
-        <view class="selected-message">好的，下午确认方案。</view>
+        <view class="selected-message">{{ socialConfigured ? (selectedMessage?.body || selectedMessage?.attachment?.filename || '消息操作') : '好的，下午确认方案。' }}</view>
         <view class="action-grid">
-          <button v-for="(item,i) in messageActions" :key="item" @click="handleAction(item)"><DesignIcon :name="(['smile','bookmark','grid','more'] as const)[i]" :color="blue" />{{ item }}</button>
+          <button v-for="item in availableMessageActions()" :key="item" @click="handleAction(item)"><DesignIcon :name="(['smile','bookmark','grid','more'] as const)[messageActions.indexOf(item)]" :color="blue" />{{ item }}</button>
         </view>
-        <view class="message-options"><button @click="handleAction('引用回复')">引用回复</button><button @click="handleAction('撤回')">撤回</button><button @click="handleAction('删除')">删除</button></view>
+        <view v-if="!socialConfigured" class="message-options"><button @click="handleAction('引用回复')">引用回复</button><button @click="handleAction('撤回')">撤回</button><button @click="handleAction('删除')">删除</button></view>
       </view>
     </view>
     <PhoneStatus bottom />
