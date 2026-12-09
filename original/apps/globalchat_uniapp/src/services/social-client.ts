@@ -402,6 +402,10 @@ export async function deleteMoment(id: string): Promise<void> {
 export async function loadMyProfile(): Promise<AccountProfile> {
   return request<AccountProfile>('GET', '/api/v1/profile/me')
 }
+export async function loadFriendProfile(username: string): Promise<AccountProfile> {
+  validateAccount(username)
+  return request<AccountProfile>('GET', '/api/v1/profile/' + encodeURIComponent(username))
+}
 export async function saveMyProfile(
   displayName: string, bio: string, region: string,
   avatarId?: string, clearAvatar = false,

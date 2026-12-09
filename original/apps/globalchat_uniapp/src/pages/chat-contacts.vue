@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { screenUrl } from '../screen-data'
 import { computed, ref } from 'vue'
-import { onLoad, onShow } from '@dcloudio/uni-app'
+import { onLoad, onShow, onHide, onUnload } from '@dcloudio/uni-app'
 import ChatAvatar from '../components/ChatAvatar.vue'
 import DesignIcon from '../components/DesignIcon.vue'
 import PhoneStatus from '../components/PhoneStatus.vue'
 import type { IconName } from '../theme/icons'
-import { socialConfigured, currentAccount, loadFriends, loadFriendRequests, reviewFriendRequest, sendFriendRequest, socialErrorText, type FriendRequest, type SocialFriend } from '../services/social-client'
+import { socialConfigured, currentAccount, loadFriends, loadFriendRequests, reviewFriendRequest, sendFriendRequest, socialErrorText, loadFriendProfile, downloadChatAttachment, type AccountProfile, type FriendRequest, type SocialFriend } from '../services/social-client'
+import { writePrivateTempFile, releaseTemporaryMedia } from '../services/media-device'
 import { startIncomingCallWatcher } from '../services/incoming-calls'
 import { liveCall } from '../services/webrtc-call'
 
@@ -38,6 +39,49 @@ const onlineFriends = ref<SocialFriend[]>([])
 const incoming = ref<FriendRequest[]>([])
 const outgoing = ref<FriendRequest[]>([])
 const loading = ref(false)
+const peerProfile = ref<AccountProfile | null>(null)
+const peerProfileLoading = ref(false)
+const peerProfileError = ref('')
+const peerAvatar = ref('')
+let peerProfileGeneration = 0
+function clearPeerProfile() {
+  peerProfileGeneration++
+  if (peerAvatar.value) releaseTemporaryMedia(peerAvatar.value)
+  peerAvatar.value = ''
+  peerProfile.value = null
+  peerProfileError.value = ''
+  peerProfileLoading.value = false
+}
+async function refreshPeerProfile() {
+  clearPeerProfile()
+  const viewer = currentAccount(), username = contact.value
+  if (mode.value !== 'profile' || !socialConfigured || !viewer) return
+  const generation = peerProfileGeneration
+  const active = () => generation === peerProfileGeneration &&
+    currentAccount() === viewer && contact.value === username && mode.value === 'profile'
+  peerProfileLoading.value = true
+  try {
+    const result = await loadFriendProfile(username)
+    if (!active()) return
+    if (result.username !== username) throw new Error('unexpected profile account')
+    peerProfile.value = result
+    if (result.avatar) {
+      try {
+        const bytes = await downloadChatAttachment(result.avatar.id)
+        if (!active()) return
+        const url = await writePrivateTempFile(result.avatar.filename, bytes)
+        if (!active()) { releaseTemporaryMedia(url); return }
+        peerAvatar.value = url
+      } catch { /* Profile fields remain usable if the avatar cannot be loaded. */ }
+    }
+  } catch (error) {
+    if (active()) peerProfileError.value = socialErrorText(error)
+  } finally {
+    if (generation === peerProfileGeneration) peerProfileLoading.value = false
+  }
+}
+onHide(clearPeerProfile)
+onUnload(clearPeerProfile)
 async function refreshLive() {
   authenticated.value = !!currentAccount()
   if (!socialConfigured || !authenticated.value) return
@@ -87,6 +131,7 @@ onLoad(options => {
 })
 onShow(() => {
   void refreshLive()
+  void refreshPeerProfile()
   if (socialConfigured && currentAccount()) startIncomingCallWatcher()
   const saved = uni.getStorageSync(settingsKey()) || {}
   remark.value = saved.remark || ''
@@ -208,14 +253,26 @@ function note(row: Row) {
     <scroll-view class="group-body" :class="'contacts-' + mode" scroll-y>
       <template v-if="mode === 'profile'">
         <view class="contact-card forest-profile-card">
-          <ChatAvatar :label="contact[0]" color="#275b4d" :size="56" />
-          <view class="contact-identity"><text>{{ contact }}</text><text class="hint">GlobalChat ID：{{ authenticated ? contact : contact === '张婷' ? 'ting_zhang' : contact }}</text><text v-if="!authenticated" class="contact-chip">同事 · 设计组</text></view>
+          <image v-if="peerAvatar" class="peer-avatar" :src="peerAvatar" mode="aspectFill" />
+          <ChatAvatar v-else :label="(peerProfile?.display_name || contact).slice(0,1)" color="#275b4d" :size="56" />
+          <view class="contact-identity"><text class="peer-display-name">{{ peerProfile?.display_name || contact }}</text><text class="hint">GlobalChat ID：{{ socialConfigured ? contact : contact === '张婷' ? 'ting_zhang' : contact }}</text><text v-if="!socialConfigured" class="contact-chip">同事 · 设计组</text></view>
           <button aria-label="好友设置" @click="go('settings')"><DesignIcon name="more" color="#243955" /></button>
         </view>
         <text class="profile-title title">个人资料</text>
         
-        <button v-for="[key,value] in [['地区','中国 · 上海'],['个人签名','把复杂的问题变简单'],['共同群聊','产品研发群、项目协作群']]" :key="key" class="group-row" @click="key === '共同群聊' ? navigate('/pages/chat-groups?mode=list') : toast(authenticated ? '暂无资料' : value)"><view class="tile"><DesignIcon name="user" :color="blue" /></view><view class="row-content"><text class="title">{{ key }}</text><text class="hint">{{ authenticated ? "暂无资料" : value }}</text></view><DesignIcon name="chevron" color="#8a9bb2" /></button>
-        <view class="profile-actions forest-profile-actions"><button class="primary" @click="navigate('/pages/chat-single?contact='+encodeURIComponent(contact))">发消息</button><button class="primary soft" @click="startAvCall">音视频通话</button></view>
+        <template v-if="socialConfigured">
+          <view v-if="!authenticated" class="group-row"><text class="hint">请先登录真实账号</text></view>
+          <view v-else-if="peerProfileLoading && !peerProfile" class="group-row"><text class="hint">正在读取好友资料…</text></view>
+          <view v-else-if="peerProfileError" class="group-row"><text class="hint">{{ peerProfileError }}</text><button @click="refreshPeerProfile">重试</button></view>
+          <template v-else-if="peerProfile">
+            <view class="group-row"><view class="tile"><DesignIcon name="user" :color="blue" /></view><view class="row-content"><text class="title">地区</text><text class="hint peer-region">{{ peerProfile.region || '未填写' }}</text></view></view>
+            <view class="group-row"><view class="tile"><DesignIcon name="user" :color="blue" /></view><view class="row-content"><text class="title">个人签名</text><text class="hint peer-bio">{{ peerProfile.bio || '未填写' }}</text></view></view>
+          </template>
+        </template>
+        <template v-else>
+        <button v-for="[key,value] in [['地区','中国 · 上海'],['个人签名','把复杂的问题变简单'],['共同群聊','产品研发群、项目协作群']]" :key="key" class="group-row" @click="key === '共同群聊' ? navigate('/pages/chat-groups?mode=list') : toast(value)"><view class="tile"><DesignIcon name="user" :color="blue" /></view><view class="row-content"><text class="title">{{ key }}</text><text class="hint">{{ value }}</text></view><DesignIcon name="chevron" color="#8a9bb2" /></button>
+        </template>
+        <view v-if="!socialConfigured || (authenticated && peerProfile)" class="profile-actions forest-profile-actions"><button class="primary" @click="navigate('/pages/chat-single?contact='+encodeURIComponent(contact))">发消息</button><button class="primary soft" @click="startAvCall">音视频通话</button></view>
       </template>
       <template v-else-if="mode === 'application'">
         <view class="group-section"><view><text class="title">详细资料</text><text class="hint">{{ socialConfigured ? '申请将发往真实服务端' : '请先配置真实 Rust 服务端' }}</text></view></view>
@@ -266,6 +323,8 @@ export default { methods: { uniTab(index: number) { uni.reLaunch({url:'/pages/ch
 .contacts-profile { background: #f4f4ee; }
 .contact-card { display: flex; align-items: flex-start; gap: 12px; padding: 16px 12px; background:white; border-radius:12px; align-items:center; }
 .contact-card button { margin-left: auto; }
+.peer-avatar { width:56px; height:56px; border-radius:50%; flex:none; }
+.peer-display-name,.peer-region,.peer-bio { overflow-wrap:anywhere; }
 .contact-identity { flex: 1; min-width: 0; padding-top: 3px; font-size: 18px; font-weight: 600; }
 .contact-identity .hint { font-weight: 400; overflow-wrap: anywhere; }
 .contact-chip { display: inline-block; margin-top: 17px; border-radius: 22px; padding: 5px 18px; background: #e3eee7; color: #275b4d; font-size: 11px; }
