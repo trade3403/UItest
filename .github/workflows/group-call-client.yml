@@ -57,6 +57,20 @@ jobs:
               return diagnostics
           base=read(sys.argv[1],int(sys.argv[3]))
           current=read(sys.argv[2],int(sys.argv[4]))
+          # The contacts renderjs binding exists in the pinned baseline as well.
+          # Vue-tsc includes changing component shape in its diagnostic text.
+          # Normalize only this identical single baseline/current property error.
+          def directory_key(counter):
+              keys=[k for k in counter if k[0]=='src/pages/chat-contacts.vue' and k[1]=='TS2339' and k[2].startswith("Property 'directoryScroll' does not exist on type 'CreateComponentPublicInstance<")]
+              return keys[0] if len(keys)==1 and counter[keys[0]]==1 else None
+          baseline_directory=directory_key(base)
+          current_directory=directory_key(current)
+          normalized_directory=0
+          if baseline_directory and current_directory and baseline_directory!=current_directory:
+              del current[current_directory]
+              current[baseline_directory]=1
+              normalized_directory=1
+          print('CONTACT_DIRECTORY_BASELINE_NORMALIZED '+str(normalized_directory))
           delta=current-base
           # Vue-tsc does not model Uni-App renderjs template modules. Only the
           # exact new bridge-binding diagnostic is recognized; real APP compile
