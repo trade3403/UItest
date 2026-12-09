@@ -394,6 +394,21 @@ export async function downloadChatAttachment(id: string): Promise<ArrayBuffer> {
 
 /** Forward an authorized source as a new message. Never reuse another account's attachment ID. */
 export interface ForwardConversation { kind:'dm'|'group'; id:string }
+function conversationMessagePath(source:ForwardConversation):string {
+  if(source.kind==='group'){validateGroup(source.id);return '/api/v1/groups/'+source.id+'/messages'}
+  if(source.kind==='dm'){validateAccount(source.id);return '/api/v1/conversations/'+source.id+'/messages'}
+  throw new SocialApiError(400,'invalid conversation')
+}
+export async function searchChatHistory(source:ForwardConversation,keyword:string,before?:number):Promise<MessagePage>{
+  const q=keyword.trim()
+  if(!q || q.length>512)throw new SocialApiError(400,'invalid search keyword')
+  if(before!==undefined&&(!Number.isSafeInteger(before)||before<=0))throw new SocialApiError(400,'invalid cursor')
+  return request('GET',conversationMessagePath(source)+'/search?q='+encodeURIComponent(q)+'&limit=20'+(before===undefined?'':'&before='+before))
+}
+export async function loadHistoryAt(source:ForwardConversation,mid:number):Promise<MessagePage>{
+  if(!Number.isSafeInteger(mid)||mid<=0||mid>=Number.MAX_SAFE_INTEGER)throw new SocialApiError(400,'invalid message reference')
+  return request('GET',conversationMessagePath(source)+'?limit=100&before='+(mid+1))
+}
 export async function mutateChatMessage(source:ForwardConversation, messageId:number, action:'recall'|'delete'):Promise<void> {
   if (!Number.isSafeInteger(messageId) || messageId<=0) throw new SocialApiError(400,'invalid message reference')
   let path:string

@@ -11,7 +11,7 @@ import {
   socialConfigured, currentAccount, socialErrorText, loadPrivateHistory, saveFavorite,
   loadGroupHistory, sendPrivateMessage, sendGroupMessage, loadGroups,
   uploadChatAttachment, downloadChatAttachment, type ChatAttachment,
-  type ChatMessage, mutateChatMessage,
+  type ChatMessage, mutateChatMessage, searchChatHistory, loadHistoryAt, loadForwardSource,
 } from '../services/social-client'
 import {
   choosePhoto, chooseDocument, pickedBrowserAttachment, writePrivateTempFile, releaseTemporaryMedia,
@@ -257,12 +257,78 @@ async function applyMessageMutation(action:'recall'|'delete', item:ChatMessage) 
   }catch(error){if(owner===currentAccount() && context===replyContext())toastError(error)}
   finally{mutationBusy.value=false;void refreshRealMessages()}
 }
+const historySearchOpen=ref(false)
+const historySearchQuery=ref('')
+const historySearchRows=ref<ChatMessage[]>([])
+const historySearchNext=ref<number|null>(null)
+const historySearchBusy=ref(false)
+const historySearchError=ref('')
+const historySearchDone=ref(false)
+const historyAnchor=ref<number|null>(null)
+let searchEpoch=0
+let searchOwner=''
+let searchContext=''
+let searchKeyword=''
+function historySource(){return {kind:group.value?'group' as const:'dm' as const,id:group.value?.id||contact.value}}
+function searchCurrent(epoch:number){return epoch===searchEpoch&&searchOwner===currentAccount()&&searchContext===replyContext()}
+function closeHistorySearch(){
+  searchEpoch++;historySearchOpen.value=false;historySearchBusy.value=false
+  historySearchRows.value=[];historySearchNext.value=null;historySearchQuery.value=''
+  historySearchError.value='';historySearchDone.value=false
+}
+function openHistorySearch(){
+  if(!currentAccount()||historyAccount!==currentAccount())return
+  closeHistorySearch()
+  searchOwner=currentAccount();searchContext=replyContext();historySearchOpen.value=true
+}
+async function runHistorySearch(more=false){
+  if(historySearchBusy.value||!historySearchOpen.value)return
+  const keyword=historySearchQuery.value.trim()
+  if(!keyword){historySearchError.value='请输入搜索关键词';return}
+  if(more&&(keyword!==searchKeyword||historySearchNext.value===null))return
+  if(!more){historySearchRows.value=[];historySearchNext.value=null;searchKeyword=keyword;historySearchDone.value=false}
+  const epoch=++searchEpoch
+  historySearchBusy.value=true;historySearchError.value=''
+  try{
+    const page=await searchChatHistory(historySource(),keyword,more?historySearchNext.value??undefined:undefined)
+    if(!searchCurrent(epoch)||!historySearchOpen.value)return
+    const seen=new Set(historySearchRows.value.map(m=>m.server_msg_id))
+    historySearchRows.value=[...historySearchRows.value,...page.messages.filter(m=>!m.recalled_at_ms&&!seen.has(m.server_msg_id))]
+    historySearchNext.value=page.next_before
+    historySearchDone.value=true
+  }catch(error){if(searchCurrent(epoch))historySearchError.value=socialErrorText(error)}
+  finally{if(searchCurrent(epoch))historySearchBusy.value=false}
+}
+async function locateHistoryResult(row:ChatMessage){
+  if(historySearchBusy.value)return
+  const epoch=++searchEpoch,source=historySource(),generation=historyGeneration
+  historySearchBusy.value=true;historySearchError.value=''
+  try{
+    const page=await loadHistoryAt(source,row.server_msg_id)
+    const actual=await loadForwardSource(source,row.server_msg_id)
+    if(!searchCurrent(epoch)||generation!==historyGeneration)return
+    if(actual.recalled_at_ms||!page.messages.some(m=>m.server_msg_id===row.server_msg_id&&!m.recalled_at_ms))throw new Error('消息已不可用')
+    historyGeneration++
+    historyAnchor.value=row.server_msg_id
+    replaceHistory(page.messages.map(m=>m.server_msg_id===actual.server_msg_id?actual:m).sort((a,b)=>a.server_msg_id-b.server_msg_id))
+    closeHistorySearch()
+    scrollTarget.value=''
+    await nextTick()
+    scrollTarget.value='live-'+row.server_msg_id
+    void warmImageThumbnails(liveMessages.value)
+  }catch(error){if(searchCurrent(epoch))historySearchError.value=socialErrorText(error)}
+  finally{if(searchCurrent(epoch))historySearchBusy.value=false}
+}
+function returnLatestHistory(){
+  historyAnchor.value=null;historyGeneration++;replaceHistory([]);void refreshRealMessages()
+}
 async function refreshRealMessages() {
   if (!routeReady || redirectingGroup) return
   const account = currentAccount()
   loggedIn.value = !!account
   if (historyAccount !== account) {
     historyAccount=account
+    closeHistorySearch();historyAnchor.value=null
     historyGeneration++
     replaceHistory([])
     clearReply()
@@ -277,7 +343,7 @@ async function refreshRealMessages() {
   loading.value = true
   try {
     const isGroup = !!group.value
-    const page = isGroup ? await loadGroupHistory(group.value!.id) : await loadPrivateHistory(contact.value)
+    const page = historyAnchor.value!==null ? await loadHistoryAt(historySource(),historyAnchor.value) : isGroup ? await loadGroupHistory(group.value!.id) : await loadPrivateHistory(contact.value)
     if (account !== currentAccount() || historyAccount !== account || generation!==historyGeneration || context!==replyContext() || mutationBusy.value) return
     replaceHistory(page.messages.slice().sort((a, b) => a.server_msg_id - b.server_msg_id))
     await warmImageThumbnails(liveMessages.value)
@@ -297,6 +363,7 @@ onShow(() => {
   if (socialConfigured && currentAccount()) startIncomingCallWatcher()
 })
 onHide(() => {
+  closeHistorySearch();historyAnchor.value=null;historyGeneration++;replaceHistory([])
   stopPolling()
   mediaAudio?.stop()
   activeAudio.value = ''
@@ -305,6 +372,7 @@ onHide(() => {
   if (recording.value) { cancelVoiceCapture(); recording.value = false }
 })
 onUnload(() => {
+  closeHistorySearch();historyAnchor.value=null
   historyGeneration++
   stopPolling()
   mediaAudio?.destroy()
@@ -548,6 +616,25 @@ function showActions() {
       </button>
     </view>
 
+    <view v-if="socialConfigured && loggedIn" class="gc-history-toolbar">
+      <button id="gc-history-search-open" @click="openHistorySearch">查找聊天记录</button>
+      <button v-if="historyAnchor!==null" id="gc-history-latest" @click="returnLatestHistory">返回最新消息</button>
+    </view>
+    <view v-if="historySearchOpen" class="gc-history-overlay">
+      <view class="gc-history-panel">
+        <view class="gc-history-heading"><text>查找聊天记录</text><button @click="closeHistorySearch">关闭</button></view>
+        <view class="gc-history-input"><input id="gc-history-keyword" v-model="historySearchQuery" :disabled="historySearchBusy" confirm-type="search" placeholder="输入关键词" @confirm="runHistorySearch(false)"/><button id="gc-history-submit" :disabled="historySearchBusy" @click="runHistorySearch(false)">搜索</button></view>
+        <text v-if="historySearchError" id="gc-history-error">{{ historySearchError }}</text>
+        <scroll-view scroll-y class="gc-history-results">
+          <button v-for="row in historySearchRows" :key="row.server_msg_id" :id="'gc-history-result-'+row.server_msg_id" class="gc-history-result" :disabled="historySearchBusy" @click="locateHistoryResult(row)">
+            <view class="gc-history-meta"><text>{{ row.sender_id }}</text><text>{{ new Date(row.created_at_ms).toLocaleString() }}</text></view><text>{{ row.body }}</text>
+          </button>
+          <text v-if="historySearchDone && !historySearchRows.length && !historySearchBusy">没有匹配的聊天记录</text>
+          <button v-if="historySearchNext!==null" id="gc-history-more" :disabled="historySearchBusy" @click="runHistorySearch(true)">加载更多</button>
+          <text v-if="historySearchBusy">加载中…</text>
+        </scroll-view>
+      </view>
+    </view>
     <scroll-view class="messages" scroll-y :show-scrollbar="false" :scroll-into-view="scrollTarget" :aria-label="socialConfigured ? '真实聊天记录' : '模拟聊天记录'">
       <template v-if="socialConfigured">
         <view v-if="!loggedIn" class="date">
@@ -696,6 +783,16 @@ function showActions() {
 
 
 <style scoped lang="scss">
+.gc-history-toolbar{display:flex;flex-shrink:0;padding:4px 12px;gap:8px;background:#fff}
+.gc-history-toolbar button,.gc-history-heading button,.gc-history-input button{font-size:13px;color:#2563eb;background:#eef4ff;margin:0;padding:4px 10px;line-height:24px}
+.gc-history-overlay{position:fixed;inset:0;z-index:1000;background:rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;padding:14px}
+.gc-history-panel{background:white;width:100%;height:72vh;border-radius:12px;padding:14px;display:flex;flex-direction:column;box-sizing:border-box;gap:10px}
+.gc-history-heading,.gc-history-input,.gc-history-meta{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.gc-history-input input{flex:1;min-width:0;background:#f2f4f7;border-radius:6px;padding:8px}
+.gc-history-results{flex:1;min-height:0}
+.gc-history-result{display:block;width:100%;text-align:left;white-space:normal;font-size:14px;line-height:1.5;background:white;border-bottom:1px solid #e5e7eb;padding:10px;margin:0}
+.gc-history-meta{font-size:11px;color:#64748b;margin-bottom:4px}
+
 .recall-notice { color:#657269;font-size:12px;line-height:1.5; }
 .real-reply-reference { display:flex;flex-direction:column;gap:3px;padding:6px 8px;margin-bottom:6px;border-left:3px solid #7b9388;background:#00000008;border-radius:5px;max-width:100%; }
 .reply-reference-title { font-size:11px;opacity:.75; }
