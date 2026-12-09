@@ -184,9 +184,12 @@ async function request<T>(method: 'GET' | 'POST' | 'DELETE', path: string, paylo
       success: ({ statusCode, data }) => {
         if (statusCode === 401) clearSession()
         if (statusCode < 200 || statusCode >= 300) {
-          const restricted = statusCode === 403 && data !== null && typeof data === 'object' &&
-            'error' in data && data.error === 'contact restricted'
-          reject(new SocialApiError(statusCode, restricted ? 'contact restricted' : 'server rejected request'))
+          const reason = data !== null && typeof data === 'object' && 'error' in data ? data.error : undefined
+          const knownReason =
+            (statusCode === 403 && reason === 'contact restricted') ||
+            (statusCode === 409 && reason === 'recall window expired') ||
+            (statusCode === 403 && reason === 'only sender may recall')
+          reject(new SocialApiError(statusCode, knownReason && typeof reason === 'string' ? reason : 'server rejected request'))
           return
         }
         resolve(data as T)
@@ -398,8 +401,8 @@ export async function mutateChatMessage(source:ForwardConversation, messageId:nu
   else if(source.kind==='dm') { validateAccount(source.id); path='/api/v1/conversations/'+source.id+'/messages/'+messageId }
   else throw new SocialApiError(400,'invalid conversation')
   const result=action==='recall'
-    ? await request<{server_msg_id:number;recalled_at_ms?:number;hidden:boolean}>('POST',path+'/recall')
-    : await request<{server_msg_id:number;recalled_at_ms?:number;hidden:boolean}>('DELETE',path)
+    ? await request<{server_msg_id:number;recalled_at_ms?:number;hidden:boolean}>('POST',path+'/recall',{})
+    : await request<{server_msg_id:number;recalled_at_ms?:number;hidden:boolean}>('DELETE',path,{})
   if(result.server_msg_id!==messageId || (action==='recall' ? !result.recalled_at_ms : result.hidden!==true)) {
     throw new SocialApiError(0,'invalid message mutation response')
   }
