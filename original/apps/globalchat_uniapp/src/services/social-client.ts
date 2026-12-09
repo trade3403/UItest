@@ -403,7 +403,8 @@ export async function searchChatHistory(source:ForwardConversation,keyword:strin
   const q=keyword.trim()
   if(!q || q.length>512)throw new SocialApiError(400,'invalid search keyword')
   if(before!==undefined&&(!Number.isSafeInteger(before)||before<=0))throw new SocialApiError(400,'invalid cursor')
-  return request('GET',conversationMessagePath(source)+'/search?q='+encodeURIComponent(q)+'&limit=20'+(before===undefined?'':'&before='+before))
+  // uni.request serializes GET data into query parameters; keep untrusted text out of the validated path.
+  return request('GET',conversationMessagePath(source)+'/search',{q,limit:20,...(before===undefined?{}:{before})})
 }
 export async function loadHistoryAt(source:ForwardConversation,mid:number):Promise<MessagePage>{
   if(!Number.isSafeInteger(mid)||mid<=0||mid>=Number.MAX_SAFE_INTEGER)throw new SocialApiError(400,'invalid message reference')
