@@ -229,7 +229,13 @@ const threadPath=join(process.argv[2],'src/pages/chat-single.vue')
 let thread=readFileSync(threadPath,'utf8')
 function threadReplace(a,b){if(thread.split(a).length!==2)throw Error('thread anchor mismatch: '+a);thread=thread.replace(a,()=>b)}
 threadReplace('<scroll-view class="messages" scroll-y :show-scrollbar="false" :scroll-into-view="scrollTarget" :aria-label="socialConfigured ? \'真实聊天记录\' : \'模拟聊天记录\'">','<view class="messages gc-thread-overflow" :scrollTarget="scrollTarget" :change:scrollTarget="threadScroll.jump" :aria-label="socialConfigured ? \'真实聊天记录\' : \'模拟聊天记录\'">')
-threadReplace('</scroll-view>','</view>')
+// Only close the converted message list; preserve the separate history-search scroller.
+{
+  const start=thread.indexOf('<view class="messages gc-thread-overflow"')
+  const end=thread.indexOf('</scroll-view>',start)
+  if(start<0||end<0||thread.slice(start+1,end).includes('<scroll-view'))throw Error('thread message scroll closing anchor mismatch')
+  thread=thread.slice(0,end)+'</view>'+thread.slice(end+'</scroll-view>'.length)
+}
 threadReplace("const avatar = '#e79b9d'","const avatar = '#487b68'")
 threadReplace('contact.slice(-1)" :color="group','contact.slice(0,1)" :color="group')
 threadReplace('color="#589cdd" :size="32" />','color="#487b68" :size="36" />')
