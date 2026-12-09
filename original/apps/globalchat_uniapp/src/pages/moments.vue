@@ -229,7 +229,7 @@ onUnload(() => {
         <DesignIcon name="camera" color="#2563EB" />
       </button>
     </view>
-    <scroll-view class="moments-content" scroll-y>
+    <view class="moments-content">
       <view class="cover">
         <view class="cover-decoration one" /><view class="cover-decoration two" />
         <view class="cover-caption">记录生活，分享此刻</view>
@@ -296,7 +296,7 @@ onUnload(() => {
         </view>
       </view>
       <view class="feed-end">{{ onlyMine ? '仅展示自己发布的动态' : '仅展示自己与好友的动态' }} · 最多最近50条</view>
-    </scroll-view>
+    </view>
     <view class="bottom-nav">
       <button v-for="[label, icon] in ([['消息','chat'],['通讯录','users'],['朋友圈','camera'],['通话','phone'],['我','user']] as const)"
         :key="label" :class="{ current: label === '朋友圈' }" @click="route(label)">
@@ -308,11 +308,12 @@ onUnload(() => {
 </template>
 
 <style scoped lang="scss">
-.moments-page { height:100vh; height:100dvh; display:flex; flex-direction:column; background:#fff; color:#26364c; box-sizing:border-box; }
+.moments-page { position:fixed; top:0; right:0; bottom:0; left:0; width:100%; max-width:480px; margin:0 auto; display:flex; flex-direction:column; overflow:hidden; background:#fff; color:#26364c; box-sizing:border-box; }
 button { border:0; margin:0; padding:0; background:transparent; line-height:normal; color:inherit; &::after {border:0;} }
 .moment-header { height:49px; flex:none; display:flex; align-items:center; justify-content:space-between; padding:0 16px; font-size:18px; font-weight:700; border-bottom:1px solid #edf1f6; }
 .nav-back, .new-moment { width:38px; height:38px; display:grid; place-items:center; }
-.moments-content { flex:1; min-height:0; }
+.moments-content { flex:1 1 0; height:0; min-height:0; overflow-y:auto; overflow-x:hidden; overscroll-behavior-y:contain; -webkit-overflow-scrolling:touch; scrollbar-width:none; }
+.moments-content::-webkit-scrollbar { display:none; }
 .cover { height:200px; position:relative; overflow:hidden; background:linear-gradient(115deg,#6fa7eb 0%,#3566ae 55%,#214a85 100%); }
 .cover-decoration { position:absolute; border-radius:50%; border:2px solid #ffffff25; }
 .cover-decoration.one { width:240px; height:240px; top:-110px; left:-60px; }
@@ -353,7 +354,7 @@ button { border:0; margin:0; padding:0; background:transparent; line-height:norm
 .comment-box button { background:#2563eb; color:white; padding:7px 10px; border-radius:5px; font-size:12px; }
 .comment-box button[disabled] { opacity:.5; }
 .feed-end { padding:23px; color:#a4b0c0; text-align:center; font-size:11px; }
-.bottom-nav { display:grid; grid-template-columns:repeat(5,1fr); flex:none; background:#fff; border-top:1px solid #edf1f6; padding:7px 0 4px; }
+.bottom-nav { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); flex:0 0 auto; width:100%; box-sizing:border-box; background:#fff; border-top:1px solid #edf1f6; padding:7px 0 4px; }
 .bottom-nav button { display:flex; align-items:center; flex-direction:column; justify-content:center; gap:3px; height:48px; font-size:11px; color:#8896aa; }
 .bottom-nav button.current { color:#2563eb; font-weight:700; }
 </style>

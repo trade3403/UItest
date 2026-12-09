@@ -8,6 +8,10 @@ import { rows, screenUrl, sections, stateInfo, type Row } from '../screen-data'
 import {
   socialConfigured, currentAccount, socialErrorText, loadMyProfile, saveMyProfile, logoutAccount,
   uploadChatAttachment, downloadChatAttachment, type AccountProfile,
+  loadAccountDevices, revokeAccountDevice, revokeOtherDevices, changeAccountPassword,
+  loadAccountPreferences, saveAccountPreferences, loadFavorites, removeFavorite,
+  type AccountDevice, type AccountPreferences, type SavedFavorite,
+  loadCallHistory, getCall, loadFriendRequests, loadJoinRequests, loadInvitations, type CallRecord,
 } from '../services/social-client'
 import {
   pickedBrowserAttachment, readPickedBytes, writePrivateTempFile,
@@ -16,11 +20,13 @@ import {
 
 const screen = ref(40)
 const caller = ref('张婷')
+const detailCallId = ref('')
 onLoad(options => {
   const requested = Number(options?.screen)
   if (sections[requested]) screen.value = requested
   if (requested === 40) uni.redirectTo({ url: '/pages/moments' })
   if (typeof options?.contact === 'string' && options.contact.trim()) caller.value = options.contact.trim()
+  if (typeof options?.id === 'string') detailCallId.value = options.id
 })
 const blue = '#1975fa'
 const ink = '#15253e'
@@ -69,8 +75,9 @@ function resetAccountProfile() {
   discardPendingAvatar()
 }
 async function refreshProfile() {
-  if (screen.value !== 53 && screen.value !== 54 && screen.value !== 55) return
   const account = socialConfigured ? currentAccount() : ''
+  if (screen.value === 58) { meAccount.value = account; return }
+  if (screen.value !== 53 && screen.value !== 54 && screen.value !== 55) return
   if (meAccount.value !== account) {
     resetAccountProfile()
   }
@@ -105,6 +112,7 @@ async function refreshProfile() {
 }
 onShow(() => {
   void refreshProfile()
+  void refreshAccountSection()
   if (screen.value === 54) void nextTick(installAvatarPicker)
 })
 onMounted(() => { if (screen.value === 54) void nextTick(installAvatarPicker) })
@@ -326,6 +334,122 @@ function updatePreference(kind: 'appearance' | 'accent' | 'language', value: str
     if (value !== 2) uni.setStorageSync('globalchat.locale', value === 1 ? 'en-US' : 'zh-CN')
   }
 }
+const accountDevices = ref<AccountDevice[]>([])
+const serverPrefs = ref<AccountPreferences | null>(null)
+const favorites = ref<SavedFavorite[]>([])
+const accountLoading = ref(false)
+const accountBusy = ref(false)
+const accountError = ref('')
+const oldPassword = ref('')
+const newPassword = ref('')
+const repeatPassword = ref('')
+const accountSections = [43,45,52,56,57,59,60,67]
+const callHistory = ref<CallRecord[]>([])
+const detailCall = ref<CallRecord | null>(null)
+const requestCounts = ref({friends:0,joins:0,invites:0})
+const callLabels: Record<string,string> = {ringing:'呼叫中',accepted:'已接听',rejected:'已拒绝',cancelled:'已取消',ended:'已结束',missed:'未接'}
+function callPeer(item: CallRecord) { return item.caller === currentAccount() ? item.callee : item.caller }
+function callDate(item: CallRecord) { return typeof item.created_at_ms === 'number' ? new Date(item.created_at_ms).toLocaleString() : '时间未提供' }
+const visibleCalls = computed(() => callHistory.value.filter(item => {
+  const matches = !query.value || callPeer(item).toLowerCase().includes(query.value.trim().toLowerCase())
+  return matches && (!filter.value || (filter.value === 1 ? ['missed','rejected'].includes(item.state) : item.media === (filter.value === 2 ? 'voice' : 'video')))
+}))
+function openCallDetail(item: CallRecord) { uni.navigateTo({url:screenUrl(52)+'&id='+encodeURIComponent(item.id)}) }
+function openRequestQueue(kind: 'friends'|'joins'|'invites') {
+  uni.navigateTo({url:kind==='friends'?'/pages/chat-contacts?mode=requests':'/pages/chat-groups?mode='+(kind==='joins'?'approvals':'invitations')})
+}
+let accountLoadVersion = 0
+async function refreshAccountSection() {
+  if (!socialConfigured || !accountSections.includes(screen.value)) return
+  const account = currentAccount()
+  const target = screen.value
+  const version = ++accountLoadVersion
+  accountDevices.value = []
+  serverPrefs.value = null
+  favorites.value = []
+  callHistory.value = []
+  detailCall.value = null
+  requestCounts.value = {friends:0,joins:0,invites:0}
+  accountError.value = ''
+  if (!account) { accountLoading.value = false; return }
+  accountLoading.value = true
+  try {
+    if (target === 57) {
+      const result = await loadAccountDevices()
+      if (version === accountLoadVersion && currentAccount() === account) accountDevices.value = result
+    } else if (target === 59 || target === 60) {
+      const result = await loadAccountPreferences()
+      if (version === accountLoadVersion && currentAccount() === account) serverPrefs.value = result
+    } else if (target === 45 || target === 52) {
+      if(target === 52 && detailCallId.value) {
+        const result = await getCall(detailCallId.value)
+        if(version === accountLoadVersion && currentAccount() === account) detailCall.value = result
+      } else {
+        const result = await loadCallHistory()
+        if(version === accountLoadVersion && currentAccount() === account) callHistory.value = result
+      }
+    } else if (target === 67) {
+      const [friends,joins,invites] = await Promise.all([loadFriendRequests(),loadJoinRequests(),loadInvitations()])
+      if(version === accountLoadVersion && currentAccount() === account) requestCounts.value = {friends:friends.incoming.length,joins:joins.incoming.length,invites:invites.length}
+    } else if (target === 43) {
+      const result = await loadFavorites()
+      if (version === accountLoadVersion && currentAccount() === account) favorites.value = result
+    }
+  } catch(error) {
+    if (version === accountLoadVersion) accountError.value = socialErrorText(error)
+  } finally { if (version === accountLoadVersion) accountLoading.value = false }
+}
+const prefRows = computed<{key:keyof AccountPreferences; label:string; detail:string}[]>(() => screen.value === 59
+  ? [{key:'notify_friend_requests',label:'好友申请通知',detail:'接收好友申请提醒'},{key:'notify_group_invites',label:'群邀请通知',detail:'接收群组邀请提醒'}]
+  : [{key:'allow_friend_requests',label:'允许好友申请',detail:'允许其他账号向你发送好友申请'}])
+async function updateServerPref(key: keyof AccountPreferences) {
+  if (!serverPrefs.value || accountBusy.value) return
+  accountBusy.value = true
+  try {
+    serverPrefs.value = await saveAccountPreferences({...serverPrefs.value,[key]:!serverPrefs.value[key]})
+    toast('已保存到服务器')
+  } catch(error) { toast(socialErrorText(error)) }
+  finally { accountBusy.value = false }
+}
+function confirmRevoke(device?: AccountDevice) {
+  if (accountBusy.value || device?.current) return
+  uni.showModal({title:'撤销登录设备',content:device ? '该设备需要重新登录。' : '除当前设备外的其他设备需要重新登录。',success:({confirm})=>{
+    if (!confirm || accountBusy.value) return
+    void (async()=>{
+      accountBusy.value = true
+      try {
+        if(device) await revokeAccountDevice(device.device_id)
+        else await revokeOtherDevices()
+        await refreshAccountSection()
+        toast('已撤销')
+      } catch(error) { toast(socialErrorText(error)) }
+      finally { accountBusy.value = false }
+    })()
+  }})
+}
+async function submitPassword() {
+  if (accountBusy.value) return
+  if (newPassword.value !== repeatPassword.value) return toast('两次新密码不一致')
+  accountBusy.value = true
+  try {
+    await changeAccountPassword(oldPassword.value,newPassword.value)
+    oldPassword.value = ''; newPassword.value = ''; repeatPassword.value = ''
+    toast('密码已修改，请重新登录')
+    await logoutAccount().catch(()=>{})
+    uni.reLaunch({url:'/pages/account-access?screen=3'})
+  } catch(error) { toast(socialErrorText(error)) }
+  finally { accountBusy.value = false }
+}
+async function deleteSavedFavorite(item: SavedFavorite) {
+  if (accountBusy.value) return
+  accountBusy.value = true
+  try {
+    await removeFavorite(item.id)
+    favorites.value = favorites.value.filter(row=>row.id !== item.id)
+    toast('已取消收藏')
+  } catch(error) { toast(socialErrorText(error)) }
+  finally { accountBusy.value = false }
+}
 const reportKinds = ['聊天与账号', '内容举报', '其他问题']
 function selectReportKind() {
   uni.showActionSheet({ itemList: reportKinds, success: ({ tapIndex }) => { reportKind.value = reportKinds[tapIndex] } })
@@ -443,11 +567,11 @@ function callAction(label: string, permission: number) {
           <view><text>头像</text><button role="button" class="edit-input avatar-change" @click="pickAvatar">从相册选择照片</button></view>
           <view v-if="profile.avatar || realProfile?.avatar"><text>移除头像</text>
             <button role="button" class="edit-input" @click="removeAvatar">使用默认头像</button></view>
-          <label><text>昵称</text><input aria-label="昵称" class="edit-input" v-model="profile.name" maxlength="32" /></label>
-          <label><text>个人签名</text><input aria-label="个人签名" class="edit-input" v-model="profile.bio" maxlength="80" /></label>
-          <label><text>地区</text><input aria-label="地区" class="edit-input" v-model="profile.region" maxlength="32" /></label>
+          <label><text>昵称</text><input aria-label="昵称" class="edit-input profile-name-field" v-model="profile.name" :disabled="profileLoading || !realProfile" maxlength="32" /></label>
+          <label><text>个人签名</text><input aria-label="个人签名" class="edit-input" v-model="profile.bio" :disabled="profileLoading || !realProfile" maxlength="80" /></label>
+          <label><text>地区</text><input aria-label="地区" class="edit-input" v-model="profile.region" :disabled="profileLoading || !realProfile" maxlength="32" /></label>
         </view>
-        <button role="button" class="primary" :disabled="profileSaving" @click="saveProfile">
+        <button role="button" class="primary profile-save" :disabled="profileSaving || profileLoading || !realProfile" @click="saveProfile">
           {{ profileSaving ? '保存中…' : '保存到服务器' }}
         </button>
         <text class="muted">昵称、签名、地区与头像保存在自研 Rust/SQLite 服务器</text>
@@ -456,6 +580,79 @@ function callAction(label: string, permission: number) {
         <text>{{ socialConfigured ? '请先登录真实账号，再编辑个人资料' : '当前未连接真实 Rust HTTPS 服务端' }}</text>
         <button v-if="socialConfigured" role="button" class="primary" @click="openProfileLogin">前往登录</button>
       </view>
+    </view>
+
+    <view v-else-if="socialConfigured && accountSections.includes(screen)" class="body prefs account-live">
+      <view v-if="!currentAccount()" class="profile-login-note">
+        <text>请先登录真实账号</text><button class="primary" @click="openProfileLogin">前往登录</button>
+      </view>
+      <text v-else-if="accountLoading" class="muted">正在读取服务器数据…</text>
+      <view v-else-if="accountError" class="profile-login-note">
+        <text>{{ accountError }}</text><button class="secondary" @click="refreshAccountSection">重试</button>
+      </view>
+      <template v-else-if="screen === 56">
+        <view class="section-label"><text>修改登录密码</text></view>
+        <view class="edit-fields">
+          <label><text>当前密码</text><input class="edit-input account-old" password v-model="oldPassword" /></label>
+          <label><text>新密码</text><input class="edit-input account-new" password v-model="newPassword" /></label>
+          <label><text>确认新密码</text><input class="edit-input account-repeat" password v-model="repeatPassword" /></label>
+        </view>
+        <text class="muted">密码长度 12–256 字节，修改成功后重新登录。</text>
+        <button class="primary account-save-password" :disabled="accountBusy" @click="submitPassword">修改密码</button>
+        <button class="secondary" @click="navigate(57)">登录设备管理</button>
+        <text class="muted">双重验证及账号注销尚未接入。</text>
+      </template>
+      <template v-else-if="screen === 57">
+        <view class="section-label"><text>真实登录设备</text></view>
+        <view v-for="device in accountDevices" :key="device.device_id" class="list-row account-device">
+          <view class="icon-tile"><DesignIcon name="phone" :color="blue" /></view>
+          <view class="row-text"><text>{{ device.current ? '当前设备' : '其他设备' }}</text><text class="muted">ID · {{ device.device_id.slice(-8) }} · 到期 {{ new Date(device.expires_at_ms).toLocaleString() }}</text></view>
+          <button v-if="!device.current" class="secondary" :disabled="accountBusy" @click="confirmRevoke(device)">撤销</button>
+        </view>
+        <text v-if="!accountDevices.length" class="muted">没有可显示的设备</text>
+        <button class="secondary account-revoke-others" :disabled="accountBusy || !accountDevices.some(d=>!d.current)" @click="confirmRevoke()">撤销其他设备</button>
+      </template>
+      <template v-else-if="screen === 59 || screen === 60">
+        <view class="section-label"><text>服务器同步设置</text></view>
+        <button v-for="row in prefRows" :key="row.key" class="choice account-pref" :data-pref="row.key" :aria-pressed="serverPrefs?.[row.key] === true" :disabled="!serverPrefs || accountBusy" @click="updateServerPref(row.key)">
+          <view class="row-text"><text>{{ row.label }}</text><text class="muted">{{ row.detail }}</text></view>
+          <text class="account-pref-value">{{ serverPrefs?.[row.key] ? '开启' : '关闭' }}</text>
+        </button>
+        <text class="muted">其他通知和隐私选项尚未接入服务端。</text>
+      </template>
+      <template v-else-if="screen === 45 || screen === 52">
+        <view v-if="screen === 52 && detailCall" class="call-history-detail">
+          <view class="section-label"><text>{{ callPeer(detailCall) }}</text></view>
+          <text>{{ detailCall.media === 'voice' ? '语音通话' : '视频通话' }} · {{ callLabels[detailCall.state] || detailCall.state }}</text>
+          <text class="muted">{{ detailCall.caller === currentAccount() ? '呼出' : '呼入' }} · {{ callDate(detailCall) }}</text>
+          <text class="muted">通话时长暂未由服务端提供</text>
+        </view>
+        <template v-else>
+          <view class="section-label"><text>真实通话记录</text></view>
+          <view class="filters"><button v-for="(label,i) in ['全部','未接','语音','视频']" :key="label" class="muted" :class="{ active:i===filter }" @click="filter=i">{{ label }}</button></view>
+          <input class="call-history-search" v-model="query" placeholder="搜索账号" />
+          <button v-for="item in visibleCalls" :key="item.id" class="list-row call-history-item" @click="openCallDetail(item)">
+            <view class="icon-tile"><DesignIcon :name="item.media === 'voice' ? 'phone' : 'video'" :color="blue" /></view>
+            <view class="row-text"><text>{{ callPeer(item) }}</text><text class="muted">{{ item.media === 'voice' ? '语音' : '视频' }} · {{ item.caller === currentAccount() ? '呼出' : '呼入' }} · {{ callLabels[item.state] || item.state }}</text><text class="muted">{{ callDate(item) }}</text></view>
+            <DesignIcon name="chevron" :color="muted" />
+          </button>
+          <text v-if="!visibleCalls.length" class="muted">暂无通话记录</text>
+        </template>
+      </template>
+      <template v-else-if="screen === 67">
+        <view class="section-label"><text>待处理申请</text></view>
+        <button class="list-row request-queue" data-kind="friends" @click="openRequestQueue('friends')"><view class="row-text"><text>好友申请</text></view><text>{{ requestCounts.friends }} 项</text><DesignIcon name="chevron" :color="muted" /></button>
+        <button class="list-row request-queue" data-kind="joins" @click="openRequestQueue('joins')"><view class="row-text"><text>入群申请</text></view><text>{{ requestCounts.joins }} 项</text><DesignIcon name="chevron" :color="muted" /></button>
+        <button class="list-row request-queue" data-kind="invites" @click="openRequestQueue('invites')"><view class="row-text"><text>群邀请</text></view><text>{{ requestCounts.invites }} 项</text><DesignIcon name="chevron" :color="muted" /></button>
+      </template>
+      <template v-else-if="screen === 43">
+        <view class="section-label"><text>我的收藏</text></view>
+        <view v-for="item in favorites.filter(f=>!query || f.content.body.includes(query))" :key="item.id" class="list-row account-favorite">
+          <view class="row-text"><text>{{ item.content.body || item.content.attachment?.filename || '媒体收藏' }}</text><text class="muted">{{ item.content.author }} · {{ new Date(item.saved_at_ms).toLocaleString() }}</text></view>
+          <button class="secondary favorite-remove" :disabled="accountBusy" @click="deleteSavedFavorite(item)">取消收藏</button>
+        </view>
+        <text v-if="!favorites.length" class="muted">暂无收藏</text>
+      </template>
     </view>
 
     <view v-else-if="screen === 61" class="body prefs">
@@ -582,4 +779,21 @@ function callAction(label: string, permission: number) {
 <style scoped lang="scss">
 @import './section-shell.scss';
 @import './app-sections.scss';
+</style>
+
+<style scoped>
+.account-live { display:flex; flex-direction:column; gap:12px; overflow:auto; }
+.account-live .list-row { display:flex; align-items:center; gap:8px; padding:12px; }
+.account-live .row-text { flex:1; min-width:0; overflow-wrap:anywhere; }
+.account-live .list-row .secondary { width:auto; min-height:44px; padding:0 10px; }
+.account-live .account-pref { display:flex; justify-content:space-between; min-height:56px; }
+.account-pref-value { flex-shrink:0; font-weight:600; }
+.account-live .edit-fields label { display:flex; align-items:center; gap:8px; padding:8px 0; }
+.account-live .edit-input { flex:1; min-width:0; min-height:44px; }
+</style>
+
+<style scoped>
+.call-history-detail { display:flex; flex-direction:column; gap:14px; padding:16px; background:white; border-radius:10px; }
+.call-history-search { min-height:44px; padding:8px 12px; background:white; border-radius:8px; }
+.account-live .call-history-item,.account-live .request-queue { width:100%; text-align:left; min-height:62px; background:white; border-radius:8px; }
 </style>

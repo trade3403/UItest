@@ -55,7 +55,39 @@ export async function readPickedBytes(path: string, candidate?: LocalFile): Prom
     }
   }
   const fs = api.getFileSystemManager?.()
-  if (!fs) throw new SocialApiError(0, 'file-system API unsupported on this device')
+  if (!fs) {
+    // #ifdef APP-PLUS
+    // HTML5+ FileReader works in the classic uni-app native logic layer.
+    // Data URLs are converted locally, never emitted to logs or evidence.
+    const nativeIO = (typeof plus !== 'undefined' ? plus.io : undefined)
+    if (nativeIO) return new Promise<ArrayBuffer>((resolve, reject) => {
+      const fail = () => reject(new SocialApiError(0, 'native attachment read failed'))
+      nativeIO.resolveLocalFileSystemURL(path, entry => {
+        const fileEntry = entry as any
+        fileEntry.file((file: any) => {
+          if (!file.size || file.size > MAX_ATTACHMENT_BYTES) {
+            reject(new SocialApiError(413, 'only files up to 5 MB are supported'))
+            return
+          }
+          const reader = new nativeIO.FileReader()
+          reader.onerror = fail
+          reader.onloadend = () => {
+            try {
+              const value = String(reader.result || '')
+              const comma = value.indexOf(',')
+              if (comma < 0 || !/;base64$/i.test(value.slice(0, comma))) throw new Error('invalid data URL')
+              const bytes = uni.base64ToArrayBuffer(value.slice(comma + 1))
+              if (bytes.byteLength !== file.size || bytes.byteLength > MAX_ATTACHMENT_BYTES) throw new Error('invalid binary length')
+              resolve(bytes)
+            } catch { fail() }
+          }
+          reader.readAsDataURL(file)
+        }, fail)
+      }, fail)
+    })
+    // #endif
+    throw new SocialApiError(0, 'file-system API unsupported on this device')
+  }
   return new Promise<ArrayBuffer>((resolve, reject) => {
     fs!.readFile({
       filePath: path,
@@ -214,7 +246,35 @@ export async function writePrivateTempFile(filename: string, bytes: ArrayBuffer)
   }
   const base = api.env?.USER_DATA_PATH
   const fs = api.getFileSystemManager?.()
-  if (!base || !fs) throw new SocialApiError(0, 'local file save not supported')
+  if (!base || !fs) {
+    // #ifdef APP-PLUS
+    // Android native file output, not FileWriter.write(string), which would
+    // corrupt binary audio. Store only inside the App private document area.
+    if (typeof plus !== 'undefined' && plus.os.name === 'Android') {
+      if (!bytes.byteLength || bytes.byteLength > MAX_ATTACHMENT_BYTES) throw new SocialApiError(413, 'only files up to 5 MB are supported')
+      const name = 'gc-' + Date.now() + '-' + Math.random().toString(36).slice(2, 9) + '-' + safeName(filename)
+      const dest = '_doc/' + name
+      let stream: any = null
+      try {
+        const absolute = plus.io.convertLocalFileSystemURL(dest)
+        const Base64 = plus.android.importClass('android.util.Base64') as any
+        const FileOutputStream = plus.android.importClass('java.io.FileOutputStream') as any
+        const data = Base64.decode(uni.arrayBufferToBase64(bytes), 0)
+        stream = new FileOutputStream(absolute)
+        stream.write(data)
+        stream.flush()
+        stream.close()
+        stream = null
+        return dest
+      } catch {
+        throw new SocialApiError(0, 'could not save native attachment')
+      } finally {
+        if (stream) try { stream.close() } catch {}
+      }
+    }
+    // #endif
+    throw new SocialApiError(0, 'local file save not supported')
+  }
   const dest = base + '/gc-' + Date.now() + '-' + safeName(filename)
   await new Promise<void>((resolve, reject) => fs!.writeFile({
     filePath: dest, data: bytes, success: resolve,
