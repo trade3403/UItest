@@ -168,8 +168,8 @@ replace(oldRowStart,`<template v-if="mode === 'list'">
             <text class="forest-letter-heading">{{ group.letter }}</text>
             <view class="forest-letter-card">
               <button v-for="(item,i) in group.items" :key="item[0]" class="group-row forest-contact-row" @click="activate(item)">
-                <ChatAvatar :label="item[0][0]" :color="colors[i % colors.length]" :size="40" />
-                <view class="row-content"><text class="title">{{ item[0] }}</text></view>
+                <ChatAvatar :label="contactDisplayName(item[0]).slice(0,1)" :color="colors[i % colors.length]" :size="40" />
+                <view class="row-content"><text class="title">{{ contactDisplayName(item[0]) }}</text></view>
               </button>
             </view>
           </view>

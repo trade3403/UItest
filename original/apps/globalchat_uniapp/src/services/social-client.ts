@@ -4,7 +4,7 @@ import { utf8ByteLength } from './utf8-byte-length'
  * No fallback to fake success, no public gateway hardcoded, no persisted secrets.
  * Set VITE_GLOBALCHAT_API_ORIGIN to a reviewed HTTPS Rust account API origin.
  */
-export interface SocialFriend { username: string; since_ms: number }
+export interface SocialFriend { username: string; since_ms: number; remark?: string }
 export interface FriendRequest {
   id: string; username: string; message: string; state: string; created_at_ms: number
 }
@@ -401,6 +401,14 @@ export async function deleteMoment(id: string): Promise<void> {
 /** Account-backed profile: no local placeholder data or persisted bearer tokens. */
 export async function loadMyProfile(): Promise<AccountProfile> {
   return request<AccountProfile>('GET', '/api/v1/profile/me')
+}
+export async function saveFriendRemark(username: string, remark: string): Promise<{ username: string; remark: string }> {
+  validateAccount(username)
+  return request('POST', '/api/v1/friends/' + username + '/remark', { remark: remark.trim() })
+}
+export async function deleteFriend(username: string): Promise<void> {
+  validateAccount(username)
+  await request('DELETE', '/api/v1/friends/' + username)
 }
 export async function loadFriendProfile(username: string): Promise<AccountProfile> {
   validateAccount(username)

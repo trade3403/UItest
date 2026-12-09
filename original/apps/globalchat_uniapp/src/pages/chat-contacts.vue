@@ -6,7 +6,7 @@ import ChatAvatar from '../components/ChatAvatar.vue'
 import DesignIcon from '../components/DesignIcon.vue'
 import PhoneStatus from '../components/PhoneStatus.vue'
 import type { IconName } from '../theme/icons'
-import { socialConfigured, currentAccount, loadFriends, loadFriendRequests, reviewFriendRequest, sendFriendRequest, socialErrorText, loadFriendProfile, downloadChatAttachment, type AccountProfile, type FriendRequest, type SocialFriend } from '../services/social-client'
+import { socialConfigured, currentAccount, loadFriends, loadFriendRequests, reviewFriendRequest, sendFriendRequest, socialErrorText, loadFriendProfile, saveFriendRemark, deleteFriend, downloadChatAttachment, type AccountProfile, type FriendRequest, type SocialFriend } from '../services/social-client'
 import { writePrivateTempFile, releaseTemporaryMedia } from '../services/media-device'
 import { startIncomingCallWatcher } from '../services/incoming-calls'
 import { liveCall } from '../services/webrtc-call'
@@ -39,6 +39,11 @@ const onlineFriends = ref<SocialFriend[]>([])
 const incoming = ref<FriendRequest[]>([])
 const outgoing = ref<FriendRequest[]>([])
 const loading = ref(false)
+const friendMutationBusy = ref(false)
+const selectedFriend = computed(() => onlineFriends.value.find(friend => friend.username === contact.value))
+function contactDisplayName(name: string) {
+  return onlineFriends.value.find(friend => friend.username === name)?.remark || name
+}
 const peerProfile = ref<AccountProfile | null>(null)
 const peerProfileLoading = ref(false)
 const peerProfileError = ref('')
@@ -83,12 +88,20 @@ async function refreshPeerProfile() {
 onHide(clearPeerProfile)
 onUnload(clearPeerProfile)
 async function refreshLive() {
-  authenticated.value = !!currentAccount()
-  if (!socialConfigured || !authenticated.value) return
+  const account = currentAccount()
+  authenticated.value = !!account
+  if (!socialConfigured || !authenticated.value) {
+    onlineFriends.value = []; incoming.value = []; outgoing.value = []
+    return
+  }
   loading.value = true
   try {
     const [friendList, requests] = await Promise.all([loadFriends(), loadFriendRequests()])
+    if (currentAccount() !== account) return
     onlineFriends.value = friendList
+    if (mode.value === 'settings' || mode.value === 'profile') {
+      remark.value = friendList.find(friend => friend.username === contact.value)?.remark || ''
+    }
     incoming.value = requests.incoming
     outgoing.value = requests.outgoing
   } catch (error) { toast(socialErrorText(error)) }
@@ -104,7 +117,7 @@ async function answerRequest(request: FriendRequest, decision: 'accept' | 'rejec
   finally { loading.value = false }
   await refreshLive()
 }
-const settingsKey = () => 'globalchat.demo.contact.' + contact.value
+const settingsKey = () => 'globalchat.demo.contact.' + (currentAccount() || 'preview') + '.' + contact.value
 const shownRows = computed<Row[]>(() => {
   let source: Row[] = mode.value === 'blocked'
     ? blocked.value.map(name => rows.blocked?.find(row => row[0] === name) ?? [name,'已屏蔽 · 今天'])
@@ -114,8 +127,14 @@ const shownRows = computed<Row[]>(() => {
       ['新的朋友', incoming.value.length + ' 条待处理申请', 'requests'],
       ['群聊', '我的真实群组', 'groups'],
       ['标签', '联系人标签', 'tags'],
-      ...onlineFriends.value.map(friend => [friend.username, 'GlobalChat ID：' + friend.username, 'profile'] as Row),
+      ...onlineFriends.value.map(friend => [friend.username, (friend.remark ? friend.remark + ' · ' : '') + 'GlobalChat ID：' + friend.username, 'profile'] as Row),
     ]
+    if (mode.value === 'settings') {
+      source = selectedFriend.value ? [
+        ...(rows.settings ?? []),
+        ['删除好友','解除双方好友关系','delete','user'],
+      ] : []
+    }
     if (mode.value === 'blocked') source = []
     if (mode.value === 'requests') source = [
       ...incoming.value.map(item => [item.username, item.message || '请求添加好友', 'profile'] as Row),
@@ -134,7 +153,7 @@ onShow(() => {
   void refreshPeerProfile()
   if (socialConfigured && currentAccount()) startIncomingCallWatcher()
   const saved = uni.getStorageSync(settingsKey()) || {}
-  remark.value = saved.remark || ''
+  remark.value = socialConfigured ? '' : saved.remark || ''
   label.value = saved.label || ''
   muted.value = !!saved.muted
   starred.value = !!saved.starred
@@ -171,7 +190,7 @@ function startAvCall() {
   })
 }
 function persist() {
-  uni.setStorageSync(settingsKey(), {remark:remark.value,label:label.value,muted:muted.value,starred:starred.value})
+  uni.setStorageSync(settingsKey(), {remark:socialConfigured ? '' : remark.value,label:label.value,muted:muted.value,starred:starred.value})
 }
 function changeBlock(name: string, block: boolean) {
   if (socialConfigured) return toast('黑名单接口待服务器升级，尚未生效')
@@ -187,11 +206,45 @@ function changeBlock(name: string, block: boolean) {
   })
 }
 function edit(title: string, field: 'remark'|'tag') {
-  uni.showModal({title, editable:true, placeholderText:'请输入', success:({confirm,content})=>{
-    if (!confirm) return
-    if (field === 'remark') remark.value = content?.trim() || ''
-    else label.value = content?.trim() || ''
+  if (friendMutationBusy.value) return
+  const account = currentAccount(), peer = contact.value
+  if (socialConfigured && field === 'remark' && (!account || !selectedFriend.value)) return toast('请先添加好友')
+  uni.showModal({title, editable:true, content:field === 'remark' ? remark.value : label.value, placeholderText:'请输入', success:async ({confirm,content})=>{
+    if (!confirm || currentAccount() !== account || contact.value !== peer || friendMutationBusy.value) return
+    const value = content?.trim() || ''
+    if (field === 'remark' && socialConfigured) {
+      friendMutationBusy.value = true
+      try {
+        const result = await saveFriendRemark(peer,value)
+        if (currentAccount() !== account || contact.value !== peer) return
+        remark.value = result.remark
+        onlineFriends.value = onlineFriends.value.map(friend => friend.username === peer ? {...friend,remark:result.remark} : friend)
+        toast('备注已保存')
+      } catch (error) { toast(socialErrorText(error)) }
+      finally { friendMutationBusy.value = false }
+      return
+    }
+    if (field === 'remark') remark.value = value
+    else label.value = value
     persist()
+  }})
+}
+function confirmDeleteFriend() {
+  const account = currentAccount(), peer = contact.value
+  if (!socialConfigured || !account || !selectedFriend.value || friendMutationBusy.value) return
+  uni.showModal({title:'删除好友', content:'将解除双方好友关系，历史消息不会由此删除。确定删除？', confirmText:'删除', confirmColor:'#b42318', success:async ({confirm})=>{
+    if (!confirm || currentAccount() !== account || contact.value !== peer || friendMutationBusy.value) return
+    friendMutationBusy.value = true
+    try {
+      await deleteFriend(peer)
+      if (currentAccount() !== account || contact.value !== peer) return
+      onlineFriends.value = onlineFriends.value.filter(friend => friend.username !== peer)
+      clearPeerProfile()
+      uni.removeStorageSync(settingsKey())
+      toast('已删除好友')
+      uni.reLaunch({url:'/pages/chat-contacts?mode=list'})
+    } catch (error) { toast(socialErrorText(error)) }
+    finally { friendMutationBusy.value = false }
   }})
 }
 function activate([name,,action]: Row) {
@@ -204,6 +257,7 @@ function activate([name,,action]: Row) {
   if (action === 'remark' || action === 'tag') return edit(name,action)
   if (action === 'mute') { muted.value = !muted.value; return persist() }
   if (action === 'star') { starred.value = !starred.value; return persist() }
+  if (action === 'delete') return confirmDeleteFriend()
   if (action === 'block') return changeBlock(contact.value,!blocked.value.includes(contact.value))
   if (action === 'id') {
     return uni.showModal({title:name,editable:true,placeholderText:'手机号或账号',success:({confirm,content})=>{
@@ -255,7 +309,7 @@ function note(row: Row) {
         <view class="contact-card forest-profile-card">
           <image v-if="peerAvatar" class="peer-avatar" :src="peerAvatar" mode="aspectFill" />
           <ChatAvatar v-else :label="(peerProfile?.display_name || contact).slice(0,1)" color="#275b4d" :size="56" />
-          <view class="contact-identity"><text class="peer-display-name">{{ peerProfile?.display_name || contact }}</text><text class="hint">GlobalChat ID：{{ socialConfigured ? contact : contact === '张婷' ? 'ting_zhang' : contact }}</text><text v-if="!socialConfigured" class="contact-chip">同事 · 设计组</text></view>
+          <view class="contact-identity"><text class="peer-display-name">{{ selectedFriend?.remark || peerProfile?.display_name || contact }}</text><text class="hint">GlobalChat ID：{{ socialConfigured ? contact : contact === '张婷' ? 'ting_zhang' : contact }}</text><text v-if="!socialConfigured" class="contact-chip">同事 · 设计组</text></view>
           <button aria-label="好友设置" @click="go('settings')"><DesignIcon name="more" color="#243955" /></button>
         </view>
         <text class="profile-title title">个人资料</text>
