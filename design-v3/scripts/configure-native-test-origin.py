@@ -29,7 +29,7 @@ replace_in_page("account-access.vue", [
 replace_in_page("chat-single.vue", [
     ('<input v-model="draft"', '<input id="gc-qa-composer" v-model="draft"'),
     ('class="primary" aria-label="发送"', 'id="gc-qa-send" class="primary" aria-label="发送"'),
-    ('<text v-if="item.body">{{ item.body }}</text>', '<text v-if="item.body" :id="\'gc-qa-message-\'+item.server_msg_id">{{ item.body }}</text>'),
+    ('<text v-if="!item.recalled_at_ms && item.body">{{ item.body }}</text>', '<text v-if="!item.recalled_at_ms && item.body" :id="\'gc-qa-message-\'+item.server_msg_id">{{ item.body }}</text>'),
 ])
 print("PASS: stable selectors attached to actual Android QA controls")
 
