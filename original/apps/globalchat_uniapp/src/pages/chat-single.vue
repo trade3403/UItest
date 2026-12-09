@@ -362,6 +362,13 @@ function openHistorySearch(){
   closeHistorySearch()
   searchOwner=currentAccount();searchContext=replyContext();historySearchOpen.value=true
 }
+function updateHistorySearchInput(event: { detail?: { value?: string } }){
+  if(typeof event.detail?.value==='string') historySearchQuery.value=event.detail.value
+}
+function confirmHistorySearch(event: { detail?: { value?: string } }){
+  updateHistorySearchInput(event)
+  void runHistorySearch(false)
+}
 async function runHistorySearch(more=false){
   if(historySearchBusy.value||!historySearchOpen.value)return
   const keyword=historySearchQuery.value.trim()
@@ -742,7 +749,7 @@ function showActions() {
     <view v-if="historySearchOpen" class="gc-history-overlay">
       <view class="gc-history-panel">
         <view class="gc-history-heading"><text>查找聊天记录</text><button @click="closeHistorySearch">关闭</button></view>
-        <view class="gc-history-input"><input id="gc-history-keyword" v-model="historySearchQuery" :disabled="historySearchBusy" confirm-type="search" placeholder="输入关键词" @confirm="runHistorySearch(false)"/><button id="gc-history-submit" :disabled="historySearchBusy" @click="runHistorySearch(false)">搜索</button></view>
+        <view class="gc-history-input"><input id="gc-history-keyword" :value="historySearchQuery" @input="updateHistorySearchInput" :disabled="historySearchBusy" confirm-type="search" placeholder="输入关键词" @confirm="confirmHistorySearch"/><button id="gc-history-submit" :disabled="historySearchBusy" @click="runHistorySearch(false)">搜索</button></view>
         <text v-if="historySearchError" id="gc-history-error">{{ historySearchError }}</text>
         <scroll-view scroll-y class="gc-history-results">
           <button v-for="row in historySearchRows" :key="row.server_msg_id" :id="'gc-history-result-'+row.server_msg_id" class="gc-history-result" :disabled="historySearchBusy" @click="locateHistoryResult(row)">
