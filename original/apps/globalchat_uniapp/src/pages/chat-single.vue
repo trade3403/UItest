@@ -126,7 +126,7 @@ function selectLiveMessage(item: ChatMessage) {
 }
 function availableMessageActions() {
   if (!socialConfigured) return messageActions
-  return selectedMessage.value?.body ? ['收藏','复制'] : ['收藏']
+  return selectedMessage.value ? (selectedMessage.value.body ? ['收藏','复制','转发'] : ['收藏','转发']) : []
 }
 const loggedIn = ref(!!currentAccount())
 const liveMessages = ref<ChatMessage[]>([])
@@ -554,6 +554,8 @@ async function handleAction(action: string) {
     }
     if (action === '引用回复') {
       chooseReply(item)
+    } else if (action === '转发') {
+      uni.navigateTo({url:'/pages/chat-tools?mode=forward&source_kind='+(groupId?'group':'dm')+'&source_id='+encodeURIComponent(groupId||contact.value)+'&message_id='+item.server_msg_id})
     } else if (action === '复制' && item.body) {
       uni.setClipboardData({data:item.body,fail:()=>uni.showToast({title:'复制失败',icon:'none'})})
     } else if (action === '收藏' && !favoriteBusy.value) {

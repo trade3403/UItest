@@ -431,6 +431,12 @@ async function handleAction(action: string) {
     else uni.showToast({title:'请重新选择真实消息',icon:'none'})
     return
   }
+  if (action==='转发' && socialConfigured) {
+    const item=liveMessages.value.find(row=>row.server_msg_id===selectedMessageId.value)
+    if(!item || !currentAccount() || historyAccount!==currentAccount()) return uni.showToast({title:'请重新选择真实消息',icon:'none'})
+    uni.navigateTo({url:'/pages/chat-tools?mode=forward&source_kind='+(group.value?'group':'dm')+'&source_id='+encodeURIComponent(group.value?.id||contact.value)+'&message_id='+item.server_msg_id})
+    return
+  }
   if (socialConfigured && !['收藏','复制'].includes(action)) return
   if (action === '收藏' && socialConfigured) {
     if (!selectedMessageId.value) return uni.showToast({title:'请先选择真实消息',icon:'none'})
@@ -613,7 +619,7 @@ function showActions() {
       <view class="message-actions-inner">
         <view class="selected-message">{{ selectedText || '消息操作' }}</view>
         <view class="action-grid">
-          <button v-for="item in (socialConfigured ? (selectedText ? ['收藏','复制'] : ['收藏']) : messageActions)" :key="item" @click="handleAction(item)"><DesignIcon :name="(['smile','bookmark','grid','more'] as const)[messageActions.indexOf(item)]" :color="blue" />{{ item }}</button>
+          <button v-for="item in (socialConfigured ? (selectedMessageId ? (selectedText ? ['收藏','复制','转发'] : ['收藏','转发']) : []) : messageActions)" :key="item" @click="handleAction(item)"><DesignIcon :name="(['smile','bookmark','grid','more'] as const)[messageActions.indexOf(item)]" :color="blue" />{{ item }}</button>
         </view>
         <view v-if="!socialConfigured || selectedMessageId" class="message-options"><button v-if="socialConfigured || selectedText" :disabled="sending" @click="handleAction('引用回复')">引用回复</button><button v-if="!socialConfigured" @click="handleAction('撤回')">撤回</button><button v-if="!socialConfigured" @click="handleAction('删除')">删除</button></view>
       </view>

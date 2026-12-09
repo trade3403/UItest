@@ -386,6 +386,65 @@ export async function downloadChatAttachment(id: string): Promise<ArrayBuffer> {
   })
 }
 
+/** Forward an authorized source as a new message. Never reuse another account's attachment ID. */
+export interface ForwardConversation { kind:'dm'|'group'; id:string }
+export async function loadForwardSource(source:ForwardConversation, messageId:number):Promise<ChatMessage> {
+  if (!Number.isSafeInteger(messageId) || messageId<=0) throw new SocialApiError(400,'invalid message reference')
+  if(source.kind==='group') {
+    validateGroup(source.id)
+    return request('GET','/api/v1/groups/'+source.id+'/messages/'+messageId)
+  }
+  if(source.kind!=='dm') throw new SocialApiError(400,'invalid source')
+  validateAccount(source.id)
+  return request('GET','/api/v1/conversations/'+source.id+'/messages/'+messageId)
+}
+export function createForwardOperation(source:ForwardConversation, messageId:number, target:ForwardConversation) {
+  requireSession()
+  const account=currentAccount(), token=accessToken, clientId=newMessageId()
+  let copiedAttachment:ChatAttachment|undefined
+  let copiedSourceId:string|undefined
+  let running=false
+  let sent=false
+  const checkSession=()=>{
+    if(currentAccount()!==account || accessToken!==token) throw new SocialApiError(401,'forward session changed')
+  }
+  return async()=>{
+    if(sent) return
+    if(running) throw new SocialApiError(409,'forward already in progress')
+    running=true
+    try {
+      checkSession()
+      const message=await loadForwardSource(source,messageId)
+      checkSession()
+      if(message.server_msg_id!==messageId) throw new SocialApiError(400,'invalid message response')
+      if(target.kind==='group') {
+        validateGroup(target.id)
+        if(!(await loadGroups()).some(g=>g.id===target.id)) throw new SocialApiError(403,'group unavailable')
+      } else if(target.kind==='dm') {
+        validateAccount(target.id)
+        if(!(await loadFriends()).some(f=>f.username===target.id)) throw new SocialApiError(403,'friend unavailable')
+      } else throw new SocialApiError(400,'invalid destination')
+      checkSession()
+      if(message.attachment) {
+        const attachment=message.attachment
+        if(copiedAttachment && copiedSourceId!==attachment.id) throw new SocialApiError(409,'source attachment changed')
+        if(!copiedAttachment) {
+          const bytes=await downloadChatAttachment(attachment.id)
+          checkSession()
+          if(bytes.byteLength!==attachment.size_bytes) throw new SocialApiError(400,'attachment size mismatch')
+          copiedAttachment=await uploadChatAttachment(attachment.kind,attachment.filename,attachment.content_type,bytes)
+          copiedSourceId=attachment.id
+          checkSession()
+        }
+      } else if(copiedAttachment) throw new SocialApiError(409,'source attachment changed')
+      checkSession()
+      if(target.kind==='group') await sendGroupMessage(target.id,message.body,clientId,copiedAttachment?.id)
+      else await sendPrivateMessage(target.id,message.body,clientId,copiedAttachment?.id)
+      sent=true
+    } finally { running=false }
+  }
+}
+
 /** Friends-only Moments. No mocked publishing or public images. */
 export async function loadMoments(onlyMine = false): Promise<Moment[]> {
   const suffix = onlyMine ? '?mine=1' : ''

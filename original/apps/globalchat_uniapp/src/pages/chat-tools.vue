@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { onLoad } from '@dcloudio/uni-app'
+import { onLoad, onShow, onUnload } from '@dcloudio/uni-app'
 import PhoneStatus from '../components/PhoneStatus.vue'
 import DesignIcon from '../components/DesignIcon.vue'
 import type { IconName } from '../theme/icons'
+import { socialConfigured,currentAccount,socialErrorText,loadFriends,loadGroups,loadForwardSource,createForwardOperation,type ChatMessage,type ForwardConversation } from '../services/social-client'
 
 const titles = { picker:'附件选择', image:'图片预览', file:'文件预览', forward:'消息转发', settings:'单聊设置', media:'聊天文件与媒体' }
 type Mode = keyof typeof titles
@@ -14,6 +15,60 @@ const muted = ref(false)
 const pinned = ref(false)
 const selected = ref<number[]>([0,3])
 const recipients = ref<string[]>(['张婷'])
+const forwardMessage=ref<ChatMessage|null>(null)
+const forwardRows=ref<{key:string;name:string;kind:'dm'|'group';id:string}[]>([])
+const forwardTarget=ref('')
+const forwardLoading=ref(false)
+const forwardBusy=ref(false)
+const forwardError=ref('')
+const forwardRetry=ref(false)
+let forwardSource:ForwardConversation|null=null
+let forwardId=0
+let forwardOwner=''
+let forwardActive=true
+let operation:(()=>Promise<void>)|null=null
+const visibleForwardRows=computed(()=>forwardRows.value.filter(row=>row.name.toLowerCase().includes(query.value.trim().toLowerCase())))
+async function prepareForward(){
+  if(!forwardSource || !forwardId || !currentAccount()) {forwardError.value='请从真实消息重新选择转发';return}
+  forwardOwner=currentAccount()
+  forwardLoading.value=true
+  forwardError.value=''
+  try{
+    const [message,friends,groups]=await Promise.all([loadForwardSource(forwardSource,forwardId),loadFriends(),loadGroups()])
+    if(!forwardActive || currentAccount()!==forwardOwner)return
+    forwardMessage.value=message
+    forwardRows.value=[...friends.map(f=>({kind:'dm' as const,id:f.username,key:'dm:'+f.username,name:f.remark||f.username})),...groups.map(g=>({kind:'group' as const,id:g.id,key:'group:'+g.id,name:g.name}))]
+  }catch(error){if(forwardActive)forwardError.value=socialErrorText(error)}
+  finally{forwardLoading.value=false}
+}
+function selectForward(key:string){
+  if(forwardBusy.value || forwardRetry.value)return
+  forwardTarget.value=key
+  operation=null
+}
+async function confirmForward(){
+  if(forwardBusy.value || !forwardMessage.value || !forwardSource || currentAccount()!==forwardOwner)return
+  const target=forwardRows.value.find(row=>row.key===forwardTarget.value)
+  if(!target)return
+  forwardBusy.value=true
+  forwardError.value=''
+  try{
+    if(!operation)operation=createForwardOperation(forwardSource,forwardId,{kind:target.kind,id:target.id})
+    forwardRetry.value=true
+    await operation()
+    if(!forwardActive || currentAccount()!==forwardOwner)return
+    uni.showToast({title:'已转发',icon:'success'})
+    back()
+  }catch(error){if(forwardActive)forwardError.value=socialErrorText(error)}
+  finally{forwardBusy.value=false}
+}
+onShow(()=>{
+  if(socialConfigured && mode.value==='forward' && forwardOwner && currentAccount()!==forwardOwner){
+    forwardMessage.value=null;forwardRows.value=[];forwardTarget.value='';operation=null;forwardError.value='账号已变化，请重新选择消息'
+  }
+})
+onUnload(()=>{forwardActive=false;operation=null})
+
 const contacts = [['张婷','最近联系人'],['产品研发群','12 位成员'],['王浩','项目组'],['海外市场群','26 位成员']]
 const colors = ['#7cb9e6','#abcae6','#739dcc','#96c3d5','#a4b1cd','#76b6b4','#e6b78a','#bdaed7','#94bde8','#96c3d5','#c6a4a6','#7faacd']
 const mountains = [0,3,6,9]
@@ -33,6 +88,11 @@ const settings: {title:string; note:string; icon:IconName; target?:Mode}[] = [
 ]
 onLoad(options => {
   if (options?.mode && Object.hasOwn(titles, options.mode)) mode.value = options.mode as Mode
+  if(socialConfigured && mode.value==='forward'){
+    const kind=options?.source_kind,id=options?.source_id,mid=Number(options?.message_id)
+    if((kind==='dm'||kind==='group') && typeof id==='string' && Number.isSafeInteger(mid) && mid>0){forwardSource={kind,id};forwardId=mid}
+    void prepareForward()
+  }
 })
 function toggleOriginal(event: Event) { original.value = (event as CustomEvent<{value: boolean}>).detail.value }
 function togglePhoto(index: number) {
@@ -98,7 +158,16 @@ function activate(item: typeof settings[number]) {
         <button class="soft" @click="mock('保存到文件 · 演示')">保存到文件</button>
         <text class="hint file-foot">文件来源与下载状态由示例数据模拟</text>
       </template>
-      <template v-if="mode === 'forward'">
+      <template v-if="mode === 'forward' && socialConfigured">
+        <view v-if="forwardMessage" class="quote"><text class="hint">转发内容</text><text>{{ forwardMessage.body || forwardMessage.attachment?.filename || '媒体消息' }}</text></view>
+        <text v-if="forwardLoading" class="hint">正在读取真实消息和会话…</text>
+        <view class="contact-search"><DesignIcon name="search" color="#8499b5"/><input v-model="query" :disabled="forwardBusy || forwardRetry" placeholder="搜索好友或群组"></view>
+        <button v-for="row in visibleForwardRows" :key="row.key" :id="'gc-forward-target-'+row.key" class="tool-row" :disabled="forwardBusy || forwardRetry" @click="selectForward(row.key)"><view class="row-icon"><DesignIcon name="user" color="#247dfa"/></view><view class="row-content"><text class="bold">{{ row.name }}</text><text class="hint">{{ row.kind==='group'?'群聊':row.id }}</text></view><text class="select-mark" :class="{chosen:forwardTarget===row.key}">{{ forwardTarget===row.key?'✓':'' }}</text></button>
+        <text v-if="!forwardLoading && !forwardRows.length" class="hint">暂无可转发的好友或群组</text>
+        <text v-if="forwardError" role="alert" class="hint">{{ forwardError }}</text>
+        <button id="gc-forward-confirm" class="primary" :disabled="forwardLoading || forwardBusy || !forwardTarget || !forwardMessage" @click="confirmForward">{{ forwardBusy?'正在转发…':forwardRetry?'重试转发':'确认转发' }}</button>
+      </template>
+      <template v-else-if="mode === 'forward'">
         <view class="contact-search"><DesignIcon name="search" color="#8499b5"/><input v-model="query" placeholder="搜索联系人或群组" placeholder-style="color:#8a9bb2"></view>
         <button v-for="[name,note] in filtered" :key="name" class="tool-row" @click="toggleRecipient(name)"><view class="row-icon"><DesignIcon name="user" color="#247dfa"/></view><view class="row-content"><text class="bold">{{ name }}</text><text class="hint">{{ note }}</text></view><text class="select-mark" :class="{chosen:recipients.includes(name)}">{{ recipients.includes(name) ? '✓' : '' }}</text></button>
         <view class="quote"><text class="hint">转发内容</text><text>收到，内容很详细。整体没问题。</text></view>
