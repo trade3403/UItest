@@ -10,6 +10,9 @@
     "safearea": {
       "bottom": { "offset": "none" }
     },
-    "distribute": { "android": { "permissions": [] }, "ios": {} }
+    "distribute": { "android": { "permissions": [
+      "<uses-permission android:name=\"android.permission.CAMERA\"/>",
+      "<uses-permission android:name=\"android.permission.RECORD_AUDIO\"/>"
+    ] }, "ios": {} }
   }
 }

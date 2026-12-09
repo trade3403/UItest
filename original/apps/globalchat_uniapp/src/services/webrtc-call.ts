@@ -507,7 +507,13 @@ function clearHost(host: HTMLElement | null): void {
   }
 }
 
+// #ifdef APP-PLUS
+import { appLiveCall } from './app-webrtc-call'
+export const liveCall = appLiveCall
+// #endif
+// #ifndef APP-PLUS
 export const liveCall = new WebrtcCallSession()
+// #endif
 
 let activeCallRoute = false
 export function setActiveCallRoute(active: boolean): void {

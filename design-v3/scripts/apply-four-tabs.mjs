@@ -5,15 +5,15 @@ const edits = {
   "chat-contacts": [
     [
       "<view class=\"group-header\">",
-      "<view v-if=\"mode !== 'list'\" class=\"group-header\">"
+      "<view class=\"group-header\" :class=\"{ 'directory-header': mode === 'list' }\">"
     ],
     [
       "<view v-if=\"mode === 'list' || searching\" class=\"search-field\">",
       "<view v-if=\"mode === 'list' || searching\" class=\"search-field\">"
     ],
     [
-      "        <view class=\"group-section\"><view><text class=\"title\">{{ mode === 'list' ? '常用联系人' : mode === 'settings' ? '偏好与安全控制' : '最近' }}</text><text class=\"hint\">{{ mode === 'list' ? '按最近互动排序' : mode === 'settings' ? '开关与参数均为设计预览' : '本地模拟列表' }}</text></view><button v-if=\"mode === 'requests' || mode === 'add' || mode === 'blocked'\" @click=\"filtered = !filtered\">{{ filtered ? '恢复排序' : '筛选' }}</button></view>",
-      "        <view v-if=\"mode === 'list'\" class=\"directory-shortcuts\">\n          <button v-for=\"item in shownRows.filter(row => ['requests', 'groups', 'tags'].includes(row[2] || ''))\" :key=\"item[0]\" @click=\"activate(item)\">\n            <DesignIcon :name=\"item[2] === 'groups' ? 'users' : item[2] === 'requests' ? 'user' : 'grid'\" color=\"#275b4d\" />\n            <text>{{ item[0] }}</text>\n          </button>\n        </view>\n        <text v-if=\"mode === 'list'\" class=\"directory-label\">联系人</text>\n        <view v-else class=\"group-section\"><view><text class=\"title\">{{ mode === 'settings' ? '偏好与安全控制' : '最近' }}</text><text class=\"hint\">{{ mode === 'settings' ? '开关与参数均为设计预览' : '本地模拟列表' }}</text></view><button v-if=\"mode === 'requests' || mode === 'add' || mode === 'blocked'\" @click=\"filtered = !filtered\">{{ filtered ? '恢复排序' : '筛选' }}</button></view>"
+      "        <view class=\"group-section\"><view><text class=\"title\">{{ mode === 'list' ? '常用联系人' : mode === 'settings' ? '偏好与安全控制' : '最近' }}</text><text class=\"hint\">{{ mode === 'list' ? '按最近互动排序' : mode === 'settings' ? '开关与参数均为设计预览' : (socialConfigured ? (mode === 'blocked' ? '服务端黑名单 · 点击解除' : '真实账号数据') : '本地模拟列表') }}</text></view><button v-if=\"mode === 'requests' || mode === 'add' || mode === 'blocked'\" @click=\"filtered = !filtered\">{{ filtered ? '恢复排序' : '筛选' }}</button></view>",
+      "        <view v-if=\"mode === 'list'\" class=\"directory-shortcuts\">\n          <button v-for=\"item in shownRows.filter(row => ['requests', 'groups', 'tags'].includes(row[2] || ''))\" :key=\"item[0]\" @click=\"activate(item)\">\n            <DesignIcon :name=\"item[2] === 'groups' ? 'users' : item[2] === 'requests' ? 'user' : 'grid'\" color=\"#275b4d\" />\n            <text>{{ item[0] }}</text>\n          </button>\n        </view>\n        <text v-if=\"mode === 'list'\" class=\"directory-label\">联系人</text>\n        <view v-else class=\"group-section\"><view><text class=\"title\">{{ mode === 'settings' ? '偏好与安全控制' : '最近' }}</text><text class=\"hint\">{{ mode === 'settings' ? '开关与参数均为设计预览' : (socialConfigured ? (mode === 'blocked' ? '服务端黑名单 · 点击解除' : '真实账号数据') : '本地模拟列表') }}</text></view><button v-if=\"mode === 'requests' || mode === 'add' || mode === 'blocked'\" @click=\"filtered = !filtered\">{{ filtered ? '恢复排序' : '筛选' }}</button></view>"
     ],
     [
       "        <button v-if=\"mode !== 'requests' || !authenticated\" v-for=\"(item,i) in shownRows\" :key=\"item[0]\" class=\"group-row\" @click=\"activate(item)\">",
