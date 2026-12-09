@@ -62,11 +62,13 @@ async function refreshHome() {
   loading.value = true
   loadError.value = ''
   try {
+    const account=currentAccount()
     const [direct, groups] = await Promise.all([loadConversations(), loadGroups()])
+    if(!account || currentAccount()!==account)return
     realRooms.value = [
       ...direct.map(row => ({
         id: 'u:' + row.peer, target: row.peer, group: false,
-        initial: row.peer[0], title: row.peer, preview: row.last_message.body,
+        initial: row.peer[0], title: row.peer, preview: row.last_message.recalled_at_ms ? '消息已撤回' : row.last_message.body,
         time: new Date(row.last_message.created_at_ms).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }),
         unread: row.unread_count, color: '#487b68', updatedAt: row.last_message.created_at_ms,
       })),

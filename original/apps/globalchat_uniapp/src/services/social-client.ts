@@ -29,6 +29,7 @@ export interface ChatMessage {
   body: string; created_at_ms: number; recipient_id?: string;
   attachment?: ChatAttachment | null
   reply_to_id?: number | null
+  recalled_at_ms?: number | null
 }
 export interface AccountProfile {
   username: string; display_name: string; bio: string; region: string;
@@ -123,6 +124,8 @@ export function socialErrorText(error: unknown): string {
     if (error.status === 403 && error.message === 'contact restricted') return '当前联系人通信受限，无法发送消息或发起通话'
     if (error.status === 403) return '无权限进行此操作'
     if (error.status === 404) return '账号、群组或申请不存在'
+    if (error.status === 409 && error.message === 'message recalled') return '原消息已撤回'
+    if (error.status === 409 && error.message === 'recall window expired') return '消息已超过两分钟，无法撤回'
     if (error.status === 409) return '申请已处理或状态冲突'
     if (error.status === 400) return '输入内容不符合要求'
     return '服务端请求失败（' + error.status + '）'
@@ -388,6 +391,19 @@ export async function downloadChatAttachment(id: string): Promise<ArrayBuffer> {
 
 /** Forward an authorized source as a new message. Never reuse another account's attachment ID. */
 export interface ForwardConversation { kind:'dm'|'group'; id:string }
+export async function mutateChatMessage(source:ForwardConversation, messageId:number, action:'recall'|'delete'):Promise<void> {
+  if (!Number.isSafeInteger(messageId) || messageId<=0) throw new SocialApiError(400,'invalid message reference')
+  let path:string
+  if(source.kind==='group') { validateGroup(source.id); path='/api/v1/groups/'+source.id+'/messages/'+messageId }
+  else if(source.kind==='dm') { validateAccount(source.id); path='/api/v1/conversations/'+source.id+'/messages/'+messageId }
+  else throw new SocialApiError(400,'invalid conversation')
+  const result=action==='recall'
+    ? await request<{server_msg_id:number;recalled_at_ms?:number;hidden:boolean}>('POST',path+'/recall')
+    : await request<{server_msg_id:number;recalled_at_ms?:number;hidden:boolean}>('DELETE',path)
+  if(result.server_msg_id!==messageId || (action==='recall' ? !result.recalled_at_ms : result.hidden!==true)) {
+    throw new SocialApiError(0,'invalid message mutation response')
+  }
+}
 export async function loadForwardSource(source:ForwardConversation, messageId:number):Promise<ChatMessage> {
   if (!Number.isSafeInteger(messageId) || messageId<=0) throw new SocialApiError(400,'invalid message reference')
   if(source.kind==='group') {
@@ -416,6 +432,7 @@ export function createForwardOperation(source:ForwardConversation, messageId:num
       checkSession()
       const message=await loadForwardSource(source,messageId)
       checkSession()
+      if(message.recalled_at_ms) throw new SocialApiError(409,'message recalled')
       if(message.server_msg_id!==messageId) throw new SocialApiError(400,'invalid message response')
       if(target.kind==='group') {
         validateGroup(target.id)

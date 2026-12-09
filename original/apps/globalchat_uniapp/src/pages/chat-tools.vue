@@ -36,6 +36,7 @@ async function prepareForward(){
   try{
     const [message,friends,groups]=await Promise.all([loadForwardSource(forwardSource,forwardId),loadFriends(),loadGroups()])
     if(!forwardActive || currentAccount()!==forwardOwner)return
+    if(message.recalled_at_ms){forwardMessage.value=null;forwardRows.value=[];forwardError.value='原消息已撤回';return}
     forwardMessage.value=message
     forwardRows.value=[...friends.map(f=>({kind:'dm' as const,id:f.username,key:'dm:'+f.username,name:f.remark||f.username})),...groups.map(g=>({kind:'group' as const,id:g.id,key:'group:'+g.id,name:g.name}))]
   }catch(error){if(forwardActive)forwardError.value=socialErrorText(error)}

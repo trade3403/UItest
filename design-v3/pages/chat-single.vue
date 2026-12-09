@@ -11,7 +11,7 @@ import {
   socialConfigured, currentAccount, socialErrorText, loadPrivateHistory, saveFavorite,
   loadGroupHistory, sendPrivateMessage, sendGroupMessage, loadGroups,
   uploadChatAttachment, downloadChatAttachment, type ChatAttachment,
-  type ChatMessage,
+  type ChatMessage, mutateChatMessage,
 } from '../services/social-client'
 import {
   choosePhoto, chooseDocument, pickedBrowserAttachment, writePrivateTempFile, releaseTemporaryMedia,
@@ -51,6 +51,8 @@ const messageActions = ['表情回应', '收藏', '复制', '转发']
 const loggedIn = ref(!!currentAccount())
 const liveMessages = ref<ChatMessage[]>([])
 const loading = ref(false)
+const mutationBusy = ref(false)
+let historyGeneration = 0
 const sending = ref(false)
 const localMedia = ref<Record<string, string>>({})
 const failedMedia = ref<{ selected: PickedAttachment; attachmentId: string; clientId: string } | null>(null)
@@ -61,10 +63,13 @@ function toastError(error: unknown) {
   uni.showToast({ title: socialErrorText(error), icon: 'none' })
 }
 async function mediaSource(info: ChatAttachment): Promise<string> {
+  const owner=currentAccount(), generation=historyGeneration
+  if(!owner || !liveMessages.value.some(row=>!row.recalled_at_ms && row.attachment?.id===info.id)) throw new Error('消息已不可用')
   const cached = localMedia.value[info.id]
   if (cached) return cached
   const bytes = await downloadChatAttachment(info.id)
   const saved = await writePrivateTempFile(info.filename, bytes)
+  if(owner!==currentAccount() || generation!==historyGeneration || !liveMessages.value.some(row=>!row.recalled_at_ms && row.attachment?.id===info.id)) { releaseTemporaryMedia(saved); throw new Error('消息已不可用') }
   localMedia.value = { ...localMedia.value, [info.id]: saved }
   return saved
 }
@@ -189,17 +194,68 @@ function replyContext() { return group.value ? 'group:'+group.value.id : 'dm:'+c
 function clearReply() { replyTarget.value = null; replyAccount = ''; replyConversation = '' }
 function replyLabel(message?: ChatMessage | null) {
   if (!message) return '原消息不在当前记录中'
+  if (message.recalled_at_ms) return '原消息已撤回'
   return message.sender_id+'：'+(message.body || message.attachment?.filename || '媒体消息').slice(0,160)
 }
 function referencedLabel(id: number) {
   return replyLabel(liveMessages.value.find(row=>row.server_msg_id===id))
 }
 function chooseReply(item: ChatMessage) {
-  if (sending.value || !currentAccount() || historyAccount!==currentAccount()) return
+  if (item.recalled_at_ms || mutationBusy.value || sending.value || !currentAccount() || historyAccount!==currentAccount()) return
   replyTarget.value=item
   replyAccount=currentAccount()
   replyConversation=replyContext()
   panel.value=null
+}
+function selectedRealMessage(): ChatMessage | undefined {
+  return liveMessages.value.find(row=>row.server_msg_id===selectedMessageId.value)
+}
+function mayRecall(item?: ChatMessage) {
+  return !!item && !item.recalled_at_ms && item.sender_id===currentAccount()
+}
+function replaceHistory(messages: ChatMessage[]) {
+  const visibleAttachments=new Set(messages.filter(row=>!row.recalled_at_ms).map(row=>row.attachment?.id).filter(Boolean))
+  for(const [id,url] of Object.entries(localMedia.value)) {
+    if(!visibleAttachments.has(id)) {
+      if(activeAudio.value===id){mediaAudio?.stop();activeAudio.value=''}
+      releaseTemporaryMedia(url)
+      const remaining={...localMedia.value};delete remaining[id];localMedia.value=remaining
+    }
+  }
+  liveMessages.value=messages
+  if(replyTarget.value){
+    const current=messages.find(row=>row.server_msg_id===replyTarget.value?.server_msg_id)
+    if(!current || current.recalled_at_ms) clearReply()
+    else replyTarget.value=current
+  }
+  if(messageMenu.value){
+    const current=selectedRealMessage()
+    if(!current || current.recalled_at_ms){messageMenu.value=false; selectedMessageId.value=null; selectedText.value=''}
+  }
+}
+async function applyMessageMutation(action:'recall'|'delete', item:ChatMessage) {
+  if(mutationBusy.value || sending.value || !currentAccount() || historyAccount!==currentAccount()) return
+  const owner=currentAccount(), context=replyContext()
+  const source={kind:group.value?'group' as const:'dm' as const,id:group.value?.id||contact.value}
+  if(action==='recall' && !mayRecall(item)) return
+  mutationBusy.value=true
+  try{
+    const confirmed=await new Promise<boolean>(resolve=>uni.showModal({
+      title:action==='recall'?'撤回消息':'删除消息',
+      content:action==='recall'?'撤回后会话中的成员将看到撤回提示。':'仅删除当前账号中的此条消息，不影响其他成员。',
+      confirmText:action==='recall'?'撤回':'删除',
+      success:res=>resolve(res.confirm),fail:()=>resolve(false)
+    }))
+    if(!confirmed || owner!==currentAccount() || context!==replyContext() || historyAccount!==owner) return
+    await mutateChatMessage(source,item.server_msg_id,action)
+    if(owner!==currentAccount() || context!==replyContext()) return
+    historyGeneration++
+    replaceHistory(action==='delete'
+      ? liveMessages.value.filter(row=>row.server_msg_id!==item.server_msg_id)
+      : liveMessages.value.map(row=>row.server_msg_id===item.server_msg_id?{...row,body:'',attachment:null,reply_to_id:null,recalled_at_ms:Date.now()}:row))
+    uni.showToast({title:action==='recall'?'已撤回':'已删除',icon:'success'})
+  }catch(error){if(owner===currentAccount() && context===replyContext())toastError(error)}
+  finally{mutationBusy.value=false;void refreshRealMessages()}
 }
 async function refreshRealMessages() {
   if (!routeReady || redirectingGroup) return
@@ -207,7 +263,8 @@ async function refreshRealMessages() {
   loggedIn.value = !!account
   if (historyAccount !== account) {
     historyAccount=account
-    liveMessages.value=[]
+    historyGeneration++
+    replaceHistory([])
     clearReply()
     pendingMessageId=''
     pendingMessageText=''
@@ -215,13 +272,14 @@ async function refreshRealMessages() {
     pendingContext=''
     selectedMessageId.value=null; selectedText.value=''; messageMenu.value=false
   }
-  if (!socialConfigured || !loggedIn.value || loading.value) return
+  if (!socialConfigured || !loggedIn.value || loading.value || mutationBusy.value) return
+  const generation=historyGeneration, context=replyContext()
   loading.value = true
   try {
     const isGroup = !!group.value
     const page = isGroup ? await loadGroupHistory(group.value!.id) : await loadPrivateHistory(contact.value)
-    if (account !== currentAccount() || historyAccount !== account) return
-    liveMessages.value = page.messages.slice().sort((a, b) => a.server_msg_id - b.server_msg_id)
+    if (account !== currentAccount() || historyAccount !== account || generation!==historyGeneration || context!==replyContext() || mutationBusy.value) return
+    replaceHistory(page.messages.slice().sort((a, b) => a.server_msg_id - b.server_msg_id))
     await warmImageThumbnails(liveMessages.value)
     if (isGroup && group.value?.name === '群聊') {
       const row = (await loadGroups()).find(item => item.id === group.value?.id)
@@ -247,6 +305,7 @@ onHide(() => {
   if (recording.value) { cancelVoiceCapture(); recording.value = false }
 })
 onUnload(() => {
+  historyGeneration++
   stopPolling()
   mediaAudio?.destroy()
   mediaAudio = null
@@ -425,6 +484,12 @@ function cancelRecording() {
 
 async function handleAction(action: string) {
   messageMenu.value = false
+  if (socialConfigured) {
+    const item=selectedRealMessage()
+    if(!item || !currentAccount() || historyAccount!==currentAccount() || mutationBusy.value) return
+    if(action==='撤回' || action==='删除') { await applyMessageMutation(action==='撤回'?'recall':'delete',item);return }
+    if(item.recalled_at_ms) return
+  }
   if (action === '引用回复' && socialConfigured) {
     const item=liveMessages.value.find(row=>row.server_msg_id===selectedMessageId.value)
     if (item && historyAccount===currentAccount()) chooseReply(item)
@@ -493,7 +558,8 @@ function showActions() {
           <ChatAvatar v-if="item.sender_id !== currentAccount()" :label="item.sender_id[0]" color="#589cdd" :size="32" />
           <view class="bubble" :class="item.sender_id === currentAccount() ? 'reply' : 'first'">
             <text v-if="group && item.sender_id !== currentAccount()" class="presence">{{ item.sender_id }}</text>
-            <button v-if="item.attachment?.kind === 'image'" class="real-media-photo"
+            <text v-if="item.recalled_at_ms" class="recall-notice" :id="'recalled-'+item.server_msg_id">{{ item.sender_id === currentAccount() ? '你撤回了一条消息' : '对方撤回了一条消息' }}</text>
+            <button v-else-if="item.attachment?.kind === 'image'" class="real-media-photo"
               :aria-label="'查看图片 '+item.attachment.filename" @click="openLiveAttachment(item.attachment)">
               <image v-if="localMedia[item.attachment.id]" :src="localMedia[item.attachment.id]" mode="aspectFill"/>
               <text v-else>加载图片 · {{ item.attachment.filename }}</text>
@@ -511,8 +577,8 @@ function showActions() {
                 <text class="file-size">{{ (item.attachment.size_bytes / 1024).toFixed(1) }} KB · 点击下载</text>
               </view>
             </button>
-            <view v-if="item.reply_to_id" class="real-reply-reference"><text class="reply-reference-title">引用回复</text><text class="reply-reference-body">{{ referencedLabel(item.reply_to_id) }}</text></view>
-            <text v-if="item.body">{{ item.body }}</text>
+            <view v-if="!item.recalled_at_ms && item.reply_to_id" class="real-reply-reference"><text class="reply-reference-title">引用回复</text><text class="reply-reference-body">{{ referencedLabel(item.reply_to_id) }}</text></view>
+            <text v-if="!item.recalled_at_ms && item.body">{{ item.body }}</text>
             <text class="message-time">{{ shortTime(item.created_at_ms) }}</text>
           </view>
         </view>
@@ -619,9 +685,9 @@ function showActions() {
       <view class="message-actions-inner">
         <view class="selected-message">{{ selectedText || '消息操作' }}</view>
         <view class="action-grid">
-          <button v-for="item in (socialConfigured ? (selectedMessageId ? (selectedText ? ['收藏','复制','转发'] : ['收藏','转发']) : []) : messageActions)" :key="item" @click="handleAction(item)"><DesignIcon :name="(['smile','bookmark','grid','more'] as const)[messageActions.indexOf(item)]" :color="blue" />{{ item }}</button>
+          <button v-for="item in (socialConfigured ? (selectedRealMessage() && !selectedRealMessage()?.recalled_at_ms ? (selectedText ? ['收藏','复制','转发'] : ['收藏','转发']) : []) : messageActions)" :key="item" @click="handleAction(item)"><DesignIcon :name="(['smile','bookmark','grid','more'] as const)[messageActions.indexOf(item)]" :color="blue" />{{ item }}</button>
         </view>
-        <view v-if="!socialConfigured || selectedMessageId" class="message-options"><button v-if="socialConfigured || selectedText" :disabled="sending" @click="handleAction('引用回复')">引用回复</button><button v-if="!socialConfigured" @click="handleAction('撤回')">撤回</button><button v-if="!socialConfigured" @click="handleAction('删除')">删除</button></view>
+        <view v-if="!socialConfigured || selectedMessageId" class="message-options"><button v-if="!socialConfigured || (selectedRealMessage() && !selectedRealMessage()?.recalled_at_ms)" :disabled="sending || mutationBusy" @click="handleAction('引用回复')">引用回复</button><button v-if="!socialConfigured || mayRecall(selectedRealMessage())" :disabled="mutationBusy || sending" id="gc-message-recall" @click="handleAction('撤回')">撤回</button><button v-if="!socialConfigured || selectedRealMessage()" :disabled="mutationBusy || sending" id="gc-message-delete" @click="handleAction('删除')">删除</button></view>
       </view>
     </view>
     <PhoneStatus bottom />
@@ -630,6 +696,7 @@ function showActions() {
 
 
 <style scoped lang="scss">
+.recall-notice { color:#657269;font-size:12px;line-height:1.5; }
 .real-reply-reference { display:flex;flex-direction:column;gap:3px;padding:6px 8px;margin-bottom:6px;border-left:3px solid #7b9388;background:#00000008;border-radius:5px;max-width:100%; }
 .reply-reference-title { font-size:11px;opacity:.75; }
 .reply-reference-body { font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
