@@ -71,6 +71,27 @@ jobs:
               current[baseline_directory]=1
               normalized_directory=1
           print('CONTACT_DIRECTORY_BASELINE_NORMALIZED '+str(normalized_directory))
+          # Compare the existing private-chat renderjs diagnostic only when
+          # both actual generated modules and template bindings are identical.
+          def thread_binding(path):
+              source=pathlib.Path(path).read_text()
+              modules=re.findall(r'<script module="threadScroll" lang="renderjs">[\s\S]*?</script>',source)
+              bindings=re.findall(r'<view class="messages gc-thread-overflow"[^>]*:change:scrollTarget="threadScroll.jump"[^>]*>',source)
+              if len(modules)!=1 or len(bindings)!=1: return None
+              return (modules[0],bindings[0])
+          def thread_key(counter):
+              keys=[k for k in counter if k[0]=='src/pages/chat-single.vue' and k[1]=='TS2339' and k[2].startswith("Property 'threadScroll' does not exist on type 'CreateComponentPublicInstance<")]
+              return keys[0] if len(keys)==1 and counter[keys[0]]==1 else None
+          old_thread=thread_key(base)
+          new_thread=thread_key(current)
+          old_binding=thread_binding('.ci-group-baseline/design-v3/.app/src/pages/chat-single.vue')
+          new_binding=thread_binding('design-v3/.app/src/pages/chat-single.vue')
+          normalized_thread=0
+          if old_thread and new_thread and old_thread!=new_thread and old_binding is not None and old_binding==new_binding:
+              del current[new_thread]
+              current[old_thread]=1
+              normalized_thread=1
+          print('PRIVATE_THREAD_BASELINE_NORMALIZED '+str(normalized_thread))
           delta=current-base
           # Vue-tsc does not model Uni-App renderjs template modules. Only the
           # exact new bridge-binding diagnostic is recognized; real APP compile
