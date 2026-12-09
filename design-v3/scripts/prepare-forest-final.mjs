@@ -478,8 +478,7 @@ fourthPatch('chat-directory.vue',[
 fourthPatch('moments.vue',[
   ['<PhoneStatus v-if="onlyMine" />','<PhoneStatus />'],
   ['<PhoneStatus v-if="onlyMine" bottom />','<PhoneStatus bottom />'],
-  ['<scroll-view class="moments-content" scroll-y>','<view class="moments-content gc-native-overflow">'],
-  ['</scroll-view>','</view>'],
+  ['<view class="moments-content">','<view class="moments-content gc-native-overflow">'],
   ['<text>{{ label }}</text>','<text>{{ label === \'朋友圈\' ? \'发现\' : label }}</text>'],
 ],`
 .moments-page {--toolbar:#fdfdfa;--nav:#fdfdfa;overflow:hidden;background:#f4f4ee;color:#20352f;}
