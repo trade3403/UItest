@@ -281,10 +281,12 @@ function openHistorySearch(){
   closeHistorySearch()
   searchOwner=currentAccount();searchContext=replyContext();historySearchOpen.value=true
 }
-function updateHistorySearchInput(event: { detail?: { value?: string } }){
-  if(typeof event.detail?.value==='string') historySearchQuery.value=event.detail.value
+function updateHistorySearchInput(event: unknown){
+  const e=event as { detail?: { value?: unknown }; target?: { value?: unknown } } | null
+  const value=e?.detail?.value??e?.target?.value
+  if(typeof value==='string') historySearchQuery.value=value
 }
-function confirmHistorySearch(event: { detail?: { value?: string } }){
+function confirmHistorySearch(event: unknown){
   updateHistorySearchInput(event)
   void runHistorySearch(false)
 }
