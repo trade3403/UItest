@@ -164,16 +164,17 @@ function newMessageId(): string {
   seq = (seq + 1) % 1000000
   return 'gc-' + Date.now().toString(36) + '-' + seq.toString(36)
 }
-async function request<T>(method: 'GET' | 'POST' | 'DELETE', path: string, payload?: unknown, anonymous = false): Promise<T> {
+async function request<T>(method: 'GET' | 'POST' | 'DELETE', path: string, payload?: unknown, anonymous = false, query?: Readonly<Record<string,string|number>>): Promise<T> {
   if (!socialConfigured) throw new SocialApiError(0, 'gateway not configured')
   if (!anonymous) requireSession()
   if (!path.startsWith('/api/v1/') || path.includes('..') || path.includes('//')
     || path.includes('%') || path.includes('#')) {
     throw new SocialApiError(400, 'invalid path')
   }
+  const suffix = query ? '?' + Object.entries(query).map(([key,value])=>encodeURIComponent(key)+'='+encodeURIComponent(String(value))).join('&') : ''
   return new Promise<T>((resolve, reject) => {
     uni.request({
-      url: socialApiOrigin + path,
+      url: socialApiOrigin + path + suffix,
       method,
       data: payload as Record<string, unknown> | undefined,
       header: {
@@ -403,8 +404,8 @@ export async function searchChatHistory(source:ForwardConversation,keyword:strin
   const q=keyword.trim()
   if(!q || q.length>512)throw new SocialApiError(400,'invalid search keyword')
   if(before!==undefined&&(!Number.isSafeInteger(before)||before<=0))throw new SocialApiError(400,'invalid cursor')
-  // uni.request serializes GET data into query parameters; keep untrusted text out of the validated path.
-  return request('GET',conversationMessagePath(source)+'/search',{q,limit:20,...(before===undefined?{}:{before})})
+  // Validate the fixed route first; serialize query values independently of native GET data handling.
+  return request('GET',conversationMessagePath(source)+'/search',undefined,false,{q,limit:20,...(before===undefined?{}:{before})})
 }
 export async function loadHistoryAt(source:ForwardConversation,mid:number):Promise<MessagePage>{
   if(!Number.isSafeInteger(mid)||mid<=0||mid>=Number.MAX_SAFE_INTEGER)throw new SocialApiError(400,'invalid message reference')
