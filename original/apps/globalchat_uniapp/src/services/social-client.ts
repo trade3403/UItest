@@ -28,6 +28,7 @@ export interface ChatMessage {
   server_msg_id: number; sender_id: string; client_msg_id: string;
   body: string; created_at_ms: number; recipient_id?: string;
   attachment?: ChatAttachment | null
+  reply_to_id?: number | null
 }
 export interface AccountProfile {
   username: string; display_name: string; bio: string; region: string;
@@ -280,12 +281,14 @@ export async function loadGroupHistory(groupId: string): Promise<MessagePage> {
   return request('GET', '/api/v1/groups/' + groupId + '/messages?limit=100')
 }
 export async function sendGroupMessage(
-  groupId: string, body: string, clientId = newMessageId(), attachmentId?: string,
+  groupId: string, body: string, clientId = newMessageId(), attachmentId?: string, replyToId?: number,
 ): Promise<void> {
   validateGroup(groupId)
   if (!body.trim() && !attachmentId) throw new SocialApiError(400, 'empty message')
   if (attachmentId) validateRequestId(attachmentId)
+  if (replyToId !== undefined && (!Number.isSafeInteger(replyToId) || replyToId <= 0)) throw new SocialApiError(400, 'invalid reply reference')
   await request('POST', '/api/v1/groups/' + groupId + '/messages', {
+    ...(replyToId !== undefined ? { reply_to_id: replyToId } : {}),
     client_msg_id: clientId, body, ...(attachmentId ? { attachment_id: attachmentId } : {}),
   })
 }
@@ -294,12 +297,14 @@ export async function loadPrivateHistory(username: string): Promise<MessagePage>
   return request('GET', '/api/v1/conversations/' + username + '/messages?limit=100')
 }
 export async function sendPrivateMessage(
-  username: string, body: string, clientId = newMessageId(), attachmentId?: string,
+  username: string, body: string, clientId = newMessageId(), attachmentId?: string, replyToId?: number,
 ): Promise<void> {
   validateAccount(username)
   if (!body.trim() && !attachmentId) throw new SocialApiError(400, 'empty message')
   if (attachmentId) validateRequestId(attachmentId)
+  if (replyToId !== undefined && (!Number.isSafeInteger(replyToId) || replyToId <= 0)) throw new SocialApiError(400, 'invalid reply reference')
   await request('POST', '/api/v1/messages', {
+    ...(replyToId !== undefined ? { reply_to_id: replyToId } : {}),
     recipient_id: username, client_msg_id: clientId, body,
     ...(attachmentId ? { attachment_id: attachmentId } : {}),
   })

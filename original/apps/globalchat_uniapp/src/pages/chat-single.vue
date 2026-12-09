@@ -259,14 +259,48 @@ let routeReady = false
 let invalidGroupRoute = false
 let pendingMessageId = ''
 let pendingMessageText = ''
+let pendingReplyId: number | undefined
+let pendingContext = ''
+const replyTarget = ref<ChatMessage | null>(null)
+let historyAccount = ''
+let replyAccount = ''
+let replyConversation = ''
+function replyContext() { return group.value ? 'group:'+group.value.id : 'dm:'+contact.value }
+function clearReply() { replyTarget.value = null; replyAccount = ''; replyConversation = '' }
+function replyLabel(message?: ChatMessage | null) {
+  if (!message) return '原消息不在当前记录中'
+  return message.sender_id+'：'+(message.body || message.attachment?.filename || '媒体消息').slice(0,160)
+}
+function referencedLabel(id: number) {
+  return replyLabel(liveMessages.value.find(row=>row.server_msg_id===id))
+}
+function chooseReply(item: ChatMessage) {
+  if (sending.value || !currentAccount() || historyAccount!==currentAccount()) return
+  replyTarget.value=item
+  replyAccount=currentAccount()
+  replyConversation=replyContext()
+  panel.value=null
+}
 async function refreshRealMessages() {
   if (!routeReady || invalidGroupRoute) return
-  loggedIn.value = !!currentAccount()
+  const account = currentAccount()
+  loggedIn.value = !!account
+  if (historyAccount !== account) {
+    historyAccount=account
+    liveMessages.value=[]
+    clearReply()
+    pendingMessageId=''
+    pendingMessageText=''
+    pendingReplyId=undefined
+    pendingContext=''
+    closeMessageMenu()
+  }
   if (!socialConfigured || !loggedIn.value || loading.value) return
   loading.value = true
   try {
     const isGroup = !!group.value
     const page = isGroup ? await loadGroupHistory(group.value!.id) : await loadPrivateHistory(contact.value)
+    if (account !== currentAccount() || historyAccount !== account) return
     liveMessages.value = page.messages.slice().sort((a, b) => a.server_msg_id - b.server_msg_id)
     await warmImageThumbnails(liveMessages.value)
     if (isGroup && group.value?.name === '群聊') {
@@ -415,14 +449,27 @@ async function send() {
     if (!currentAccount()) return uni.showToast({ title: '请先登录真实账号', icon: 'none' })
     sending.value = true
     try {
-      if (!pendingMessageId || pendingMessageText !== value) {
+      const account=currentAccount()
+      if (replyTarget.value && (replyAccount!==account || replyConversation!==replyContext())) {
+        clearReply()
+        return uni.showToast({title:'引用会话已变化，请重新选择消息',icon:'none'})
+      }
+      const replyId=replyTarget.value?.server_msg_id
+      const context=account+'|'+replyContext()
+      if (!pendingMessageId || pendingMessageText !== value || pendingReplyId !== replyId || pendingContext !== context) {
         pendingMessageId = 'gc-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10)
         pendingMessageText = value
+        pendingReplyId=replyId
+        pendingContext=context
       }
-      if (group.value) await sendGroupMessage(group.value.id, value, pendingMessageId)
-      else await sendPrivateMessage(contact.value, value, pendingMessageId)
+      if (group.value) await sendGroupMessage(group.value.id, value, pendingMessageId, undefined, replyId)
+      else await sendPrivateMessage(contact.value, value, pendingMessageId, undefined, replyId)
+      if (currentAccount()!==account || replyContext()!==context.slice(account.length+1)) return
       pendingMessageId = ''
       pendingMessageText = ''
+      pendingReplyId=undefined
+      pendingContext=''
+      clearReply()
       draft.value = ''
       panel.value = null
       await refreshRealMessages()
@@ -505,7 +552,9 @@ async function handleAction(action: string) {
         !liveMessages.value.some(row => row.server_msg_id === item.server_msg_id)) {
       return uni.showToast({title:'请重新选择真实消息',icon:'none'})
     }
-    if (action === '复制' && item.body) {
+    if (action === '引用回复') {
+      chooseReply(item)
+    } else if (action === '复制' && item.body) {
       uni.setClipboardData({data:item.body,fail:()=>uni.showToast({title:'复制失败',icon:'none'})})
     } else if (action === '收藏' && !favoriteBusy.value) {
       favoriteBusy.value = true
@@ -580,6 +629,7 @@ function showActions() {
                 <text class="file-size">{{ (item.attachment.size_bytes / 1024).toFixed(1) }} KB · 点击下载</text>
               </view>
             </button>
+            <view v-if="item.reply_to_id" class="real-reply-reference"><text class="reply-reference-title">引用回复</text><text class="reply-reference-body">{{ referencedLabel(item.reply_to_id) }}</text></view>
             <text v-if="item.body">{{ item.body }}</text>
             <text class="message-time">{{ shortTime(item.created_at_ms) }}</text>
           </view>
@@ -621,6 +671,7 @@ function showActions() {
       </template>
     </scroll-view>
 
+    <view v-if="socialConfigured && replyTarget && !recording" class="real-reply-draft"><view class="reply-draft-content"><text class="reply-reference-title">回复消息（文字）</text><text class="reply-reference-body">{{ replyLabel(replyTarget) }}</text></view><button aria-label="取消真实引用" :disabled="sending" @click="clearReply">×</button></view>
     <view v-if="recording" class="recording">
       <text>正在真实录音 · 点击发送 / 取消</text>
       <view class="record-meter"><text v-for="i in 12" :key="i" /></view>
@@ -650,7 +701,7 @@ function showActions() {
         <view class="action-grid">
           <button v-for="item in availableMessageActions()" :key="item" @click="handleAction(item)"><DesignIcon :name="(['smile','bookmark','grid','more'] as const)[messageActions.indexOf(item)]" :color="blue" />{{ item }}</button>
         </view>
-        <view v-if="!socialConfigured" class="message-options"><button @click="handleAction('引用回复')">引用回复</button><button @click="handleAction('撤回')">撤回</button><button @click="handleAction('删除')">删除</button></view>
+        <view v-if="!socialConfigured || selectedMessage" class="message-options"><button :disabled="sending" @click="handleAction('引用回复')">引用回复</button><button v-if="!socialConfigured" @click="handleAction('撤回')">撤回</button><button v-if="!socialConfigured" @click="handleAction('删除')">删除</button></view>
       </view>
     </view>
     <PhoneStatus bottom />
@@ -658,6 +709,13 @@ function showActions() {
 </template>
 
 <style scoped lang="scss">
+.real-reply-reference { display:flex;flex-direction:column;gap:3px;padding:6px 8px;margin-bottom:6px;border-left:3px solid #7b9388;background:#00000008;border-radius:5px;max-width:100%; }
+.reply-reference-title { font-size:11px;opacity:.75; }
+.reply-reference-body { font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap; }
+.real-reply-draft { flex-shrink:0;display:flex;align-items:center;gap:8px;padding:8px 12px;background:#f0f4f2;color:#243955;border-top:1px solid #dbe3df; }
+.reply-draft-content { flex:1;min-width:0;display:flex;flex-direction:column;gap:4px; }
+.real-reply-draft button { width:36px;height:36px;line-height:36px;padding:0;font-size:20px; }
+
 .retained-call-banner.video-float{position:fixed;z-index:1000;width:132px;height:184px;margin:0;padding:0;display:flex;flex-direction:column;justify-content:center;gap:0;box-shadow:0 4px 16px #0003;touch-action:none;box-sizing:border-box;border-radius:14px;overflow:hidden;background:#17231f}
 .float-preview{width:132px;height:154px;flex-shrink:0;pointer-events:none;background:#263a30}.float-placeholder{display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px}.float-caption{height:30px;line-height:30px;color:white;font-size:12px;pointer-events:none}
 .retained-call-banner.voice-float{position:fixed;z-index:1000;width:132px;height:54px;margin:0;padding:5px 8px;display:flex;flex-direction:column;justify-content:center;gap:1px;box-shadow:0 4px 16px #0003;touch-action:none;box-sizing:border-box;border-radius:14px}
