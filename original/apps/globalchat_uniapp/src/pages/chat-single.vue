@@ -11,7 +11,7 @@ import {
   socialConfigured, currentAccount, socialErrorText, loadPrivateHistory,
   loadGroupHistory, sendPrivateMessage, sendGroupMessage, loadGroups, loadFriends, saveFavorite,
   uploadChatAttachment, downloadChatAttachment, type ChatAttachment,
-  type ChatMessage, mutateChatMessage, searchChatHistory, loadHistoryAt, loadForwardSource,
+  type ChatMessage, mutateChatMessage, searchChatHistory, loadHistoryAt, loadForwardSource, loadConversationPins, setConversationPin,
 } from '../services/social-client'
 import {
   choosePhoto, chooseDocument, pickedBrowserAttachment, writePrivateTempFile, releaseTemporaryMedia,
@@ -338,6 +338,34 @@ async function applyMessageMutation(action:'recall'|'delete', item:ChatMessage) 
   }catch(error){if(owner===currentAccount() && context===replyContext())toastError(error)}
   finally{mutationBusy.value=false;void refreshRealMessages()}
 }
+const pinReady=ref(false)
+const pinBusy=ref(false)
+const pinnedAt=ref<number|null>(null)
+let pinEpoch=0
+function resetPin(){pinEpoch++;pinReady.value=false;pinBusy.value=false;pinnedAt.value=null}
+async function refreshPin(){
+  resetPin()
+  const owner=currentAccount(),context=replyContext(),source=historySource(),epoch=pinEpoch
+  if(!socialConfigured||!owner)return
+  try{
+    const pins=await loadConversationPins()
+    if(epoch!==pinEpoch||currentAccount()!==owner||context!==replyContext())return
+    pinnedAt.value=pins.find(p=>p.kind===source.kind&&p.target===source.id)?.pinned_at_ms||null
+    pinReady.value=true
+  }catch(error){if(epoch===pinEpoch&&currentAccount()===owner)toastError(error)}
+}
+async function togglePin(){
+  if(!pinReady.value||pinBusy.value||!currentAccount())return
+  const owner=currentAccount(),context=replyContext(),source=historySource(),epoch=pinEpoch
+  pinBusy.value=true
+  try{
+    const result=await setConversationPin(source,!pinnedAt.value)
+    if(epoch!==pinEpoch||currentAccount()!==owner||context!==replyContext())return
+    pinnedAt.value=result.pinned_at_ms
+    uni.showToast({title:pinnedAt.value?'已置顶':'已取消置顶',icon:'none'})
+  }catch(error){if(epoch===pinEpoch&&currentAccount()===owner&&context===replyContext())toastError(error)}
+  finally{if(epoch===pinEpoch)pinBusy.value=false}
+}
 const historySearchOpen=ref(false)
 const historySearchQuery=ref('')
 const historySearchRows=ref<ChatMessage[]>([])
@@ -449,11 +477,13 @@ onShow(() => {
   showFloat()
   if (!routeReady || invalidGroupRoute) return
   void refreshRealMessages()
+  void refreshPin()
   stopPolling()
   if (socialConfigured) poller = setInterval(() => { void refreshRealMessages() }, 5000)
   if (socialConfigured && currentAccount()) startIncomingCallWatcher()
 })
 onHide(() => {
+  resetPin()
   closeHistorySearch();historyAnchor.value=null;historyGeneration++;replaceHistory([])
   closeMessageMenu()
   hideFloat()
@@ -746,6 +776,7 @@ function showActions() {
     <view v-if="switchOpen && ownsRetainedGroupCall()" class="call-switch-list" id="gc-call-conversations"><view class="call-switch-heading"><text>切换聊天 · 通话保持中</text><button id="gc-call-switch-close" @click="switchOpen=false">关闭</button></view><scroll-view scroll-y class="call-switch-scroll"><text v-if="switchBusy">加载会话…</text><button v-for="row in switchRows" :key="row.key" :id="'gc-call-switch-'+row.key.replace(':','-')" @click="switchCallConversation(row)">{{ row.group?'群聊 · ':'好友 · ' }}{{ row.title }}</button><text v-if="!switchBusy && !switchRows.length">暂无好友或群组</text></scroll-view></view>
     <view v-if="socialConfigured && loggedIn" class="gc-history-toolbar">
       <button id="gc-history-search-open" @click="openHistorySearch">查找聊天记录</button>
+      <button id="gc-conversation-pin" :disabled="!pinReady || pinBusy" @click="togglePin">{{ pinReady ? (pinnedAt ? '取消置顶' : '置顶聊天') : '置顶状态加载中' }}</button>
       <button v-if="historyAnchor!==null" id="gc-history-latest" @click="returnLatestHistory">返回最新消息</button>
     </view>
     <view v-if="historySearchOpen" class="gc-history-overlay">

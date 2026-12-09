@@ -9,7 +9,7 @@ import { icons } from '../theme/icons'
 import zh from '../locales/zh-CN.json'
 import en from '../locales/en-US.json'
 import { palette, sharedStyles, type Theme } from '../theme/tokens'
-import { socialConfigured, currentAccount, loadConversations, loadGroups, socialErrorText } from '../services/social-client'
+import { socialConfigured, currentAccount, loadConversations, loadGroups, loadConversationPins, socialErrorText } from '../services/social-client'
 import { startIncomingCallWatcher } from '../services/incoming-calls'
 
 // uni-input renders its editable input inside a wrapper on H5.
@@ -45,36 +45,47 @@ const fixtures = [
 interface RealRoom {
   id: string; target: string; group: boolean;
   initial: string; title: string; preview: string; time: string;
-  unread: number; color: string; updatedAt: number
+  unread: number; color: string; updatedAt: number; pinnedAt: number
 }
 const loggedIn = ref(!!currentAccount())
 const realRooms = ref<RealRoom[]>([])
+let homeEpoch=0
+let roomsOwner=''
 const realQuery = computed(() => realRooms.value.filter(item =>
-  (item.title + item.preview).toLowerCase().includes(query.value.trim().toLowerCase())))
+  (!pinnedOnly.value || item.pinnedAt>0) && (item.title + item.preview).toLowerCase().includes(query.value.trim().toLowerCase())))
 const totalUnread = computed(() => socialConfigured
   ? realRooms.value.reduce((sum, row) => sum + row.unread, 0)
   : fixtures.reduce((sum, row) => sum + row.unread, 0))
 async function refreshHome() {
-  loggedIn.value = !!currentAccount()
+  const epoch=++homeEpoch, owner=currentAccount()
+  loggedIn.value = !!owner
+  if(roomsOwner!==owner){realRooms.value=[];roomsOwner=owner}
   if (!socialConfigured || !loggedIn.value) { realRooms.value = []; return }
   try {
     const account=currentAccount()
-    const [direct, groups] = await Promise.all([loadConversations(), loadGroups()])
-    if(!account || currentAccount()!==account)return
-    realRooms.value = [
+    const [direct, groups, pins] = await Promise.all([loadConversations(), loadGroups(), loadConversationPins()])
+    if(!account || currentAccount()!==account || epoch!==homeEpoch)return
+    const pinTime=(kind:'dm'|'group',target:string)=>pins.find(p=>p.kind===kind&&p.target===target)?.pinned_at_ms||0
+    const rooms:RealRoom[] = [
       ...direct.map(row => ({
         id: 'u:' + row.peer, target: row.peer, group: false,
         initial: row.peer[0], title: row.peer, preview: row.last_message.recalled_at_ms ? '消息已撤回' : row.last_message.body,
         time: new Date(row.last_message.created_at_ms).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }),
-        unread: row.unread_count, color: '#e79b9d', updatedAt: row.last_message.created_at_ms,
+        unread: row.unread_count, color: '#e79b9d', updatedAt: row.last_message.created_at_ms, pinnedAt:pinTime('dm',row.peer),
       })),
       ...groups.map(row => ({
         id: 'g:' + row.id, target: row.id, group: true,
         initial: row.name[0], title: row.name,
         preview: '群主：' + row.owner,
-        time: '', unread: row.unread_count, color: '#589cdd', updatedAt: 0,
+        time: '', unread: row.unread_count, color: '#589cdd', updatedAt: 0, pinnedAt:pinTime('group',row.id),
       })),
-    ].sort((a, b) => b.updatedAt - a.updatedAt)
+    ]
+    for(const pin of pins){
+      if(pin.kind==='dm'&&pin.pinned_at_ms&&!rooms.some(r=>!r.group&&r.target===pin.target)){
+        rooms.push({id:'u:'+pin.target,target:pin.target,group:false,initial:pin.target[0],title:pin.target,preview:'置顶会话',time:'',unread:0,color:'#487b68',updatedAt:0,pinnedAt:pin.pinned_at_ms})
+      }
+    }
+    realRooms.value=rooms.sort((a,b)=>b.pinnedAt-a.pinnedAt||b.updatedAt-a.updatedAt||a.id.localeCompare(b.id))
   } catch (error) { uni.showToast({ title: socialErrorText(error), icon: 'none' }) }
 }
 function openRealRoom(room: RealRoom) {
@@ -158,6 +169,7 @@ function openSearch() {
 }
 
 function openPinned() {
+  if(socialConfigured){pinnedOnly.value=!pinnedOnly.value;return}
   uni.navigateTo({ url: '/pages/chat-directory?mode=pinned' })
 }
 
@@ -269,10 +281,11 @@ function chatLabel(chat: (typeof conversations.value)[number]) {
             <text>请先登录真实账号，查看服务端会话</text>
             <button class="inline-button" @click="openAuthLogin()">立即登录</button>
           </view>
-          <button v-for="room in realQuery" :key="room.id" role="button" class="chat-row"
+          <view v-if="pinnedOnly && loggedIn" class="gc-pin-filter"><text>仅显示置顶会话</text><button id="gc-pin-show-all" @click="pinnedOnly=false">显示全部</button></view>
+          <button v-for="room in realQuery" :key="room.id" :id="'gc-room-'+room.id.replace(':','-')" role="button" class="chat-row" :class="{ 'gc-room-pinned': room.pinnedAt>0 }"
             :aria-label="room.title + ' ' + room.preview" @click="openRealRoom(room)">
             <ChatAvatar :label="room.initial" :color="room.color" />
-            <view class="chat-summary"><view class="title-line"><text class="chat-title">{{ room.title }}</text></view><text class="chat-preview">{{ room.preview }}</text></view>
+            <view class="chat-summary"><view class="title-line"><text class="chat-title">{{ room.title }}</text><text v-if="room.pinnedAt" class="gc-pin-label" :id="'gc-pin-label-'+room.id.replace(':','-')">置顶</text></view><text class="chat-preview">{{ room.preview }}</text></view>
             <view class="chat-meta"><text class="time">{{ room.time }}</text>
               <text v-if="room.unread" class="unread">{{ room.unread }}</text>
             </view>
@@ -347,4 +360,9 @@ function chatLabel(chat: (typeof conversations.value)[number]) {
   </view>
 </template>
 
-<style src="./chat-home.scss" lang="scss"></style>
+<style src="./chat-home.scss" lang="scss">
+.gc-room-pinned{background:var(--tile,#eef4ff)}
+.gc-pin-label{font-size:11px;color:var(--blue,#2563eb);margin-left:6px;flex-shrink:0}
+.gc-pin-filter{display:flex;align-items:center;justify-content:space-between;padding:6px 12px;font-size:12px}
+.gc-pin-filter button{font-size:12px;margin:0}
+</style>

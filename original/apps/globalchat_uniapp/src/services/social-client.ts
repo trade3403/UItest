@@ -395,6 +395,16 @@ export async function downloadChatAttachment(id: string): Promise<ArrayBuffer> {
 
 /** Forward an authorized source as a new message. Never reuse another account's attachment ID. */
 export interface ForwardConversation { kind:'dm'|'group'; id:string }
+export interface ConversationPin { kind:'dm'|'group'; target:string; pinned_at_ms:number|null }
+export async function loadConversationPins():Promise<ConversationPin[]>{
+  return (await request<{pins:ConversationPin[]}>('GET','/api/v1/conversation-pins')).pins
+}
+export async function setConversationPin(source:ForwardConversation,pinned:boolean):Promise<ConversationPin>{
+  if(source.kind==='dm')validateAccount(source.id)
+  else if(source.kind==='group')validateGroup(source.id)
+  else throw new SocialApiError(400,'invalid conversation')
+  return request(pinned?'POST':'DELETE','/api/v1/conversation-pins/'+source.kind+'/'+source.id,pinned?{}:undefined)
+}
 function conversationMessagePath(source:ForwardConversation):string {
   if(source.kind==='group'){validateGroup(source.id);return '/api/v1/groups/'+source.id+'/messages'}
   if(source.kind==='dm'){validateAccount(source.id);return '/api/v1/conversations/'+source.id+'/messages'}
