@@ -119,6 +119,7 @@ export function socialErrorText(error: unknown): string {
   if (error instanceof SocialApiError) {
     if (error.status === 0) return '无法连接服务端，请检查网络与 HTTPS 地址'
     if (error.status === 401) return '登录已失效，请重新登录'
+    if (error.status === 403 && error.message === 'contact restricted') return '当前联系人通信受限，无法发送消息或发起通话'
     if (error.status === 403) return '无权限进行此操作'
     if (error.status === 404) return '账号、群组或申请不存在'
     if (error.status === 409) return '申请已处理或状态冲突'
@@ -179,7 +180,9 @@ async function request<T>(method: 'GET' | 'POST' | 'DELETE', path: string, paylo
       success: ({ statusCode, data }) => {
         if (statusCode === 401) clearSession()
         if (statusCode < 200 || statusCode >= 300) {
-          reject(new SocialApiError(statusCode, 'server rejected request'))
+          const restricted = statusCode === 403 && data !== null && typeof data === 'object' &&
+            'error' in data && data.error === 'contact restricted'
+          reject(new SocialApiError(statusCode, restricted ? 'contact restricted' : 'server rejected request'))
           return
         }
         resolve(data as T)
@@ -212,6 +215,18 @@ export async function loginAccount(username: string, password: string): Promise<
 export async function logoutAccount(): Promise<void> {
   try { if (currentAccount()) await request('POST', '/api/v1/logout', {}) }
   finally { clearSession() }
+}
+export interface BlockedContact { username: string; created_at_ms: number }
+export async function loadBlockedContacts(): Promise<BlockedContact[]> {
+  return (await request<{ blocks: BlockedContact[] }>('GET', '/api/v1/blocks')).blocks
+}
+export async function blockContact(username: string): Promise<void> {
+  validateAccount(username)
+  await request('POST', '/api/v1/blocks/' + username, {})
+}
+export async function unblockContact(username: string): Promise<void> {
+  validateAccount(username)
+  await request('DELETE', '/api/v1/blocks/' + username)
 }
 export async function loadFriends(): Promise<SocialFriend[]> {
   return (await request<{ friends: SocialFriend[] }>('GET', '/api/v1/friends')).friends

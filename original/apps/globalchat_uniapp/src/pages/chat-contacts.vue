@@ -6,7 +6,7 @@ import ChatAvatar from '../components/ChatAvatar.vue'
 import DesignIcon from '../components/DesignIcon.vue'
 import PhoneStatus from '../components/PhoneStatus.vue'
 import type { IconName } from '../theme/icons'
-import { socialConfigured, currentAccount, loadFriends, loadFriendRequests, reviewFriendRequest, sendFriendRequest, socialErrorText, loadFriendProfile, saveFriendRemark, deleteFriend, downloadChatAttachment, type AccountProfile, type FriendRequest, type SocialFriend } from '../services/social-client'
+import { socialConfigured, currentAccount, loadFriends, loadFriendRequests, reviewFriendRequest, sendFriendRequest, socialErrorText, loadFriendProfile, saveFriendRemark, deleteFriend, loadBlockedContacts, blockContact, unblockContact, downloadChatAttachment, type AccountProfile, type FriendRequest, type SocialFriend } from '../services/social-client'
 import { writePrivateTempFile, releaseTemporaryMedia } from '../services/media-device'
 import { startIncomingCallWatcher } from '../services/incoming-calls'
 import { liveCall } from '../services/webrtc-call'
@@ -33,6 +33,30 @@ const label = ref('')
 const muted = ref(false)
 const starred = ref(false)
 const blocked = ref<string[]>([])
+const blockedReady = ref(false)
+const blockLoading = ref(false)
+const blockError = ref('')
+let blockGeneration = 0
+async function refreshBlocks() {
+  const generation = ++blockGeneration
+  const account = currentAccount()
+  blockedReady.value = false
+  blockError.value = ''
+  blocked.value = []
+  blockLoading.value = false
+  if (!socialConfigured || !account) return
+  blockLoading.value = true
+  try {
+    const result = await loadBlockedContacts()
+    if (generation !== blockGeneration || currentAccount() !== account) return
+    blocked.value = result.map(item => item.username)
+    blockedReady.value = true
+  } catch (error) {
+    if (generation === blockGeneration && currentAccount() === account) blockError.value = socialErrorText(error)
+  } finally {
+    if (generation === blockGeneration) blockLoading.value = false
+  }
+}
 const blue = '#275b4d'
 const authenticated = ref(!!currentAccount())
 const onlineFriends = ref<SocialFriend[]>([])
@@ -131,11 +155,12 @@ const shownRows = computed<Row[]>(() => {
     ]
     if (mode.value === 'settings') {
       source = selectedFriend.value ? [
-        ...(rows.settings ?? []),
+        ...(rows.settings ?? []).filter(row => row[2] !== 'block'),
+        ...(blockedReady.value ? [[blocked.value.includes(contact.value) ? '解除黑名单' : '加入黑名单',blocked.value.includes(contact.value) ? '恢复双方直接通信权限' : '限制双方新私聊消息及呼叫','block','verified'] as Row] : []),
         ['删除好友','解除双方好友关系','delete','user'],
       ] : []
     }
-    if (mode.value === 'blocked') source = []
+    if (mode.value === 'blocked') source = blockedReady.value ? blocked.value.map(name => [name,'已加入黑名单 · 点击解除','unblock','verified'] as Row) : []
     if (mode.value === 'requests') source = [
       ...incoming.value.map(item => [item.username, item.message || '请求添加好友', 'profile'] as Row),
       ...outgoing.value.map(item => [item.username, '申请已发送 · 等待回复', 'profile'] as Row),
@@ -157,8 +182,12 @@ onShow(() => {
   label.value = saved.label || ''
   muted.value = !!saved.muted
   starred.value = !!saved.starred
-  const stored = uni.getStorageSync('globalchat.demo.blocked')
-  blocked.value = socialConfigured ? [] : Array.isArray(stored) ? stored : ['Alice Chen','测试账号 2026']
+  if (socialConfigured) {
+    void refreshBlocks()
+  } else {
+    const stored = uni.getStorageSync('globalchat.demo.blocked')
+    blocked.value = Array.isArray(stored) ? stored : ['Alice Chen','测试账号 2026']
+  }
 })
 function navigate(url: string) { uni.navigateTo({url}) }
 function go(target: Mode, name = contact.value) {
@@ -171,6 +200,7 @@ function back() {
 }
 function toast(title: string) { uni.showToast({title,icon:'none'}) }
 function startAvCall() {
+  if (socialConfigured && blocked.value.includes(contact.value)) return toast('请先解除黑名单')
   if (!socialConfigured || !authenticated.value) {
     toast('请先登录真实账号')
     return
@@ -193,12 +223,31 @@ function persist() {
   uni.setStorageSync(settingsKey(), {remark:socialConfigured ? '' : remark.value,label:label.value,muted:muted.value,starred:starred.value})
 }
 function changeBlock(name: string, block: boolean) {
-  if (socialConfigured) return toast('黑名单接口待服务器升级，尚未生效')
+  const account = currentAccount()
+  if (friendMutationBusy.value || blockLoading.value) return
+  if (socialConfigured && (!account || !blockedReady.value)) return toast('请先读取真实黑名单')
   uni.showModal({
-    title: block ? '加入黑名单' : '解除屏蔽',
-    content: name,
-    success: ({confirm}) => {
-      if (!confirm) return
+    title: block ? '加入黑名单' : '解除黑名单',
+    content: block ? '加入后双方不能发送新的私聊消息、发起呼叫或好友申请，历史记录保留。' : '解除后恢复本方限制；若对方仍屏蔽你，通信仍受限。',
+    confirmText: block ? '加入' : '解除',
+    success: async ({confirm}) => {
+      if (!confirm || friendMutationBusy.value || currentAccount() !== account) return
+      if (socialConfigured) {
+        friendMutationBusy.value = true
+        try {
+          if (block) await blockContact(name)
+          else await unblockContact(name)
+          if (currentAccount() !== account) return
+          await refreshBlocks()
+          if (currentAccount() !== account) return
+          if (!blockedReady.value) return toast('操作已提交，请重试读取名单')
+          if (blocked.value.includes(name) !== block) return toast('名单状态已变化，请重试')
+          toast(block ? '已加入黑名单' : '已解除黑名单')
+          if (block && mode.value !== 'blocked') go('blocked')
+        } catch (error) { toast(socialErrorText(error)) }
+        finally { friendMutationBusy.value = false }
+        return
+      }
       blocked.value = block ? [...new Set([...blocked.value,name])] : blocked.value.filter(item => item !== name)
       uni.setStorageSync('globalchat.demo.blocked',blocked.value)
       if (block) go('blocked')
@@ -305,6 +354,7 @@ function note(row: Row) {
       <button class="more" aria-label="通讯录操作" @click="more"><DesignIcon name="more" color="#243955" /></button>
     </view>
     <scroll-view class="group-body" :class="'contacts-' + mode" scroll-y>
+      <view v-if="socialConfigured && (mode === 'blocked' || mode === 'settings') && (blockLoading || blockError)" class="group-section"><text class="hint">{{ blockLoading ? '正在读取黑名单…' : blockError }}</text><button v-if="blockError && !blockLoading" @click="refreshBlocks">重试</button></view>
       <template v-if="mode === 'profile'">
         <view class="contact-card forest-profile-card">
           <image v-if="peerAvatar" class="peer-avatar" :src="peerAvatar" mode="aspectFill" />
@@ -326,7 +376,7 @@ function note(row: Row) {
         <template v-else>
         <button v-for="[key,value] in [['地区','中国 · 上海'],['个人签名','把复杂的问题变简单'],['共同群聊','产品研发群、项目协作群']]" :key="key" class="group-row" @click="key === '共同群聊' ? navigate('/pages/chat-groups?mode=list') : toast(value)"><view class="tile"><DesignIcon name="user" :color="blue" /></view><view class="row-content"><text class="title">{{ key }}</text><text class="hint">{{ value }}</text></view><DesignIcon name="chevron" color="#8a9bb2" /></button>
         </template>
-        <view v-if="!socialConfigured || (authenticated && peerProfile)" class="profile-actions forest-profile-actions"><button class="primary" @click="navigate('/pages/chat-single?contact='+encodeURIComponent(contact))">发消息</button><button class="primary soft" @click="startAvCall">音视频通话</button></view>
+        <view v-if="!socialConfigured || (authenticated && peerProfile)" class="profile-actions forest-profile-actions"><button class="primary" @click="navigate('/pages/chat-single?contact='+encodeURIComponent(contact))">{{ blocked.includes(contact) ? '聊天记录' : '发消息' }}</button><button class="primary soft" :disabled="blocked.includes(contact)" @click="startAvCall">{{ blocked.includes(contact) ? '已限制通话' : '音视频通话' }}</button></view>
       </template>
       <template v-else-if="mode === 'application'">
         <view class="group-section"><view><text class="title">详细资料</text><text class="hint">{{ socialConfigured ? '申请将发往真实服务端' : '请先配置真实 Rust 服务端' }}</text></view></view>
@@ -339,7 +389,7 @@ function note(row: Row) {
           <button @click="navigate('/pages/account-access?screen=3')">前往登录</button>
         </view>
         <view v-if="mode === 'list' || searching" class="search-field"><DesignIcon name="search" color="#8a9bb2" /><input v-model="query" :focus="searching" placeholder="搜索姓名、备注或 GlobalChat ID" placeholder-style="color:#8a9bb2" /></view>
-        <view class="group-section"><view><text class="title">{{ mode === 'list' ? '常用联系人' : mode === 'settings' ? '偏好与安全控制' : '最近' }}</text><text class="hint">{{ mode === 'list' ? '按最近互动排序' : mode === 'settings' ? '开关与参数均为设计预览' : (socialConfigured ? (mode === 'blocked' ? '黑名单功能待服务器升级' : '真实账号数据') : '本地模拟列表') }}</text></view><button v-if="mode === 'requests' || mode === 'add' || mode === 'blocked'" @click="filtered = !filtered">{{ filtered ? '恢复排序' : '筛选' }}</button></view>
+        <view class="group-section"><view><text class="title">{{ mode === 'list' ? '常用联系人' : mode === 'settings' ? '偏好与安全控制' : '最近' }}</text><text class="hint">{{ mode === 'list' ? '按最近互动排序' : mode === 'settings' ? '开关与参数均为设计预览' : (socialConfigured ? (mode === 'blocked' ? '服务端黑名单 · 点击解除' : '真实账号数据') : '本地模拟列表') }}</text></view><button v-if="mode === 'requests' || mode === 'add' || mode === 'blocked'" @click="filtered = !filtered">{{ filtered ? '恢复排序' : '筛选' }}</button></view>
         <template v-if="mode === 'requests' && authenticated">
           <view v-for="request in incoming" :key="request.id" class="group-row request-card">
             <ChatAvatar :label="request.username[0]" color="#275b4d" :size="42" />
